@@ -1129,7 +1129,7 @@
         id === "g" || id === "d" ? h("span", { class: "sug", text: "suggéré" }) : null);
       var lbl = h("span", { class: "lbl", text: b[0] });
       var lp = null, lpDone = false;
-      var btn = h("button", { class: "bub c-" + b[1], tabindex: "-1", "aria-hidden": "true", vars: { "--d": b[3] + "px" }, onclick: function () { if (lpDone) { lpDone = false; return; } fabAction(id); } }, disc, lbl);
+      var btn = h("button", { class: "bub c-" + b[1], "data-b": id, tabindex: "-1", "aria-hidden": "true", vars: { "--d": b[3] + "px" }, onclick: function () { if (lpDone) { lpDone = false; return; } fabAction(id); } }, disc, lbl);
       // Appui long : noter après coup (le tap reste instantané)
       if (AFTER[id]) {
         var cancel = function () { clearTimeout(lp); lp = null; };
