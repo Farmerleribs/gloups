@@ -69,9 +69,12 @@ jobs:
         run: |
           mkdir -p tests/qa/out
           python3 tests/qa/serve.py 8765 & sleep 2
-          appium --log /tmp/appium.log --log-level info & sleep 8
+          appium --log /tmp/appium.log --log-level info > /tmp/appium.out 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:4723/status >/dev/null && echo "Appium prêt" && break; sleep 2; done
+          tail -n 30 /tmp/appium.out || true
           python3 tests/qa/run.py --engine ios --udid "${{ steps.sim.outputs.udid }}" --ios-version "${{ steps.sim.outputs.version }}" --ios-device "${{ steps.sim.outputs.name }}" 2>&1 | tee tests/qa/out/run-ios.log || true
           tail -n 300 /tmp/appium.log > tests/qa/out/appium.log || true
+          tail -n 100 /tmp/appium.out > tests/qa/out/appium-out.log || true
       - name: Journal Appium (fin)
         if: always()
         run: tail -n 80 /tmp/appium.log || true
