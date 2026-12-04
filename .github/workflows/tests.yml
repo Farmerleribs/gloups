@@ -1,0 +1,102 @@
+name: Tests Safari et iPhone
+
+on:
+  push:
+    branches: [main, recette]
+    paths-ignore: ["README.md", "marketing/**", "db/**", "functions/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SITE_PREP: |
+    set -euo pipefail
+    mkdir -p /tmp/pkg && cd /tmp/pkg
+    npm pack @supabase/supabase-js@2.119.0 @fontsource-variable/google-sans-flex@5.3.2 >/dev/null
+    tar xzf supabase-supabase-js-2.119.0.tgz && cp package/dist/umd/supabase.js "$GITHUB_WORKSPACE/js/supabase.js" && rm -rf package
+    tar xzf fontsource-variable-google-sans-flex-5.3.2.tgz && mkdir -p "$GITHUB_WORKSPACE/fonts" && cp package/files/google-sans-flex-latin-wght-normal.woff2 "$GITHUB_WORKSPACE/fonts/google-sans-flex.woff2"
+    cd "$GITHUB_WORKSPACE"
+    echo "a867edbcfb029370aeec7223dd6180b560b621fbe3bc64c6584fb0369d1b7bce  js/supabase.js" | shasum -a 256 -c -
+
+jobs:
+  safari:
+    name: Moteur Safari, 4 tailles d'iPhone
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer le site (comme la mise en ligne)
+        run: bash -c "$SITE_PREP"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Installer Playwright (WebKit)
+        run: pip install playwright && python -m playwright install webkit
+      - name: Revue complète
+        run: |
+          python3 tests/qa/serve.py 8765 & sleep 2
+          python3 tests/qa/run.py --engine webkit --device all || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: safari, path: tests/qa/out, retention-days: 7 }
+
+  iphone:
+    name: Safari iOS dans le simulateur d'iPhone
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer le site (comme la mise en ligne)
+        run: bash -c "$SITE_PREP"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Installer Appium (pilote iOS)
+        run: |
+          npm install -g appium
+          appium driver install xcuitest
+          pip install Appium-Python-Client selenium
+      - name: Démarrer un iPhone simulé (clavier à l'écran)
+        id: sim
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          python3 tests/qa/sim.py
+      - name: Revue complète dans Safari iOS
+        run: |
+          python3 tests/qa/serve.py 8765 & sleep 2
+          appium --log /tmp/appium.log --log-level warn & sleep 8
+          python3 tests/qa/run.py --engine ios --udid "${{ steps.sim.outputs.udid }}" --ios-version "${{ steps.sim.outputs.version }}" --ios-device "${{ steps.sim.outputs.name }}" || true
+      - name: Journal Appium (fin)
+        if: always()
+        run: tail -n 80 /tmp/appium.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone, path: tests/qa/out, retention-days: 7 }
+
+  rapport:
+    name: Rapport
+    needs: [safari, iphone]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: tests/qa/out }
+      - name: Assembler le rapport
+        run: |
+          pip install pillow
+          python3 tests/qa/report.py tests/qa/out /tmp/site
+      - name: Publier le rapport sur la branche rapport-tests
+        run: |
+          cd /tmp/site
+          git init -q && git checkout -q -b rapport-tests
+          git config user.name "gloups-tests" && git config user.email "tests@gloups.info"
+          echo "${{ github.sha }} ${{ github.ref_name }}" > COMMIT
+          git add -A && git commit -qm "Rapport ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" rapport-tests
+      - name: Verdict
+        run: |
+          python3 -c "import json,sys; s=json.load(open('/tmp/site/summary.json')); print(s['total'], 'problème(s)'); sys.exit(1 if s['total'] else 0)"
