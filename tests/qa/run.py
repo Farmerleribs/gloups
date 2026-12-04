@@ -211,6 +211,75 @@ class IOSDriver:
             pass
 
 
+class SafariIOSDriver:
+    """Safari iOS dans le simulateur, piloté par le robot d'Apple (safaridriver). Les touchers passent par WebDriver
+    (vrais touchers iOS synthétisés par Safari), les glissés par les gestes simulés du banc, la saisie par le clavier iOS."""
+    name = "ios-sd"
+
+    def __init__(self, udid, base, platform_version=None, device_name=None):
+        from selenium import webdriver
+        from selenium.webdriver.safari.options import Options
+        o = Options()
+        o.set_capability("platformName", "iOS")
+        o.set_capability("safari:useSimulator", True)
+        o.set_capability("safari:deviceType", "iPhone")
+        if udid: o.set_capability("safari:deviceUDID", udid)
+        if platform_version: o.set_capability("safari:platformVersion", platform_version)
+        self.d = webdriver.Remote("http://127.0.0.1:4444", options=o)
+        self.d.set_script_timeout(30)
+        self.d.set_page_load_timeout(60)
+        self.base, self.udid = base, udid
+
+    def open(self, qs, hashp=""):
+        self.d.get(self.base + "/?" + qs + hashp)
+        for _ in range(80):
+            try:
+                if self.d.execute_script("return !!document.querySelector('main')"):
+                    break
+            except Exception:
+                pass
+            time.sleep(0.25)
+        self.wait(900)
+
+    def js(self, expr, *args):
+        return self.d.execute_script("var arguments_ = arguments; return (" + expr + ");", *args)
+
+    def gesture(self, sel, **o):
+        return self.d.execute_async_script("var cb = arguments[arguments.length - 1]; __qa.gesture(arguments[0], arguments[1]).then(cb);", sel, o)
+
+    def drag(self, sel, **o):
+        return self.gesture(sel, **o)
+
+    def tap(self, sel):
+        el = self.d.find_element("css selector", sel)
+        try:
+            el.click()
+        except Exception:
+            self.d.execute_script("arguments[0].click();", el)
+
+    def type(self, sel, text):
+        el = self.d.find_element("css selector", sel)
+        el.click(); time.sleep(0.6)
+        el.send_keys(text)
+
+    def exists(self, sel):
+        return bool(self.js("!!document.querySelector(arguments_[0])", sel))
+
+    def wait(self, ms):
+        time.sleep(ms / 1000.0)
+
+    def shot(self, path):
+        os.system('xcrun simctl io %s screenshot "%s" >/dev/null 2>&1' % (self.udid, path))
+        if not os.path.exists(path):
+            self.d.get_screenshot_as_file(path)
+
+    def close(self):
+        try:
+            self.d.quit()
+        except Exception:
+            pass
+
+
 # ---------------------------------------------------------------- déroulé
 class Review:
     def __init__(self, drv, label, out):
@@ -246,6 +315,10 @@ class Review:
             except Exception as e:
                 rec["notes"].append("capture impossible : " + str(e)[:100])
         self.steps.append(rec)
+        try:
+            self.save()
+        except Exception:
+            pass
         flag = "OK " if not rec["problems"] else "PB "
         print("  %s%03d %s%s" % (flag, self.n, name, "" if not rec["problems"] else "\n       - " + "\n       - ".join(rec["problems"])), flush=True)
         return rec
@@ -385,11 +458,11 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "out"))
     a = ap.parse_args()
     reports = []
-    if a.engine == "ios":
+    if a.engine in ("ios", "ios-sd"):
         label = "ios-" + (a.ios_device or "iphone").replace(" ", "-").lower()
         print("== Safari iOS, simulateur", a.ios_device, a.ios_version, flush=True)
         try:
-            d = IOSDriver(a.udid, a.base, a.ios_version, a.ios_device)
+            d = (SafariIOSDriver if a.engine == "ios-sd" else IOSDriver)(a.udid, a.base, a.ios_version, a.ios_device)
         except Exception as e:
             rv = Review(None, label, os.path.join(a.out, label))
             rv.steps.append({"n": 1, "name": "Démarrage de Safari dans le simulateur", "problems": ["Le pilote iOS n'a pas démarré : " + str(e)[:1500]], "notes": []})
