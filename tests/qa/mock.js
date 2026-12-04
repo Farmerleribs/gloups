@@ -1,0 +1,253 @@
+/* Gloups : banc de test. Remplace Supabase par une famille fictive, avant le chargement de l'app.
+   Chargé uniquement par tests/qa/serve.py (jamais publié sur gloups.info). */
+(function () {
+  "use strict";
+  var P = new URLSearchParams(location.search);
+  var MODE = P.get("qa") || "auth";          // auth | anon
+  var FX = (P.get("fx") || "").split(",");   // empty, nosleep, avis, insta, android
+  var U = "11111111-1111-1111-1111-111111111111", C2 = "22222222-2222-2222-2222-222222222222";
+  var F = "aaaaaaaa-0000-0000-0000-000000000001", CH = "bbbbbbbb-0000-0000-0000-000000000001", CH2 = "cccccccc-2222-2222-2222-222222222222";
+  var NOW = Date.now();
+  function iso(m) { return new Date(NOW - m * 60000).toISOString(); }
+  function fut(m) { return new Date(NOW + m * 60000).toISOString(); }
+  function has(k) { return FX.indexOf(k) >= 0; }
+
+  // Navigateur intégré simulé (Instagram iPhone ou Android)
+  try { sessionStorage.removeItem("gloups.inapp"); } catch (e) { /* rien */ }
+  if (has("insta") || has("android")) {
+    var ua = has("android")
+      ? "Mozilla/5.0 (Linux; Android 14; Pixel 7; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 Instagram 358.0.0.51.97 Android"
+      : navigator.userAgent + " Instagram 385.0.0.25.84 (iPhone15,2; iOS 18_5; fr_FR; fr; scale=3.00)";
+    try { Object.defineProperty(navigator, "userAgent", { get: function () { return ua; } }); } catch (e) { /* rien */ }
+  }
+
+  // ---------- Données ----------
+  var ev = function (id, type, s, e, data, by, child) { return { id: id, family_id: F, child_id: child || CH, type: type, started_at: iso(s), ended_at: e == null ? null : iso(e), data: Object.assign({ v: 1 }, data || {}), created_by: by || U }; };
+  var events = [
+    ev("e1", "sleep", 57, null, { place: "cosleep" }, C2),
+    ev("e2", "feed.breast", 110, 95, { side: "left" }, C2),
+    ev("e3", "diaper", 102, 102, { pee: true, poo: true, color: "mustard", texture: "seedy" }),
+    ev("e4", "feed.bottle", 300, 300, { ml: 90, milk: "breastmilk" }),
+    ev("e5", "sleep", 400, 310),
+    ev("e6", "note", 1600, 1600, { text: "Rendez-vous pédiatre jeudi <b>test</b>" }),
+    ev("j1", "feed.bottle", 200, 200, { ml: 120, milk: "formula" }, U, CH2),
+    ev("j2", "sleep", 260, 205, {}, U, CH2)
+  ];
+  // 3 semaines d'historique (sommeils, repas, couches) pour la prédiction et les tendances
+  for (var d = 1; d <= 21; d++) {
+    var b = d * 1440;
+    [[b - 180, b - 260], [b - 420, b - 510], [b - 700, b - 790], [b - 980, b - 1400]].forEach(function (p, k) { events.push(ev("h" + d + "s" + k, "sleep", p[1], p[0])); });
+    [b - 150, b - 400, b - 650, b - 900, b - 1200].forEach(function (m, k) { events.push(ev("h" + d + "f" + k, k % 2 ? "feed.bottle" : "feed.breast", m, k % 2 ? m : m - 15, k % 2 ? { ml: 100 + d, milk: "formula" } : { side: k % 4 ? "right" : "left" })); });
+    [b - 140, b - 620, b - 1100].forEach(function (m, k) { events.push(ev("h" + d + "d" + k, "diaper", m, m, { pee: true, poo: k === 1 })); });
+  }
+  events.forEach(function (e) { if (Date.parse(e.ended_at) < Date.parse(e.started_at)) { var t = e.started_at; e.started_at = e.ended_at; e.ended_at = t; } });
+  if (has("nosleep")) events = events.filter(function (e) { return e.id !== "e1"; });
+  if (has("empty")) events = [];
+  var APPTS = [
+    { id: "ap1", family_id: F, child_id: CH, title: "Pédiatre", kind: "pediatre", starts_at: fut(60 * 26), ends_at: fut(60 * 26 + 30), location: "Cabinet du Dr Martin", notes: "Carnet de santé", reminders: ["veille", "1h"] },
+    { id: "ap3", family_id: F, child_id: null, title: "Vaccins 2 mois", kind: "vaccin", starts_at: fut(60 * 24 * 12), ends_at: null, location: "PMI", notes: null, reminders: [] }
+  ];
+  var CHILDREN = has("empty") ? [] : [
+    { id: CH, family_id: F, first_name: "Auguste", color: "#2B7262", birth_date: new Date(NOW - 30 * 864e5).toISOString().slice(0, 10), due_date: null },
+    { id: CH2, family_id: F, first_name: "Jules", color: "#5A50A0", birth_date: new Date(NOW - 30 * 864e5).toISOString().slice(0, 10), due_date: null }
+  ];
+  var USER = { id: U, aud: "authenticated", role: "authenticated", email: "test@example.com", app_metadata: { provider: "google" }, user_metadata: { full_name: "Axel Test" }, created_at: "2026-11-16T00:00:00Z" };
+
+  // ---------- Stockage local : session, visite déjà faite ----------
+  try {
+    if (MODE === "auth") {
+      localStorage.setItem("sb-xdyiaitqqfetcrlhtzjw-auth-token", JSON.stringify({ access_token: "x.y.z", refresh_token: "r", expires_at: Math.floor(NOW / 1000) + 86400, expires_in: 86400, token_type: "bearer", user: USER }));
+      localStorage.setItem("gloups.tour." + U, "done");
+      localStorage.setItem("gloups.installHidden", "1");
+    } else {
+      localStorage.removeItem("sb-xdyiaitqqfetcrlhtzjw-auth-token");
+    }
+  } catch (e) { /* rien */ }
+
+  // ---------- Outils du banc (lus par run.py) ----------
+  var QA = window.__qa = { calls: [], errors: [] };
+  window.addEventListener("error", function (e) { QA.errors.push("error: " + (e.message || e.type) + (e.filename ? " @" + e.filename.split("/").pop() + ":" + e.lineno : "")); });
+  window.addEventListener("unhandledrejection", function (e) { QA.errors.push("rejection: " + (e.reason && e.reason.message || String(e.reason))); });
+  document.addEventListener("securitypolicyviolation", function (e) { QA.errors.push("csp: " + e.violatedDirective + " " + (e.blockedURI || "")); });
+  var cerr = console.error;
+  console.error = function () { QA.errors.push("console: " + Array.prototype.map.call(arguments, String).join(" ").slice(0, 300)); return cerr.apply(console, arguments); };
+
+  // Pas de service worker pendant les tests (sinon d'anciens fichiers peuvent rester en cache)
+  try { if (navigator.serviceWorker) navigator.serviceWorker.register = function () { return Promise.resolve({}); }; } catch (e) { /* rien */ }
+
+  // Temps réel : une fausse connexion qui accepte tout sans rien envoyer
+  function FakeWS(url) { this.url = url; this.readyState = 0; this.binaryType = "arraybuffer"; }
+  FakeWS.prototype.send = function () {}; FakeWS.prototype.close = function () { this.readyState = 3; };
+  FakeWS.prototype.addEventListener = function () {}; FakeWS.prototype.removeEventListener = function () {};
+  FakeWS.CONNECTING = 0; FakeWS.OPEN = 1; FakeWS.CLOSING = 2; FakeWS.CLOSED = 3;
+  var RealWS = window.WebSocket;
+  window.WebSocket = function (url, p) { return /supabase\.co/.test(url) ? new FakeWS(url) : new RealWS(url, p); };
+  Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
+
+  // ---------- Faux Supabase ----------
+  var realFetch = window.fetch.bind(window);
+  function json(data, status) { return Promise.resolve(new Response(data === undefined ? "" : JSON.stringify(data), { status: status || 200, headers: { "Content-Type": "application/json" } })); }
+  function eqParam(u, k) { var m = new RegExp("[?&]" + k + "=eq\\.([^&]+)").exec(u); return m ? decodeURIComponent(m[1]) : null; }
+  var nid = 0;
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : input.url;
+    if (!/supabase\.co/.test(url)) return realFetch(input, init);
+    init = init || {};
+    var method = (init.method || (input && input.method) || "GET").toUpperCase();
+    var hdr = init.headers || {}; var accept = (hdr.get ? hdr.get("Accept") : (hdr.Accept || hdr.accept)) || "";
+    var body = null; try { body = init.body ? JSON.parse(init.body) : null; } catch (e) { body = init.body; }
+    var path = url.replace(/^https:\/\/[^/]+/, "");
+    QA.calls.push({ m: method, p: path.split("?")[0], q: path.split("?")[1] || "", b: body, t: Date.now() });
+    function ok(data) { if (/vnd\.pgrst\.object/.test(accept) && Array.isArray(data)) data = data[0] || null; return json(data); }
+    var has_ = function (s) { return path.indexOf(s) >= 0; };
+    if (has_("/auth/v1/user")) return MODE === "auth" ? json(USER) : json({ msg: "no session" }, 401);
+    if (has_("/auth/v1/token")) return MODE === "auth" ? json({ access_token: "x.y.z", refresh_token: "r2", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, token_type: "bearer", user: USER }) : json({ error: "invalid_grant" }, 400);
+    if (has_("/auth/v1/logout")) return json({}, 204);
+    if (has_("/auth/v1/")) return json({});
+    if (has_("/functions/v1/")) return json({ ok: true, synced: 1, members: 1, errors: 0 });
+    // Fonctions (RPC)
+    if (has_("/rest/v1/rpc/api_admin_is_admin")) return ok(true);
+    if (has_("/rest/v1/rpc/api_v1_gcal_status")) return ok({ family: "Famille Test", members: [{ user_id: U, connected: false, last_sync_at: null, error: null }, { user_id: C2, connected: false, last_sync_at: null, error: null }] });
+    if (has_("/rest/v1/rpc/api_v1_feedback_state")) return ok(has("avis") ? { prompt: {}, sent: 0, account_days: 5 } : { prompt: {}, sent: 1, account_days: 5 });
+    if (has_("/rest/v1/rpc/api_v1_send_feedback")) return ok("f-1");
+    if (has_("/rest/v1/rpc/api_admin_feedback")) return ok({ generated_at: new Date().toISOString(), prompts: { later: 2, never: 1 }, items: [{ id: "1", created_at: iso(30), rating: 4, topics: ["agenda", "saisie"], message: "Super app !", app_version: "0.15.1", origin: "invitation", first_name: "Capucine", initial: "L", role: "parent" }] });
+    if (has_("/rest/v1/rpc/api_admin_stats")) {
+      var daily = []; for (var i = 0; i < 30; i++) daily.push({ day: new Date(NOW - (29 - i) * 864e5).toISOString().slice(0, 10), active: i % 4, opens: (i * 7) % 14, events: (i * 13) % 40, new_users: i > 27 ? 1 : 0, new_families: i === 28 ? 1 : 0 });
+      return ok({ generated_at: new Date().toISOString(), families: 3, children: 4, users: 6, members_by_role: { parent: 5, proche: 1 }, families_multi_child: 1, families_multi_parent: 2, active: { d1: 2, d7: 4, d30: 6 }, opens: { d1: 9, d7: 31, d30: 80 }, events: { total: 500, d1: 30, d7: 200 }, events_by_type_30d: { "feed.breast": 120, diaper: 90, sleep: 80 }, appointments_upcoming: 2, calendar_feeds: 0, daily: daily });
+    }
+    if (has_("/rest/v1/rpc/api_admin_people")) return ok({ generated_at: new Date().toISOString(), people: [{ user_id: U, first_name: "Axel", initial: "M", role: "parent", source: "ig", baby_age: "0-3 mois", device: "iPhone", created_at: iso(20000), last_seen: iso(5), opens_30d: 40, events_30d: 120, events_by_type: { sleep: 40, "feed.breast": 50, diaper: 30 }, features: ["agenda", "sons"], path: [] }], event_hours_7d: [] });
+    if (has_("/rest/v1/rpc/api_v1_create_calendar_feed")) return ok("c".repeat(64));
+    if (has_("/rest/v1/rpc/")) return ok(null);
+    // Tables
+    if (has_("/rest/v1/appointments")) {
+      if (method === "POST") { var a = Object.assign({ id: "ap-" + (++nid), created_at: new Date().toISOString() }, Array.isArray(body) ? body[0] : body); APPTS.push(a); return ok([a]); }
+      if (method === "PATCH") { var aid = eqParam(path, "id"); var row = APPTS.filter(function (x) { return x.id === aid; })[0] || APPTS[0]; Object.assign(row, body); return ok([row]); }
+      if (method === "DELETE") { var did = eqParam(path, "id"); APPTS = APPTS.filter(function (x) { return x.id !== did; }); return json(null, 204); }
+      return ok(APPTS);
+    }
+    if (has_("/rest/v1/calendar_feeds")) return ok([]);
+    if (has_("/rest/v1/measurements")) return ok(method === "POST" ? [Object.assign({ id: "m-" + (++nid) }, body)] : [{ value: 3420, measured_at: iso(30000) }, { value: 3610, measured_at: iso(15000) }, { value: 3900, measured_at: iso(1000) }]);
+    if (has_("/rest/v1/profiles")) return ok([{ id: U, first_name: "Axel" }]);
+    if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: { twins: true } } }]);
+    if (has_("/rest/v1/family_members")) return ok([{ user_id: U, role: "parent", status: "active", profiles: { first_name: "Axel" } }, { user_id: C2, role: "parent", status: "active", profiles: { first_name: "Capucine" } }]);
+    if (has_("/rest/v1/children")) return ok(CHILDREN);
+    if (has_("/rest/v1/events")) {
+      if (method === "POST") {
+        var rows = (Array.isArray(body) ? body : [body]).map(function (r) { return Object.assign({ id: "n-" + (++nid), created_by: U }, r, { data: Object.assign({ v: 1 }, r.data || {}) }); });
+        events = rows.concat(events); return ok(rows);
+      }
+      if (method === "PATCH") {
+        var eid = eqParam(path, "id"); var hit = events.filter(function (x) { return x.id === eid; });
+        hit.forEach(function (x) { Object.assign(x, body); });
+        return ok(hit);
+      }
+      if (method === "DELETE") { var xid = eqParam(path, "id"); events = events.filter(function (x) { return x.id !== xid; }); return json(null, 204); }
+      var list = events.filter(function (x) { return !x.deleted_at; });
+      var gte = /started_at=gte\.([^&]+)/.exec(path), lt = /started_at=lt\.([^&]+)/.exec(path);
+      if (gte) list = list.filter(function (x) { return x.started_at >= decodeURIComponent(gte[1]); });
+      if (lt) list = list.filter(function (x) { return x.started_at < decodeURIComponent(lt[1]); });
+      return ok(list);
+    }
+    return ok([]);
+  };
+
+  // ---------- Contrôles (appelés après chaque étape) ----------
+  QA.isField = function (el) { return !!(el && el.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); };
+  QA.rect = function (sel) { var e = document.querySelector(sel); if (!e) return null; var r = e.getBoundingClientRect(); return r.width ? [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] : null; };
+  QA.check = function () {
+    var out = { problems: [] }, H = window.innerHeight, W = window.innerWidth;
+    var de = document.documentElement;
+    if (de.scrollWidth > W + 1) out.problems.push("Débordement horizontal : la page fait " + de.scrollWidth + " px pour un écran de " + W + " px");
+    // Éléments fixes piégés dans un parent animé (ils se déplacent avec la page)
+    document.querySelectorAll("body *").forEach(function (el) {
+      var cs = getComputedStyle(el); if (cs.position !== "fixed" || !el.getBoundingClientRect().width) return;
+      for (var a = el.parentElement; a && a !== de; a = a.parentElement) {
+        var s = getComputedStyle(a);
+        if (s.transform !== "none" || (s.translate && s.translate !== "none") || s.filter !== "none" || /transform|translate|filter/.test(s.willChange)) {
+          out.problems.push("Élément fixe « " + String(el.className || el.tagName).slice(0, 40) + " » piégé dans « " + String(a.className || a.tagName).slice(0, 40) + " »"); break;
+        }
+      }
+    });
+    // Éléments fixes du bas : dans l'écran et sous la moitié de l'écran
+    [".dock-wrap", ".pills", ".fab"].forEach(function (s) {
+      var e = document.querySelector(s); if (!e) return; var r = e.getBoundingClientRect(); if (!r.height) return;
+      if (r.bottom > H + 2 || r.top < H * 0.45) out.problems.push("« " + s + " » mal placé : haut " + Math.round(r.top) + ", bas " + Math.round(r.bottom) + " pour un écran de " + H);
+    });
+    // Page décalée par Safari (clavier fermé mais vue toujours déplacée)
+    var vv = window.visualViewport;
+    if (vv && !QA.isField(document.activeElement) && (vv.offsetTop > 1 || H - vv.height > 60)) out.problems.push("Vue décalée sans clavier : décalage " + Math.round(vv.offsetTop) + " px, hauteur visible " + Math.round(vv.height) + " / " + H);
+    var maxY = Math.max(0, de.scrollHeight - H);
+    if (window.scrollY > maxY + 2) out.problems.push("Page défilée au-delà de sa fin (" + Math.round(window.scrollY) + " > " + maxY + ")");
+    // Fiche ouverte : tient dans l'écran
+    var sh = document.querySelector(".sheet");
+    if (sh && !document.querySelector(".backdrop.closing")) {
+      var r = sh.getBoundingClientRect(), vh = vv ? vv.height : H;
+      out.sheet = { h: Math.round(r.height), scroll: sh.scrollHeight - sh.clientHeight };
+      if (r.top < -1 || r.bottom > H + 2) out.problems.push("Fiche hors de l'écran (haut " + Math.round(r.top) + ", bas " + Math.round(r.bottom) + ")");
+      if (sh.scrollHeight - sh.clientHeight > 4 && vh > 640 && !QA.isField(document.activeElement)) out.problems.push("La fiche défile (" + (sh.scrollHeight - sh.clientHeight) + " px de trop)");
+    }
+    // Textes coupés sur les boutons
+    document.querySelectorAll("button, .btn").forEach(function (b) {
+      var r = b.getBoundingClientRect(); if (r.width < 3 || r.bottom < 0 || r.top > H) return;
+      if (b.scrollWidth > b.clientWidth + 2 && getComputedStyle(b).overflow !== "visible") out.problems.push("Texte coupé dans le bouton « " + (b.textContent || b.getAttribute("aria-label") || "").trim().slice(0, 30) + " »");
+    });
+    // Zones de toucher trop petites (boutons visibles)
+    document.querySelectorAll("main button, .sheet button, .dock button, .fab").forEach(function (b) {
+      var r = b.getBoundingClientRect(); if (r.width < 3 || r.bottom < 0 || r.top > H || getComputedStyle(b).visibility === "hidden") return;
+      // zone de toucher agrandie par un pseudo-élément (ex. le « ? » de la prédiction)
+      var af = getComputedStyle(b, "::after"); if (af.content !== "none" && af.position === "absolute" && parseFloat(af.top) <= -8) return;
+      if (r.width < 30 || r.height < 30) out.problems.push("Bouton trop petit pour le doigt (" + Math.round(r.width) + " × " + Math.round(r.height) + ") : « " + (b.textContent || b.getAttribute("aria-label") || b.className).trim().slice(0, 30) + " »");
+    });
+    out.errors = QA.errors.splice(0);
+    out.pos = { dock: QA.rect(".dock-wrap"), pills: QA.rect(".pills"), fab: QA.rect(".fab"), scrollY: Math.round(window.scrollY), vvTop: vv ? Math.round(vv.offsetTop) : 0 };
+    out.screen = (document.querySelector("main") || {}).className || "";
+    out.hash = location.hash;
+    return out;
+  };
+  QA.text = function (sel) { var e = document.querySelector(sel); return e ? e.textContent.trim() : null; };
+  QA.writes = function (since) { return QA.calls.filter(function (c) { return c.t >= (since || 0) && c.m !== "GET" && c.p.indexOf("/rpc/api_v1_track") < 0; }).map(function (c) { return c.m + " " + c.p; }); };
+
+  // ---------- Gestes au doigt (simulés, pour les navigateurs sans écran tactile) ----------
+  function fire(target, type, x, y, kind) {
+    var ev;
+    if (kind === "pointer") {
+      ev = new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: x, clientY: y, buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1, button: 0, width: 20, height: 20, pressure: type === "pointerup" ? 0 : 0.5 });
+    } else {
+      ev = new Event(type, { bubbles: true, cancelable: true, composed: true });
+      var t = { identifier: 7, target: target, clientX: x, clientY: y, pageX: x + window.scrollX, pageY: y + window.scrollY, screenX: x, screenY: y, radiusX: 10, radiusY: 10, force: 0.5 };
+      var list = type === "touchend" || type === "touchcancel" ? [] : [t];
+      Object.defineProperty(ev, "touches", { value: list }); Object.defineProperty(ev, "targetTouches", { value: list }); Object.defineProperty(ev, "changedTouches", { value: [t] });
+    }
+    target.dispatchEvent(ev);
+    return ev;
+  }
+  QA.gesture = function (sel, o) {
+    // o : fx, fy (point de départ dans l'élément, 0 à 1), dx, dy (déplacement), ms (durée), hold (attente avant de bouger), jitter, noUp
+    return new Promise(function (resolve) {
+      var el = typeof sel === "string" ? document.querySelector(sel) : sel;
+      if (!el) return resolve("absent: " + sel);
+      var r0 = el.getBoundingClientRect();
+      if (r0.top < 60 || r0.bottom > window.innerHeight - 110) { el.scrollIntoView({ block: "center" }); }
+      var r = el.getBoundingClientRect();
+      var x0 = r.left + r.width * (o.fx == null ? 0.5 : o.fx), y0 = r.top + r.height * (o.fy == null ? 0.5 : o.fy);
+      var target = document.elementFromPoint(x0, y0) || el;
+      var steps = Math.max(2, Math.round((o.ms || 300) / 16)), k = 0, jit = o.jitter || 0;
+      fire(target, "pointerdown", x0, y0, "pointer"); fire(target, "touchstart", x0, y0, "touch");
+      function up(x, y) {
+        if (o.noUp) { QA._held = { target: target, x: x, y: y }; return resolve("tenu"); }
+        fire(target, "pointerup", x, y, "pointer"); fire(target, "touchend", x, y, "touch");
+        if (!o.dx && !o.dy && !o.hold) target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+        resolve("ok");
+      }
+      function move() {
+        k++;
+        var x = x0 + (o.dx || 0) * k / steps + (k < steps ? (Math.random() - 0.5) * jit : 0);
+        var y = y0 + (o.dy || 0) * k / steps + (k < steps ? (Math.random() - 0.5) * jit : 0);
+        fire(target, "pointermove", x, y, "pointer"); fire(target, "touchmove", x, y, "touch");
+        if (k < steps) setTimeout(move, 16); else setTimeout(function () { up(x, y); }, 30);
+      }
+      setTimeout(function () { if (o.dx || o.dy || jit) move(); else up(x0, y0); }, o.hold || 30);
+    });
+  };
+  QA.release = function () { var h = QA._held; if (!h) return "rien"; fire(h.target, "pointerup", h.x, h.y, "pointer"); fire(h.target, "touchend", h.x, h.y, "touch"); QA._held = null; return "ok"; };
+})();
