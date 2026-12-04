@@ -225,7 +225,11 @@ class SafariIOSDriver:
         o.set_capability("safari:deviceType", "iPhone")
         if udid: o.set_capability("safari:deviceUDID", udid)
         if platform_version: o.set_capability("safari:platformVersion", platform_version)
-        self.d = webdriver.Remote("http://127.0.0.1:4444", options=o)
+        try:
+            from selenium.webdriver.remote.client_config import ClientConfig
+            self.d = webdriver.Remote("http://127.0.0.1:4444", options=o, client_config=ClientConfig(remote_server_addr="http://127.0.0.1:4444", timeout=300))
+        except ImportError:
+            self.d = webdriver.Remote("http://127.0.0.1:4444", options=o)
         self.d.set_script_timeout(30)
         self.d.set_page_load_timeout(60)
         self.base, self.udid = base, udid

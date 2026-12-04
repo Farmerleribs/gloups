@@ -22,5 +22,16 @@ print("Simulateur choisi :", name, "iOS", ver, udid)
 subprocess.call(["xcrun", "simctl", "boot", udid])
 subprocess.check_call(["xcrun", "simctl", "bootstatus", udid, "-b"])
 subprocess.call(["xcrun", "simctl", "status_bar", udid, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100"])
+# Un simulateur neuf peut rester en « migration de données » : on attend que Safari s'ouvre vraiment
+import time
+t0 = time.time()
+while time.time() - t0 < 900:
+    if subprocess.call(["xcrun", "simctl", "launch", udid, "com.apple.mobilesafari"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
+        print("Safari s'ouvre après %d s" % (time.time() - t0)); time.sleep(5)
+        subprocess.call(["xcrun", "simctl", "terminate", udid, "com.apple.mobilesafari"])
+        break
+    time.sleep(10)
+else:
+    print("Safari ne s'ouvre toujours pas après 15 min")
 with open(os.environ.get("GITHUB_OUTPUT", "/dev/stdout"), "a") as f:
     f.write("udid=%s\nversion=%s\nname=%s\n" % (udid, ver, name))
