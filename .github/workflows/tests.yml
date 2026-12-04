@@ -65,6 +65,11 @@ jobs:
         run: |
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           python3 tests/qa/sim.py
+      - name: Réveiller Safari dans le simulateur
+        run: |
+          python3 tests/qa/serve.py 8766 & sleep 2
+          xcrun simctl openurl "${{ steps.sim.outputs.udid }}" http://localhost:8766/tests/qa/blank.html
+          sleep 25
       - name: Revue complète dans Safari iOS
         run: |
           mkdir -p tests/qa/out
