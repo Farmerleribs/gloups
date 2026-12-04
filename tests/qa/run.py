@@ -255,11 +255,10 @@ class SafariIOSDriver:
         return self.gesture(sel, **o)
 
     def tap(self, sel):
-        el = self.d.find_element("css selector", sel)
-        try:
-            el.click()
-        except Exception:
-            self.d.execute_script("arguments[0].click();", el)
+        # Le toucher du robot d'Apple est vu par Safari comme un appui long (aperçu du lien) : toucher simulé
+        r = self.gesture(sel)
+        if isinstance(r, str) and r.startswith("absent"):
+            raise RuntimeError("introuvable : " + sel)
 
     def type(self, sel, text):
         el = self.d.find_element("css selector", sel)
