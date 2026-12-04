@@ -35,7 +35,10 @@ class PlaywrightDriver:
         self.page.set_default_timeout(8000)
 
     def open(self, qs, hashp=""):
-        self.page.goto(self.base + "/?" + qs + hashp, wait_until="domcontentloaded", timeout=30000)
+        try:
+            self.page.goto(self.base + "/?" + qs + hashp, wait_until="domcontentloaded", timeout=30000)
+        except Exception:  # premier lancement du navigateur parfois lent : un second essai
+            self.page.goto(self.base + "/?" + qs + hashp, wait_until="domcontentloaded", timeout=45000)
         self.page.wait_for_selector("main", timeout=20000)
         self.wait(900)
 

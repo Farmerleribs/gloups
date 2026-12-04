@@ -75,10 +75,31 @@
   // Pas de service worker pendant les tests (sinon d'anciens fichiers peuvent rester en cache)
   try { if (navigator.serviceWorker) navigator.serviceWorker.register = function () { return Promise.resolve({}); }; } catch (e) { /* rien */ }
 
-  // Temps réel : une fausse connexion qui accepte tout sans rien envoyer
-  function FakeWS(url) { this.url = url; this.readyState = 0; this.binaryType = "arraybuffer"; }
-  FakeWS.prototype.send = function () {}; FakeWS.prototype.close = function () { this.readyState = 3; };
-  FakeWS.prototype.addEventListener = function () {}; FakeWS.prototype.removeEventListener = function () {};
+  // Temps réel : une fausse connexion qui s'ouvre et accepte chaque abonnement (aucun message ensuite)
+  function FakeWS(url) {
+    var self = this; this.url = url; this.readyState = 0; this.binaryType = "arraybuffer"; this._l = {};
+    setTimeout(function () { self.readyState = 1; self._emit("open", {}); }, 50);
+  }
+  FakeWS.prototype._emit = function (type, ev) {
+    if (typeof this["on" + type] === "function") this["on" + type](ev);
+    (this._l[type] || []).forEach(function (f) { f(ev); });
+  };
+  FakeWS.prototype.addEventListener = function (t, f) { (this._l[t] = this._l[t] || []).push(f); };
+  FakeWS.prototype.removeEventListener = function (t, f) { this._l[t] = (this._l[t] || []).filter(function (g) { return g !== f; }); };
+  FakeWS.prototype.close = function () { this.readyState = 3; this._emit("close", { code: 1000 }); };
+  FakeWS.prototype.send = function (data) {
+    var self = this, m; try { m = JSON.parse(data); } catch (e) { return; }
+    var arr = Array.isArray(m), topic = arr ? m[2] : m.topic, event = arr ? m[3] : m.event, payload = (arr ? m[4] : m.payload) || {}, ref = arr ? m[1] : m.ref, jref = arr ? m[0] : m.join_ref;
+    if (event !== "phx_join" && event !== "heartbeat" && event !== "access_token") return;
+    var resp = {};
+    if (event === "phx_join") {
+      var pc = payload.config && payload.config.postgres_changes || [];
+      resp = { postgres_changes: pc.map(function (b, i) { return Object.assign({ id: 1000 + i }, b); }) };
+    }
+    var rep = { status: "ok", response: resp };
+    var out = arr ? JSON.stringify([jref, ref, topic, "phx_reply", rep]) : JSON.stringify({ topic: topic, event: "phx_reply", payload: rep, ref: ref, join_ref: jref });
+    setTimeout(function () { self._emit("message", { data: out }); }, 20);
+  };
   FakeWS.CONNECTING = 0; FakeWS.OPEN = 1; FakeWS.CLOSING = 2; FakeWS.CLOSED = 3;
   var RealWS = window.WebSocket;
   window.WebSocket = function (url, p) { return /supabase\.co/.test(url) ? new FakeWS(url) : new RealWS(url, p); };
