@@ -11,6 +11,7 @@ for f in sorted(glob.glob(os.path.join(src, "**", "report.json"), recursive=True
 total = sum(r["problems"] for r in reports)
 summary = {"total": total, "runs": [{"label": r["label"], "problems": r["problems"], "steps": len(r["steps"]),
            "failed": [{"n": s["n"], "name": s["name"], "problems": s["problems"]} for s in r["steps"] if s["problems"]]} for r in reports]}
+summary["logs"] = {os.path.relpath(f, src): open(f, errors="replace").read()[-6000:] for f in glob.glob(os.path.join(src, "**", "*.log"), recursive=True)}
 json.dump(summary, open(os.path.join(dst, "summary.json"), "w"), ensure_ascii=False, indent=1)
 parts = ['<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Gloups : rapport de tests</title>',
          '<style>body{font:15px system-ui;margin:20px;color:#1E2A24;background:#F7F2E8}h2{margin-top:32px}.s{display:inline-block;vertical-align:top;width:210px;margin:6px;background:#fff;border-radius:12px;padding:8px}.s img{width:100%;border-radius:8px}.pb{outline:3px solid #C0392B}.ok{color:#2B7262}.ko{color:#C0392B}small{display:block}</style>',

@@ -35,8 +35,8 @@ class PlaywrightDriver:
         self.page.set_default_timeout(8000)
 
     def open(self, qs, hashp=""):
-        self.page.goto(self.base + "/?" + qs + hashp)
-        self.page.wait_for_selector("main", timeout=15000)
+        self.page.goto(self.base + "/?" + qs + hashp, wait_until="domcontentloaded", timeout=30000)
+        self.page.wait_for_selector("main", timeout=20000)
         self.wait(900)
 
     def js(self, expr, *args):
@@ -263,9 +263,8 @@ def run_all(d, rv):
     S("Compte sans famille", lambda: d.open("qa=auth&fx=empty"))
 
     # 2. Accueil connecté, minuteur en cours
-    d.open("qa=auth")
-    base = (js("__qa.check()") or {}).get("pos") or {}
-    S("Accueil connecté, sommeil en cours", None, lambda c: [] if d.exists(".pill") else "Le minuteur en cours n'est pas affiché")
+    S("Accueil connecté, sommeil en cours", lambda: d.open("qa=auth"), lambda c: [] if d.exists(".pill") else "Le minuteur en cours n'est pas affiché")
+    base = (rv.steps[-1].get("pos") or {}) if rv.steps else {}
     for tab, nom in (("journal", "Journal"), ("tendances", "Tendances"), ("famille", "Famille"), ("home", "Aujourd'hui")):
         S("Onglet %s (minuteur en cours)" % nom, lambda t=tab: d.tap('.dock [data-tab="%s"]' % t), same_pos(base), wait=900)
     S("Défiler la page d'accueil jusqu'en bas", lambda: js("window.scrollTo(0, document.documentElement.scrollHeight)"), same_pos(base))
@@ -373,7 +372,13 @@ def main():
     if a.engine == "ios":
         label = "ios-" + (a.ios_device or "iphone").replace(" ", "-").lower()
         print("== Safari iOS, simulateur", a.ios_device, a.ios_version, flush=True)
-        d = IOSDriver(a.udid, a.base, a.ios_version, a.ios_device)
+        try:
+            d = IOSDriver(a.udid, a.base, a.ios_version, a.ios_device)
+        except Exception as e:
+            rv = Review(None, label, os.path.join(a.out, label))
+            rv.steps.append({"n": 1, "name": "Démarrage de Safari dans le simulateur", "problems": ["Le pilote iOS n'a pas démarré : " + str(e)[:1500]], "notes": []})
+            reports.append(rv.save()); print(traceback.format_exc())
+            sys.exit(1)
         rv = Review(d, label, os.path.join(a.out, label))
         try:
             run_all(d, rv)
