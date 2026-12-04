@@ -33,6 +33,10 @@ class PlaywrightDriver:
         self.ctx = self.browser.new_context(**ctx_opts)
         self.page = self.ctx.new_page()
         self.page.set_default_timeout(8000)
+        try:  # mise en route du navigateur (le tout premier chargement est lent)
+            self.page.goto(base + "/tests/qa/blank.html", timeout=60000)
+        except Exception:
+            pass
 
     def open(self, qs, hashp=""):
         try:
@@ -93,7 +97,15 @@ class IOSDriver:
         o.set_capability("appium:newCommandTimeout", 600)
         o.set_capability("appium:wdaLaunchTimeout", 240000)
         o.set_capability("appium:safariIgnoreFraudWarning", True)
-        self.d = webdriver.Remote("http://127.0.0.1:4723", options=o)
+        o.set_capability("appium:webviewConnectTimeout", 90000)   # premier lancement de Safari lent sur un simulateur neuf
+        o.set_capability("appium:webviewConnectRetries", 30)
+        o.set_capability("appium:safariLogAllCommunication", False)
+        try:
+            from appium.webdriver.client_config import AppiumClientConfig
+            cfg = AppiumClientConfig(remote_server_addr="http://127.0.0.1:4723", timeout=900)
+            self.d = webdriver.Remote(options=o, client_config=cfg)
+        except ImportError:
+            self.d = webdriver.Remote("http://127.0.0.1:4723", options=o)
         self.d.set_script_timeout(30)
         self.base = base
         self.udid = udid
