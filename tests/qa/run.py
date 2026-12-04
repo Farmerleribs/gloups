@@ -97,6 +97,7 @@ class IOSDriver:
         o.set_capability("appium:newCommandTimeout", 600)
         o.set_capability("appium:wdaLaunchTimeout", 240000)
         o.set_capability("appium:safariIgnoreFraudWarning", True)
+        o.set_capability("appium:simulatorStartupTimeout", 600000)
         o.set_capability("appium:webviewConnectTimeout", 90000)   # premier lancement de Safari lent sur un simulateur neuf
         o.set_capability("appium:webviewConnectRetries", 30)
         o.set_capability("appium:safariLogAllCommunication", False)
