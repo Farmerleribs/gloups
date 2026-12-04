@@ -235,8 +235,10 @@
   var toastRoot = document.getElementById("toast-root");
   var PEEK = false; // vrai pendant le rendu de l'écran voisin, affiché sous le doigt
   var SCROLL_TOP = true; // vrai seulement quand on arrive sur un autre écran
+  function isField(el) { return !!(el && el.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); }
   function mount(node) {
     if (PEEK) { appEl.replaceChildren(node); return; }
+    if (isField(document.activeElement) && appEl.contains(document.activeElement)) document.activeElement.blur();
     if (fab.el) fabSync(false);
     var y = window.scrollY;
     appEl.replaceChildren(node);
@@ -258,6 +260,7 @@
     var bd = sheetRoot.firstChild;
     if (!bd) return;
     if (bd.classList.contains("closing")) return;
+    if (document.activeElement && bd.contains(document.activeElement)) document.activeElement.blur();
     bd.classList.add("closing");
     setTimeout(function () { if (bd.parentNode === sheetRoot) sheetRoot.removeChild(bd); if (!sheetRoot.firstChild) document.documentElement.classList.remove("sheet-open"); }, 240);
   }
@@ -271,20 +274,29 @@
     sheetRoot.replaceChildren(bd);
     document.documentElement.classList.add("sheet-open");
     // Tirer la feuille vers le bas pour la fermer
-    var y0 = null, dy = 0, t0 = 0;
+    var y0 = null, x0 = 0, dy = 0, t0 = 0, vert = false;
     sheet.addEventListener("touchstart", function (e) {
-      if (sheet.scrollTop > 0 || e.touches.length > 1 || (e.target.closest && e.target.closest("[data-nodrag]"))) { y0 = null; return; }
-      y0 = e.touches[0].clientY; dy = 0; t0 = Date.now();
+      vert = false;
+      if (sheet.scrollTop > 0 || e.touches.length > 1 || isField(document.activeElement) || (e.target.closest && e.target.closest("[data-nodrag], input, textarea, select"))) { y0 = null; return; }
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; t0 = Date.now();
     }, { passive: true });
     sheet.addEventListener("touchmove", function (e) {
       if (y0 == null) return;
       dy = e.touches[0].clientY - y0;
+      if (!vert) {
+        var ax = Math.abs(e.touches[0].clientX - x0);
+        if (Math.abs(dy) < 8 && ax < 8) return;
+        // Geste horizontal (puces qui défilent...) ou vers le haut : la feuille ne bouge pas
+        if (dy <= 0 || ax * 1.2 > dy || sheet.scrollTop > 0) { y0 = null; return; }
+        vert = true; y0 += 8; dy -= 8; t0 = Date.now();
+      }
       if (dy > 0) { e.preventDefault(); sheet.classList.add("dragging"); sheet.style.transform = "translateY(" + dy + "px)"; bd.style.setProperty("--dim", Math.max(0, 1 - dy / 400).toFixed(2)); }
       else if (sheet.classList.contains("dragging")) { sheet.style.transform = ""; }
     }, { passive: false });
     var end = function () {
       if (y0 == null) return;
       y0 = null; sheet.classList.remove("dragging");
+      if (!vert) return;
       var v = dy / Math.max(1, Date.now() - t0);
       if (dy > 110 || (dy > 40 && v > 0.6)) closeSheet();
       else { sheet.style.transform = ""; bd.style.removeProperty("--dim"); }
@@ -1121,7 +1133,9 @@
       // Appui long : noter après coup (le tap reste instantané)
       if (AFTER[id]) {
         var cancel = function () { clearTimeout(lp); lp = null; };
-        btn.addEventListener("pointerdown", function () { lpDone = false; cancel(); lp = setTimeout(function () {
+        var lx = 0, ly = 0;
+        btn.addEventListener("pointermove", function (e) { if (lp && Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly) > 12) cancel(); });
+        btn.addEventListener("pointerdown", function (e) { lx = e.clientX; ly = e.clientY; lpDone = false; cancel(); lp = setTimeout(function () {
           lpDone = true; lp = null; if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { /* rien */ }
           lsSet("gloups.lpUsed", "1"); track("fab", "apres_" + id); fabLevel(null); sheetAfter(id);
         }, 450); });
@@ -1211,9 +1225,11 @@
       var floor = S.events.filter(function (e) { return e.type === ev.type && e.id !== ev.id && e.ended_at && new Date(e.ended_at).getTime() <= s0; })
         .reduce(function (m, e) { return Math.max(m, new Date(e.ended_at).getTime()); }, s0 - 6 * 3600000);
       var lim = function (m) { return Math.max(Math.round((floor - s0) / 60000), Math.min(m, Math.floor((Date.now() - s0) / 60000) - 1)); };
-      txt.addEventListener("pointerdown", function (e) { px = e.clientX; shift = 0; el.classList.add("drag"); try { txt.setPointerCapture(e.pointerId); } catch (x) { /* rien */ } });
+      var on = false;
+      txt.addEventListener("pointerdown", function (e) { px = e.clientX; shift = 0; on = false; try { txt.setPointerCapture(e.pointerId); } catch (x) { /* rien */ } });
       txt.addEventListener("pointermove", function (e) {
         if (px == null) return;
+        if (!on) { if (Math.abs(e.clientX - px) < 12) return; on = true; px = e.clientX; el.classList.add("drag"); }
         var dx = e.clientX - px; shift = lim(Math.round(dx / 3));
         el.style.transform = "translateX(" + (dx * 0.3) + "px)";
         var st = s0 + shift * 60000;
@@ -1223,7 +1239,8 @@
       var done = async function () {
         if (px == null) return;
         px = null; el.classList.remove("drag"); el.style.transform = "";
-        if (!shift) return;
+        if (!on || !shift) { on = false; return; }
+        on = false;
         var iso = new Date(s0 + shift * 60000).toISOString(), old = ev.started_at;
         var q = sb.from("events").update({ started_at: iso });
         var r = ev.data && ev.data.twin_group ? await q.eq("family_id", S.family.id).eq("data->>twin_group", ev.data.twin_group).is("ended_at", null).select()
@@ -1722,7 +1739,7 @@
         var p = pt(ang(x[1]), R), on = drag === x[0], c = x[0] === "start" ? K.c : "#A8661A";
         var ic = type !== "sleep" ? '<circle r="5" fill="' + c + '"/>' : x[0] === "start" ? '<path d="M4 -6a7 7 0 1 0 6 10a6 6 0 0 1 -6 -10z" fill="' + c + '"/>'
           : '<path d="M0 -4a4 4 0 1 1 0 8a4 4 0 1 1 0 -8M0 -9v2M0 7v2M-9 0h2M7 0h2M-6.4 -6.4l1.4 1.4M5 5l1.4 1.4M-6.4 6.4l1.4 -1.4M5 -5l1.4 -1.4" fill="none" stroke="' + c + '" stroke-width="2" stroke-linecap="round"/>';
-        s += '<g transform="translate(' + p[0].toFixed(1) + " " + p[1].toFixed(1) + ')"><circle r="' + (on ? 25 : 22) + '" fill="#FFFDF8" stroke="' + c + '" stroke-width="3" style="filter:drop-shadow(0 3px 6px rgba(30,42,36,.25))"/>' + ic + "</g>";
+        s += '<g transform="translate(' + p[0].toFixed(1) + " " + p[1].toFixed(1) + ')"><circle r="' + (on ? 25 : 22) + '" fill="#FFFDF8" stroke="' + c + '" stroke-width="3" class="arc-h"/>' + ic + "</g>";
       });
       s += '<text x="376" y="' + (cy + 38) + '" text-anchor="end" font-size="12" font-weight="700" fill="' + (live ? K.c : "#5B655D") + '">maintenant</text>';
       svg.innerHTML = s;
@@ -1737,7 +1754,7 @@
     function toTime(e) {
       var b = svg.getBoundingClientRect(), k = 396 / b.width, x = (e.clientX - b.left) * k - 18, y = (e.clientY - b.top) * k;
       var a = Math.atan2(cy - y, x - cx); if (a < 0) a = x < cx ? Math.PI : 0;
-      return { t: Math.round((ws() + (1 - a / Math.PI) * span) / STEP) * STEP, a: a };
+      return { t: Math.round((ws() + (1 - a / Math.PI) * span) / STEP) * STEP, a: a, r: Math.sqrt((x - cx) * (x - cx) + (cy - y) * (cy - y)), below: y > cy + 30 };
     }
     function stopEdge() { clearInterval(edgeT); edgeT = null; }
     function move(e) {
@@ -1754,7 +1771,9 @@
       draw();
     }
     svg.addEventListener("pointerdown", function (e) {
-      var r = toTime(e); drag = point || Math.abs(r.t - start) <= Math.abs(r.t - end) ? "start" : "end";
+      var r = toTime(e);
+      if (r.r < R - 48 || r.r > R + 48 || r.below) return;
+      drag = point || Math.abs(r.t - start) <= Math.abs(r.t - end) ? "start" : "end";
       try { svg.setPointerCapture(e.pointerId); } catch (x) { /* rien */ }
       move(e);
     });
@@ -3244,7 +3263,7 @@
       canWrite ? { sel: ".fab", round: true, title: "Notez en un tap", body: "Touchez +, puis une bulle : Repas, Sommeil, Couche ou Pleurs. Le minuteur démarre tout seul. « Plus » donne le bain, la température, le poids, une note et les berceuses." } : null,
       canWrite ? { sel: ".fab", round: true, demo: true, title: "C'était plus tôt ?", body: "Ouvrez le +, puis restez appuyé sur une bulle : glissez sur l'arc pour placer le début et la fin." } : null,
       { sel: "main.screen .nap", title: "Sa prochaine sieste", body: "Gloups apprend son rythme à chaque sommeil et repas notés, et estime la prochaine sieste." },
-      { sel: function () { var s = document.querySelector("main.screen section.card .strip"); if (!s) return null; var c = s.closest("section.card"); return [c.firstElementChild, c.querySelector(".counts") || s]; }, title: "Toute la journée d'un coup d'œil", body: "Chaque saisie apparaît sur la frise et dans la liste. Touchez-en une pour la corriger, glissez-la vers la gauche pour la supprimer." },
+      { sel: function () { var s = document.querySelector("main.screen section.card .strip"); if (!s) return null; var c = s.closest("section.card"); return [c.firstElementChild, c.querySelector(".counts") || s]; }, title: "Toute la journée d'un coup d'œil", body: "Chaque saisie apparaît sur la frise et dans la liste. Glissez-en une vers la gauche pour la supprimer." },
       { sel: '.dock [data-tab="journal"]', title: "Journal", body: "Toutes les saisies jour par jour ou en vue semaine, avec vos rendez-vous." },
       { sel: '.dock [data-tab="tendances"]', title: "Tendances", body: "Son rythme sur 7 jours, le sommeil par 24 heures, les pleurs par heure et la courbe de poids." },
       { sel: '.dock [data-tab="famille"]', title: "Famille", body: "Invitez l'autre parent avec un code : tout arrive chez lui en direct. Ajoutez un enfant, notez les rendez-vous, installez l'app. Vous pourrez aussi y revoir cette visite." },
@@ -3334,8 +3353,11 @@
     tip.style.top = top + "px";
   }
   window.addEventListener("keydown", function (e) { if (TOUR.on && e.key === "Escape") endTour(false); });
+  var routeLater = 0;
   function route() {
     if (S.loading) return;
+    // Un geste est en cours (glisser une ligne, décaler un minuteur) : on redessine juste après, pas sous le doigt
+    if (document.querySelector(".swipe.moving, .pill.drag")) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
     if (!S.user) { screenWelcome(); return; }
     if (!S.profile || !S.profile.first_name) { screenName(); return; }
     var pendingInvite = lsGet("gloups.invite");
@@ -3398,7 +3420,8 @@
     var peeks = {}, layer = null, dx = 0, hist = [], ind = null, xs = [];
     function blocked(el) {
       return sheetRoot.firstChild || (fab.el && fab.level) || !appEl.querySelector(".dock") ||
-        (el.closest && el.closest(".swipe, input, textarea, select, .sheet, .fab-root, .backdrop"));
+        isField(document.activeElement) ||
+        (el.closest && el.closest(".swipe, input, textarea, select, .sheet, .fab-root, .backdrop, [data-nodrag], .pill, .arc"));
     }
     function curIndex() { var hsh = location.hash === "" || location.hash === "#" ? "#/" : location.hash; return TABS.indexOf(hsh); }
     function getPeek(j) {
@@ -3591,6 +3614,33 @@
   });
   window.addEventListener("offline", function () { S.sync = "off"; S.online = {}; paintPresence(); });
   window.addEventListener("online", function () { if (S.user && S.family) { subscribe(); refresh(); } });
+
+  // iPhone : à la fermeture du clavier, Safari laisse parfois la page décalée ; les éléments fixes
+  // (minuteur, barre du bas, bouton +) remontent alors au milieu de l'écran jusqu'au prochain défilement
+  function settleViewport() {
+    if (isField(document.activeElement)) return;
+    var max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    var y = Math.min(window.scrollY, max);
+    window.scrollTo(0, y);
+    var vv = window.visualViewport;
+    if (vv && vv.offsetTop > 0.5) { window.scrollTo(0, y + 1); window.scrollTo(0, y); }
+  }
+  // Clavier ouvert dans une feuille : la feuille se cale sur la partie visible de l'écran (au-dessus du clavier),
+  // Safari n'a plus besoin de faire glisser toute la page pour montrer le champ
+  function syncKeyboard() {
+    var vv = window.visualViewport; if (!vv) return;
+    var kb = isField(document.activeElement) && window.innerHeight - vv.height > 120;
+    var root = document.documentElement;
+    root.classList.toggle("kb", kb);
+    if (kb) { root.style.setProperty("--vv-h", Math.round(vv.height) + "px"); root.style.setProperty("--vv-t", Math.round(vv.offsetTop) + "px"); }
+    else { root.style.removeProperty("--vv-h"); root.style.removeProperty("--vv-t"); }
+  }
+  document.addEventListener("focusin", function () { setTimeout(syncKeyboard, 250); });
+  document.addEventListener("focusout", function () { setTimeout(function () { syncKeyboard(); settleViewport(); }, 80); setTimeout(settleViewport, 450); });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", function () { syncKeyboard(); setTimeout(settleViewport, 60); });
+    window.visualViewport.addEventListener("scroll", syncKeyboard);
+  }
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 
