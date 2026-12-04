@@ -39,7 +39,8 @@ jobs:
       - name: Revue complète
         run: |
           python3 tests/qa/serve.py 8765 & sleep 2
-          python3 tests/qa/run.py --engine webkit --device all || true
+          mkdir -p tests/qa/out
+          python3 tests/qa/run.py --engine webkit --device all 2>&1 | tee tests/qa/out/run-safari.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: safari, path: tests/qa/out, retention-days: 7 }
@@ -66,9 +67,11 @@ jobs:
           python3 tests/qa/sim.py
       - name: Revue complète dans Safari iOS
         run: |
+          mkdir -p tests/qa/out
           python3 tests/qa/serve.py 8765 & sleep 2
-          appium --log /tmp/appium.log --log-level warn & sleep 8
-          python3 tests/qa/run.py --engine ios --udid "${{ steps.sim.outputs.udid }}" --ios-version "${{ steps.sim.outputs.version }}" --ios-device "${{ steps.sim.outputs.name }}" || true
+          appium --log /tmp/appium.log --log-level info & sleep 8
+          python3 tests/qa/run.py --engine ios --udid "${{ steps.sim.outputs.udid }}" --ios-version "${{ steps.sim.outputs.version }}" --ios-device "${{ steps.sim.outputs.name }}" 2>&1 | tee tests/qa/out/run-ios.log || true
+          tail -n 300 /tmp/appium.log > tests/qa/out/appium.log || true
       - name: Journal Appium (fin)
         if: always()
         run: tail -n 80 /tmp/appium.log || true
