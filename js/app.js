@@ -2468,25 +2468,33 @@
     } else {
       var PX = 28, grid = h("div", { class: "tl-body", vars: { height: (24 * PX) + "px" } });
       for (var i = 0; i <= 24; i++) grid.append(h("div", { class: "tl-hour" + (i % 3 === 0 ? " major" : ""), vars: { top: (i * PX) + "px" } }, h("span", { text: i % 2 === 0 && i < 24 ? pad(i) + ":00" : "" })));
-      var block = function (col, a, b, cls, txt, minH) {
+      // Chaque bloc de la frise s'ouvre au toucher : fiche « Modifier » (avec Supprimer), même pour un sommeil en cours
+      var block = function (col, a, b, cls, txt, minH, e) {
         var top = a * PX, hgt = Math.max(minH, (b - a) * PX - 2);
-        return h("div", { class: "tl-ev tl-c" + col + " " + cls, vars: { top: top + "px", height: hgt + "px" } }, h("span", { text: txt }));
+        var open = !e ? null : canWrite ? function () { track("edit_open", e.type); sheetEdit(e); } : e.type === "note" ? function () { sheetNoteRead(e); } : null;
+        var el = h("div", { class: "tl-ev tl-c" + col + " " + cls + (open ? " tap" : ""), vars: { top: top + "px", height: hgt + "px" },
+          role: open ? "button" : null, tabindex: open ? "0" : null, "aria-label": open ? (canWrite ? "Modifier : " : "Lire : ") + label(e) + ", " + hhmm(e.started_at) : null }, h("span", { text: txt }));
+        if (open) {
+          el.addEventListener("click", open);
+          el.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } });
+        }
+        return el;
       };
       inDay(d0, function (e) { return e.type === "sleep"; }).forEach(function (x) {
-        grid.append(block(0, x.a, x.b, "sommeil" + (x.e.ended_at ? "" : " on"), hhmm(x.e.started_at) + " · " + (x.e.ended_at ? dur(x.min) : "en cours"), 22));
+        grid.append(block(0, x.a, x.b, "sommeil" + (x.e.ended_at ? "" : " on"), hhmm(x.e.started_at) + " · " + (x.e.ended_at ? dur(x.min) : "en cours"), 22, x.e));
       });
       inDay(d0, isFeed).forEach(function (x) {
         var d = x.e.data || {}, t = x.e.type === "feed.bottle" ? (d.ml != null ? d.ml + NB + "ml" : "Biberon") : ({ left: "G", right: "D", both: "G+D" }[d.side] || "Sein") + " " + (x.e.ended_at ? Math.round(x.min) + "'" : "...");
-        grid.append(block(1, x.a, x.b, "repas", t, 20));
+        grid.append(block(1, x.a, x.b, "repas", t, 20, x.e));
       });
       startsIn(d0, function (e) { return e.type === "diaper"; }).forEach(function (e) {
         var a = (new Date(e.started_at) - d0) / 3600000, d = e.data || {};
-        grid.append(block(2, a, a, "couche" + (d.poo ? " poo" : ""), d.pee && d.poo ? "les deux" : d.poo ? "selles" : "pipi", 20));
+        grid.append(block(2, a, a, "couche" + (d.poo ? " poo" : ""), d.pee && d.poo ? "les deux" : d.poo ? "selles" : "pipi", 20, e));
       });
       inDay(d0, function (e) { return ["cry", "bath", "note", "feed.pump"].indexOf(e.type) >= 0; }).forEach(function (x) {
         var t = { cry: "Pleurs", bath: "Bain", note: "Note", "feed.pump": "Tire-lait" }[x.e.type];
         if (x.e.type === "cry" && x.e.ended_at && x.min >= 1) t += " " + Math.round(x.min) + "'";
-        grid.append(block(3, x.a, x.b, x.e.type === "cry" ? "pleurs" : x.e.type === "note" ? "neutre" : "sante", t, 20));
+        grid.append(block(3, x.a, x.b, x.e.type === "cry" ? "pleurs" : x.e.type === "note" ? "neutre" : "sante", t, 20, x.e));
       });
       appts.forEach(function (ap) {
         var a = (new Date(ap.starts_at) - d0) / 3600000, b = Math.min(24, (apptEnd(ap) - d0) / 3600000);
