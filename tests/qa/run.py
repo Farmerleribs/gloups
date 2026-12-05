@@ -641,7 +641,7 @@ def run_all(d, rv):
     n0 = js("document.querySelectorAll('main .swipe').length")
     S("Glisser une ligne à moitié (elle revient)", lambda: d.drag("main .swipe .item", fx=0.6, dx=-50, dy=3, ms=250), lambda c: [] if js("document.querySelectorAll('main .swipe').length") == n0 else "La ligne a été supprimée", wait=600)
     first = js("(document.querySelector('main .swipe .item') || {}).textContent")
-    S("Glisser une ligne pour la supprimer", lambda: d.drag("main .swipe .item", fx=0.85, dx=-240, dy=4, ms=300), lambda c: [] if "supprim" in (js("__qa.text('.toast')") or "") and js("(document.querySelector('main .swipe .item') || {}).textContent") != first else "La ligne n'a pas été supprimée", wait=900)
+    S("Glisser une ligne pour la supprimer", lambda: d.drag("main .swipe .item", fx=0.85, dx=-240, dy=4, ms=300), lambda c: [] if "supprim" in (js("__qa.text('.toast')") or "").lower() and js("(document.querySelector('main .swipe .item') || {}).textContent") != first else "La ligne n'a pas été supprimée (bandeau « %s », 1re ligne « %s », page défilée de %s px)" % (js("__qa.text('.toast')"), (js("(document.querySelector('main .swipe .item') || {}).textContent") or "")[:40], js("Math.round(scrollY)")), wait=900)
     S("Rétablir la ligne", lambda: press(d, ".toast button"), lambda c: [] if js("(document.querySelector('main .swipe .item') || {}).textContent") == first else "La ligne n'est pas revenue", wait=1200)
 
     # 9. Les autres écrans
