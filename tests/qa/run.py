@@ -577,6 +577,13 @@ def run_all(d, rv):
     S("Glisser le minuteur pour décaler le début", lambda: d.drag(".pill .txt", fx=0.3, dx=90, dy=2, ms=500), lambda c: [] if js("__qa.writes(arguments_[0])", t0) or "Endormi" in (js("__qa.text('.toast')") or "") else "Le glissé n'a pas décalé le début", wait=1200)
     S("Glisser le minuteur ne change pas d'onglet", None, lambda c: [] if c.get("hash") in ("", "#/", "#/home") else "Le glissé a changé d'onglet (%s)" % c.get("hash"))
 
+    # 3 bis. Le menu + ne se referme pas tout seul quand l'écran se rafraîchit (chaque minute, saisie de l'autre parent)
+    def menu_refresh():
+        reset(d, rv); press(d, ".fab"); ready(d, ".bub.on[data-b=repas]")
+        js("document.dispatchEvent(new Event('visibilitychange'))"); d.wait(1500)
+    S("Menu + ouvert pendant un rafraîchissement : il reste ouvert", menu_refresh, lambda c: [] if d.exists(".fab-root.open .bub.on[data-b=repas]") else "Le menu + s'est refermé tout seul pendant le rafraîchissement", wait=300)
+    S("Menu + : refermer", lambda: (js("__qa.reset()"), wait_until(d, lambda: d.js("__qa.idle()"), 4.0)), lambda c: [] if not d.exists(".fab-root.open") else "Le menu + ne se referme pas", wait=600)
+
     # 4. Le bouton + et toutes les fiches : chaque parcours part d'un écran propre, chaque bulle est touchée une fois en place,
     #    et on vérifie que c'est bien la bonne fiche qui s'est ouverte, entièrement
     fiches = [(("repas", "biberon"), "Biberon"), (("repas", "tirelait"), "Tire-lait"), (("couche", "selles"), "Selles"), (("couche", "deux"), "Pipi et selles"),
@@ -639,9 +646,9 @@ def run_all(d, rv):
     # 8. Supprimer une ligne puis la rétablir
     reset(d, rv)
     n0 = js("document.querySelectorAll('main .swipe').length")
-    S("Glisser une ligne à moitié (elle revient)", lambda: d.drag("main .swipe .item", fx=0.6, dx=-50, dy=3, ms=250), lambda c: [] if js("document.querySelectorAll('main .swipe').length") == n0 else "La ligne a été supprimée", wait=600)
+    S("Glisser une ligne à moitié (elle revient)", lambda: ready(d, "main .swipe .item") or d.drag("main .swipe .item", fx=0.6, dx=-50, dy=3, ms=250), lambda c: [] if js("document.querySelectorAll('main .swipe').length") == n0 else "La ligne a été supprimée", wait=600)
     first = js("(document.querySelector('main .swipe .item') || {}).textContent")
-    S("Glisser une ligne pour la supprimer", lambda: d.drag("main .swipe .item", fx=0.85, dx=-240, dy=4, ms=300), lambda c: [] if "supprim" in (js("__qa.text('.toast')") or "").lower() and js("(document.querySelector('main .swipe .item') || {}).textContent") != first else "La ligne n'a pas été supprimée (bandeau « %s », 1re ligne « %s », page défilée de %s px)" % (js("__qa.text('.toast')"), (js("(document.querySelector('main .swipe .item') || {}).textContent") or "")[:40], js("Math.round(scrollY)")), wait=900)
+    S("Glisser une ligne pour la supprimer", lambda: ready(d, "main .swipe .item") or d.drag("main .swipe .item", fx=0.85, dx=-240, dy=4, ms=300), lambda c: [] if "supprim" in (js("__qa.text('.toast')") or "").lower() and js("(document.querySelector('main .swipe .item') || {}).textContent") != first else "La ligne n'a pas été supprimée (bandeau « %s », 1re ligne « %s », page défilée de %s px)" % (js("__qa.text('.toast')"), (js("(document.querySelector('main .swipe .item') || {}).textContent") or "")[:40], js("Math.round(scrollY)")), wait=900)
     S("Rétablir la ligne", lambda: press(d, ".toast button"), lambda c: [] if js("(document.querySelector('main .swipe .item') || {}).textContent") == first else "La ligne n'est pas revenue", wait=1200)
 
     # 9. Les autres écrans

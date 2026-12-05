@@ -253,6 +253,8 @@
       var r = el.getBoundingClientRect();
       var x0 = r.left + r.width * (o.fx == null ? 0.5 : o.fx), y0 = r.top + r.height * (o.fy == null ? 0.5 : o.fy);
       var target = document.elementFromPoint(x0, y0) || el;
+      // Le doigt se pose sur ce qui est vraiment affiché : si autre chose recouvre l'élément, on le dit au lieu de tricher
+      if (!(target === el || el.contains(target) || target.contains(el))) return resolve("absent: " + sel + " (recouvert par « " + desc(target) + " »)");
       var steps = Math.max(2, Math.round((o.ms || 300) / 16)), k = 0, jit = o.jitter || 0;
       fire(target, "pointerdown", x0, y0, "pointer"); fire(target, "touchstart", x0, y0, "touch");
       function up(x, y) {
@@ -290,7 +292,12 @@
     var t = y < 0 || y > window.innerHeight || x < 0 || x > window.innerWidth ? null : document.elementFromPoint(x, y);
     if (!t || !(t === e || e.contains(t))) {
       // Élément sous le pli ou sorti d'une fiche qui défile : un parent ferait défiler pour le retrouver
-      if (!QA._scrolled[sel] && (e.closest(".sheet") || e.closest("main"))) { QA._scrolled[sel] = 1; e.scrollIntoView({ block: e.closest(".sheet") ? "nearest" : "center" }); delete QA._rk[sel]; return "défilement"; }
+      if (!QA._scrolled[sel] && (e.closest(".sheet") || e.closest("main"))) {
+        QA._scrolled[sel] = 1; delete QA._rk[sel];
+        if (e.closest(".sheet")) e.scrollIntoView({ block: "nearest" });
+        else window.scrollBy(0, Math.round(r.top + r.height / 2 - window.innerHeight * 0.45));  // centre de l'écran, au-dessus de la barre du bas
+        return "défilement";
+      }
       return t ? "masqué par « " + desc(t) + " »" : "hors de l'écran";
     }
     delete QA._scrolled[sel];
