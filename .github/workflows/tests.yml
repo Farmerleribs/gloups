@@ -104,12 +104,15 @@ jobs:
         timeout-minutes: 40
         run: |
           mkdir -p tests/qa/out
-          appium --address 127.0.0.1 --port 4723 --log /tmp/appium.log --log-level warn &
-          python3 tests/qa/serve.py 8765 & sleep 5
+          appium --version
+          appium --address 127.0.0.1 --port 4723 --log /tmp/appium.log --log-level info > /tmp/appium.out 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:4723/status >/dev/null && break; sleep 2; done
+          curl -s http://127.0.0.1:4723/status || (echo "Appium ne démarre pas"; tail -n 40 /tmp/appium.out)
+          python3 tests/qa/serve.py 8765 & sleep 2
           python3 tests/qa/run.py --engine ios --udid "${{ steps.sim.outputs.udid }}" --ios-version "${{ steps.sim.outputs.version }}" --ios-device "${{ steps.sim.outputs.name }}" 2>&1 | tee tests/qa/out/run-clavier.log || true
       - name: Journal d'Appium (fin)
         if: always()
-        run: tail -n 80 /tmp/appium.log > tests/qa/out/appium.log 2>/dev/null || true
+        run: (tail -n 40 /tmp/appium.out; tail -n 120 /tmp/appium.log) > tests/qa/out/appium.log 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: clavier, path: tests/qa/out, retention-days: 7 }
@@ -117,7 +120,7 @@ jobs:
   rapport:
     name: Rapport
     needs: [safari, iphone, clavier]
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
