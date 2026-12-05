@@ -239,7 +239,9 @@
   function mount(node) {
     if (PEEK) { appEl.replaceChildren(node); return; }
     if (isField(document.activeElement) && appEl.contains(document.activeElement)) document.activeElement.blur();
-    if (fab.el) fabSync(false);
+    // Bouton + et minuteurs : on ne les démonte pas à chaque rafraîchissement (sinon le minuteur redescend et remonte).
+    // Ils ne sont masqués que si le nouvel écran ne les réaffiche pas.
+    if (fab.el) { fab.stale = true; Promise.resolve().then(function () { if (fab.stale) { fab.stale = false; fabSync(false); } }); }
     var y = window.scrollY;
     appEl.replaceChildren(node);
     if (SCROLL_TOP) window.scrollTo(0, 0); else if (window.scrollY !== y) window.scrollTo(0, y);
@@ -1196,6 +1198,7 @@
   // Appelé à chaque rendu : visibilité du bouton, pilules des activités en cours
   function fabSync(visible, canWrite) {
     if (!fab.el) fabBuild();
+    fab.stale = false;
     fab.canWrite = !!canWrite;
     fab.el.classList.toggle("shown", !!visible);
     fab.el.classList.toggle("can-write", !!(visible && canWrite));
