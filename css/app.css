@@ -121,6 +121,7 @@ textarea.input { padding: 12px 14px; min-height: 90px; resize: vertical; }
 .tile .k { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile .v { font-size: clamp(19px, 6.2vw, 24px); font-weight: 650; letter-spacing: -0.02em; white-space: nowrap; line-height: 1.1; }
 .tile .s { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .pre { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; margin-bottom: -2px; }
 
 .counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .counts div { display: flex; flex-direction: column; min-width: 0; }
@@ -409,6 +410,9 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .swipe:last-child { border-bottom: 0; }
 .swipe .item { -webkit-user-select: none; user-select: none; position: relative; border-bottom: 0; background: var(--card); touch-action: pan-y; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
 .swipe.moving .item { transition: none; }
+/* Appui long sur une ligne (modifier) : léger enfoncement pendant l'appui, pas de menu ni de sélection de texte */
+.swipe .item { -webkit-touch-callout: none; }
+.swipe .item.press { transform: scale(.985); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
 .swipe-bg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 22px; background: #E7B5AA; color: #fff; border-radius: 10px; transition: background .15s ease; }
 .swipe.armed .swipe-bg, .swipe.gone .swipe-bg { background: #B04A3A; }
 .swipe.gone { height: 0 !important; border-bottom-color: transparent; }
@@ -979,3 +983,12 @@ html.kb .backdrop { inset: auto 0 auto 0; top: var(--vv-t, 0px); height: var(--v
 html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14px; }
 /* v0.15.1 : petits écrans (iPhone SE) : les fiches tiennent sans défiler */
 @media (max-height: 720px) { .sheet { gap: 12px; } }
+/* Modifier une saisie (appui long) : tout tient sans défiler sur iPhone SE */
+@media (max-height: 720px) {
+  .edit-sheet { gap: 10px; }
+  .edit-sheet .stack { gap: 8px; }
+  .edit-sheet .swatch { min-height: 50px; gap: 3px; }
+}
+.edit-acts { display: flex; gap: 10px; align-items: stretch; }
+.edit-acts .btn.primary { flex: 1; }
+.edit-del { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; color: #8A3B30; }
