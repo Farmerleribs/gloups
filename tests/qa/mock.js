@@ -220,7 +220,7 @@
       if (r.width < 30 || r.height < 30) out.problems.push("Bouton trop petit pour le doigt (" + Math.round(r.width) + " × " + Math.round(r.height) + ") : « " + (b.textContent || b.getAttribute("aria-label") || b.className).trim().slice(0, 30) + " »");
     });
     out.errors = QA.errors.splice(0);
-    out.pos = { dock: QA.rect(".dock-wrap"), pills: QA.rect(".pills"), fab: QA.rect(".fab"), scrollY: Math.round(window.scrollY), vvTop: vv ? Math.round(vv.offsetTop) : 0 };
+    out.pos = { dock: QA.rect(".dock-wrap"), pills: QA.rect(".pills"), fab: QA.rect(".fab"), scrollY: Math.round(window.scrollY), vvTop: vv ? Math.round(vv.offsetTop) : 0, H: H };
     out.screen = (document.querySelector("main") || {}).className || "";
     out.hash = location.hash;
     out.frames = QA.frames;
@@ -328,5 +328,17 @@
   QA.value = function (sel) { var e = document.querySelector(sel); return e ? e.value : null; };
   // Écritures envoyées au faux serveur depuis un instant donné, avec leur contenu
   QA.posted = function (since, part) { return QA.calls.filter(function (c) { return c.t >= since && c.m === "POST" && c.p.indexOf(part) >= 0; }).map(function (c) { return c.b; }); };
+  // Animations du minuteur : un minuteur qui redescend (out) ou remonte (in) sans raison
+  QA.watchPills = function () {
+    QA.pillMoves = [];
+    var root = document.querySelector(".pills"); if (!root) return "absent";
+    if (QA._po) QA._po.disconnect();
+    QA._po = new MutationObserver(function (ms) { ms.forEach(function (m) {
+      (m.addedNodes || []).forEach(function (n) { if (n.classList && n.classList.contains("in")) QA.pillMoves.push("remonte"); });
+      if (m.type === "attributes" && m.target.classList.contains("out")) QA.pillMoves.push("redescend");
+    }); });
+    QA._po.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    return "ok";
+  };
   QA.release = function () { var h = QA._held; if (!h) return "rien"; fire(h.target, "pointerup", h.x, h.y, "pointer"); fire(h.target, "touchend", h.x, h.y, "touch"); QA._held = null; return "ok"; };
 })();

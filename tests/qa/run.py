@@ -137,6 +137,7 @@ class IOSDriver:
             time.sleep(0.25)
         self._wv = None
         self.wait(900)
+        self._off = None; self._calibrate()
 
     def js(self, expr, *args):
         self._web()
@@ -157,12 +158,32 @@ class IOSDriver:
         self._web()
         return r["x"], r["y"], info
 
+    def _calibrate(self):
+        """Décalage entre la page (pixels CSS) et l'écran de l'iPhone, mesuré sur le bouton + (repère fixe, libellé « Nouvelle saisie »)."""
+        from appium.webdriver.common.appiumby import AppiumBy
+        self._web()
+        css = self.d.execute_script("var b = document.querySelector('.fab[aria-label=\"Nouvelle saisie\"]'); if (!b || !b.getBoundingClientRect().width) return null; var r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];")
+        if not css:
+            return
+        self._native()
+        try:
+            r = self.d.find_element(AppiumBy.ACCESSIBILITY_ID, "Nouvelle saisie").rect
+            self._off = (r["x"] + r["width"] / 2 - css[0], r["y"] + r["height"] / 2 - css[1]); self._t = time.time()
+        except Exception:
+            pass
+        self._web()
+
     def _point(self, sel, fx=0.5, fy=0.5):
         self._web()
-        r = self.d.execute_script("var e = document.querySelector(arguments[0]); if (!e) return null; var b = e.getBoundingClientRect(); if (b.top < 60 || b.bottom > innerHeight - 110) { e.scrollIntoView({block: 'center'}); b = e.getBoundingClientRect(); } return [b.left, b.top, b.width, b.height];", sel)
+        r = self.d.execute_script("var e = document.querySelector(arguments[0]); if (!e) return null; var b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height];", sel)
         if not r:
             return None
-        ox, oy, _ = self._webview_origin()
+        if not getattr(self, "_off", None) or time.time() - getattr(self, "_t", 0) > 30:
+            self._calibrate()
+        if getattr(self, "_off", None):
+            ox, oy = self._off
+        else:
+            ox, oy, _ = self._webview_origin()
         return ox + r[0] + r[2] * fx, oy + r[1] + r[3] * fy
 
     def tap(self, sel):
@@ -409,9 +430,11 @@ def same_pos(base):
     def f(chk):
         p = chk.get("pos") or {}
         bad = []
+        # Position mesurée depuis le bas de l'écran : la barre de Safari qui se replie change la hauteur, pas la place des éléments
+        H0, H1 = base.get("H") or 0, p.get("H") or 0
         for k in ("dock", "pills", "fab"):
-            if base.get(k) and p.get(k) and abs(base[k][1] - p[k][1]) > 3:
-                bad.append("« %s » a bougé : %s px au lieu de %s px depuis le haut" % (k, p[k][1], base[k][1]))
+            if base.get(k) and p.get(k) and abs((H0 - base[k][1]) - (H1 - p[k][1])) > 3:
+                bad.append("« %s » a bougé : %s px au lieu de %s px depuis le bas de l'écran" % (k, H1 - p[k][1], H0 - base[k][1]))
         return bad
     return f
 
@@ -542,7 +565,7 @@ def keyboard_part(d, rv, base):
 
 def run_clavier(d, rv):
     """Étage « clavier iPhone » : vrai toucher, vrai clavier iOS, vraie saisie (Appium)."""
-    rv.step("Accueil connecté, sommeil en cours", lambda: d.open("qa=auth"), lambda c: [] if d.exists(".pill") else "Le minuteur en cours n'est pas affiché")
+    rv.step("Accueil connecté, sommeil en cours", lambda: (d.open("qa=auth"), rv.note("Décalage page / écran mesuré sur le bouton + : %s" % (getattr(d, "_off", None),))), lambda c: [] if d.exists(".pill") else "Le minuteur en cours n'est pas affiché")
     base = (rv.steps[-1].get("pos") or {}) if rv.steps else {}
     keyboard_part(d, rv, base)
 
@@ -576,6 +599,12 @@ def run_all(d, rv):
     t0 = js("Date.now()")
     S("Glisser le minuteur pour décaler le début", lambda: d.drag(".pill .txt", fx=0.3, dx=90, dy=2, ms=500), lambda c: [] if js("__qa.writes(arguments_[0])", t0) or "Endormi" in (js("__qa.text('.toast')") or "") else "Le glissé n'a pas décalé le début", wait=1200)
     S("Glisser le minuteur ne change pas d'onglet", None, lambda c: [] if c.get("hash") in ("", "#/", "#/home") else "Le glissé a changé d'onglet (%s)" % c.get("hash"))
+
+    # 3 ter. Le minuteur ne redescend et ne remonte pas à chaque rafraîchissement de l'écran (chaque minute)
+    def pill_refresh():
+        reset(d, rv); js("__qa.watchPills()")
+        js("document.dispatchEvent(new Event('visibilitychange'))"); d.wait(1500)
+    S("Rafraîchissement de l'écran : le minuteur ne bouge pas", pill_refresh, lambda c: [] if not js("__qa.pillMoves.length") else "Le minuteur s'anime tout seul au rafraîchissement : " + ", ".join(js("__qa.pillMoves")), wait=300)
 
     # 3 bis. Le menu + ne se referme pas tout seul quand l'écran se rafraîchit (chaque minute, saisie de l'autre parent)
     def menu_refresh():
