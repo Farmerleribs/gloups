@@ -1,7 +1,8 @@
 """Gloups : revue complète de l'app, écran par écran et geste par geste.
 
   python3 tests/qa/run.py --engine webkit|chromium [--device se|15|max|mini|all] [--base http://localhost:8765]
-  python3 tests/qa/run.py --engine ios --udid <simulateur>     (Safari iOS dans le simulateur, via Appium)
+  python3 tests/qa/run.py --engine ios-sd --udid <simulateur>  (Safari iOS dans le simulateur, robot d'Apple : revue complète)
+  python3 tests/qa/run.py --engine ios --udid <simulateur>     (Safari iOS, Appium : saisies au vrai clavier de l'iPhone)
 
 Chaque étape : action, puis contrôles automatiques (__qa.check dans mock.js), attentes propres à l'étape, capture.
 Résultat : tests/qa/out/<moteur>-<appareil>/report.json + captures. Code de sortie 1 si un problème est trouvé."""
@@ -97,7 +98,7 @@ class IOSDriver:
         o.set_capability("appium:connectHardwareKeyboard", False)  # clavier à l'écran, comme sur un vrai iPhone
         o.set_capability("appium:safariInitialUrl", base + "/tests/qa/blank.html")
         o.set_capability("appium:newCommandTimeout", 600)
-        o.set_capability("appium:wdaLaunchTimeout", 240000)
+        o.set_capability("appium:wdaLaunchTimeout", 900000)  # première construction de WebDriverAgent : plusieurs minutes
         o.set_capability("appium:safariIgnoreFraudWarning", True)
         o.set_capability("appium:simulatorStartupTimeout", 240000)
         o.set_capability("appium:webviewConnectTimeout", 90000)   # premier lancement de Safari lent sur un simulateur neuf
@@ -182,17 +183,31 @@ class IOSDriver:
         return "ok"
 
     def type(self, sel, text):
-        self.tap(sel)  # vrai toucher : ouvre le clavier iOS
-        time.sleep(0.8)
-        self._native()
+        """Vrai toucher sur le champ (le clavier iOS s'ouvre), frappe sur ce clavier, puis relecture du champ."""
         from appium.webdriver.common.appiumby import AppiumBy
+        info = {"essais": []}
+        self.tap(sel); info["essais"].append("toucher natif")
+        time.sleep(1.2)
+        info["focus"] = bool(self.js("document.activeElement === document.querySelector(arguments_[0])", sel))
+        info["clavier"] = self.js("__qa.kb()")
+        self._native()
         try:
-            kb = self.d.find_element(AppiumBy.CLASS_NAME, "XCUIElementTypeKeyboard")
-            self.d.execute_script("mobile: keys", {"keys": list(text)})
+            self.d.find_element(AppiumBy.CLASS_NAME, "XCUIElementTypeKeyboard"); info["essais"].append("clavier iOS affiché")
         except Exception:
-            self._web()
-            self.d.find_element("css selector", sel).send_keys(text)
+            info["essais"].append("clavier iOS absent")
+        try:
+            self.d.find_element(AppiumBy.IOS_PREDICATE, "hasKeyboardFocus == 1").send_keys(text); info["essais"].append("frappe au clavier")
+        except Exception as e:
+            info["essais"].append("frappe refusée (%s)" % (str(e).splitlines() or ["?"])[0][:100])
+            try:
+                self.d.execute_script("mobile: keys", {"keys": list(text)}); info["essais"].append("touches")
+            except Exception as e2:
+                info["essais"].append("touches refusées (%s)" % (str(e2).splitlines() or ["?"])[0][:100])
         self._web()
+        time.sleep(0.5)
+        info["value"] = self.js("__qa.value(arguments_[0])", sel) or ""
+        info["essais"].append("champ : « %s »" % info["value"])
+        return info
 
     def exists(self, sel):
         return bool(self.js("!!document.querySelector(arguments_[0])", sel))
@@ -229,7 +244,7 @@ class SafariIOSDriver:
         if platform_version: o.set_capability("safari:platformVersion", platform_version)
         try:
             from selenium.webdriver.remote.client_config import ClientConfig
-            self.d = webdriver.Remote("http://127.0.0.1:4444", options=o, client_config=ClientConfig(remote_server_addr="http://127.0.0.1:4444", timeout=300))
+            self.d = webdriver.Remote("http://127.0.0.1:4444", options=o, client_config=ClientConfig(remote_server_addr="http://127.0.0.1:4444", timeout=90))
         except ImportError:
             self.d = webdriver.Remote("http://127.0.0.1:4444", options=o)
         self.d.set_script_timeout(30)
@@ -460,6 +475,78 @@ def plus(d, rv, *path):
         press(d, ".bub.on[data-b=%s]" % b)
 
 
+def keyboard_part(d, rv, base):
+    S = rv.step
+    js = d.js
+    # 5. Saisies au clavier : on tape vraiment, on relit le champ, puis on vérifie ce qui est enregistré
+    #    et que le minuteur et la barre du bas restent en place après le clavier (bug signalé par Axel)
+    ios = getattr(d, "name", "").startswith("ios")
+
+    def typed(K, field, want):
+        def f(c):
+            pb, info = [], K.get("info") or {}
+            v = (info.get("value") or "").replace(",", ".")
+            if v != want.replace(",", "."):
+                pb.append("Saisie au clavier perdue : « %s » tapé, le champ contient « %s »" % (want, info.get("value")))
+            if ios and not (info.get("clavier") or {}).get("shown"):
+                pb.append("Le clavier de l'iPhone ne s'est pas ouvert (zone visible %s / %s px) : saisie non vérifiée comme un parent" % ((info.get("clavier") or {}).get("vvH"), (info.get("clavier") or {}).get("H")))
+            if not d.exists(".sheet"):
+                pb.append("La fiche a disparu pendant la saisie")
+            return pb
+        return f
+
+    def keyb(K, field, text):
+        def act():
+            K["info"] = d.type(field, text)
+            rv.note("Saisie : " + " ; ".join(K["info"].get("essais", [])))
+        return act
+
+    K = {}
+    S("Note : ouvrir la fiche", lambda: (plus(d, rv, "plus", "note"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Note" else "La fiche Note ne s'ouvre pas", wait=300)
+    S("Note : taper au clavier", keyb(K, ".sheet textarea", "Test du clavier"), typed(K, ".sheet textarea", "Test du clavier"), wait=500)
+    t0 = js("Date.now()")
+    S("Note : enregistrer", lambda: press(d, ".sheet .btn.primary"),
+      lambda c, t0=t0: ([] if any((x or {}).get("data", {}).get("text") == "Test du clavier" for b_ in js("__qa.posted(arguments_[0], '/rest/v1/events')", t0) for x in (b_ if isinstance(b_, list) else [b_])) else ["La note tapée n'a pas été enregistrée"])
+      + ([] if sheet_gone(d) else ["La fiche Note reste ouverte après « Enregistrer »"]), wait=600)
+    S("Après le clavier : position du minuteur et de la barre", None, same_pos(base), wait=600)
+    S("Après le clavier : onglet Journal", lambda: press(d, '.dock [data-tab="journal"]'), same_pos(base), wait=900)
+    S("Après le clavier : onglet Aujourd'hui", lambda: press(d, '.dock [data-tab="home"]'), same_pos(base), wait=900)
+
+    # Une note se lit en entier en la touchant (bug signalé par Axel le 05/12 : rien ne s'ouvrait)
+    want = (js("__qa.text('main .item[data-type=note] .what b')") or "").replace("Note · ", "", 1)
+    S("Note : la toucher pour la lire en entier", lambda: (reset(d, rv), press(d, "main .item[data-type=note]"), sheet_ready(d)),
+      lambda c, w=want: [] if (js("__qa.sheet()") or {}).get("title") == "Note" and js("__qa.text('.sheet .note-read')") == w else "La note ne s'ouvre pas en entier (fiche « %s », texte « %s »)" % ((js("__qa.sheet()") or {}).get("title"), js("__qa.text('.sheet .note-read')")), wait=300)
+    S("Note : fermer la lecture", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
+    t0 = js("Date.now()")
+    S("Toucher une autre ligne ne modifie rien", lambda: press(d, "main .item:not([data-type=note])"), lambda c, t0=t0: ([] if not js("__qa.writes(arguments_[0])", t0) else ["Un toucher a modifié une saisie"]) + ([] if not d.exists(".sheet") else ["Une fiche s'est ouverte"]), wait=500)
+
+    K = {}
+    S("Température : ouvrir", lambda: (plus(d, rv, "plus", "temp"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Température" else "La fiche Température ne s'ouvre pas", wait=300)
+    S("Température : taper 37,2 au clavier", keyb(K, ".sheet input", "37,2"), typed(K, ".sheet input", "37,2"), wait=500)
+    t0 = js("Date.now()")
+    S("Température : enregistrer", lambda: press(d, ".sheet .btn.primary"),
+      lambda c, t0=t0: ([] if any((x or {}).get("value") == 372 for b_ in js("__qa.posted(arguments_[0], '/rest/v1/measurements')", t0) for x in (b_ if isinstance(b_, list) else [b_])) else ["La température 37,2 n'a pas été enregistrée (message : « %s »)" % js("__qa.text('.toast')")])
+      + ([] if sheet_gone(d) else ["La fiche Température reste ouverte"]), wait=900)
+    S("Après le clavier : onglet Famille", lambda: press(d, '.dock [data-tab="famille"]'), same_pos(base), wait=900)
+    S("Retour accueil", lambda: press(d, '.dock [data-tab="home"]'), same_pos(base), wait=900)
+
+    K = {}
+    S("Poids : ouvrir", lambda: (plus(d, rv, "plus", "poids"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Poids" else "La fiche Poids ne s'ouvre pas", wait=300)
+    S("Poids : taper 4,1 au clavier", keyb(K, ".sheet input", "4,1"), typed(K, ".sheet input", "4,1"), wait=500)
+    S("Poids : fermer sans enregistrer, clavier ouvert", lambda: press(d, ".sheet .btn.ghost.small"),
+      lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=1000)
+    S("Après le clavier : onglet Journal", lambda: press(d, '.dock [data-tab="journal"]'), same_pos(base), wait=900)
+    S("Retour accueil", lambda: press(d, '.dock [data-tab="home"]'), same_pos(base), wait=900)
+
+
+
+def run_clavier(d, rv):
+    """Étage « clavier iPhone » : vrai toucher, vrai clavier iOS, vraie saisie (Appium)."""
+    rv.step("Accueil connecté, sommeil en cours", lambda: d.open("qa=auth"), lambda c: [] if d.exists(".pill") else "Le minuteur en cours n'est pas affiché")
+    base = (rv.steps[-1].get("pos") or {}) if rv.steps else {}
+    keyboard_part(d, rv, base)
+
+
 def run_all(d, rv):
     S = rv.step
     js = d.js
@@ -520,57 +607,10 @@ def run_all(d, rv):
             S("Bain : noté en un toucher", bain, lambda c, t0=t0: ([] if any((x or {}).get("type") == "bath" for b_ in js("__qa.posted(arguments_[0], '/rest/v1/events')", t0["t"]) for x in (b_ if isinstance(b_, list) else [b_])) else ["Le bain n'a pas été enregistré"])
               + ([] if "Bain" in (js("__qa.text('.toast')") or "") else ["Pas de confirmation « Bain »"]) + same_pos(base)(c), wait=900)
 
-    # 5. Saisies au clavier : on tape vraiment, on relit le champ, puis on vérifie ce qui est enregistré
-    #    et que le minuteur et la barre du bas restent en place après le clavier (bug signalé par Axel)
-    ios = getattr(d, "name", "") == "ios-sd"
-
-    def typed(K, field, want):
-        def f(c):
-            pb, info = [], K.get("info") or {}
-            v = (info.get("value") or "").replace(",", ".")
-            if v != want.replace(",", "."):
-                pb.append("Saisie au clavier perdue : « %s » tapé, le champ contient « %s »" % (want, info.get("value")))
-            if ios and not (info.get("clavier") or {}).get("shown"):
-                pb.append("Le clavier de l'iPhone ne s'est pas ouvert (zone visible %s / %s px) : saisie non vérifiée comme un parent" % ((info.get("clavier") or {}).get("vvH"), (info.get("clavier") or {}).get("H")))
-            if not d.exists(".sheet"):
-                pb.append("La fiche a disparu pendant la saisie")
-            return pb
-        return f
-
-    def keyb(K, field, text):
-        def act():
-            K["info"] = d.type(field, text)
-            rv.note("Saisie : " + " ; ".join(K["info"].get("essais", [])))
-        return act
-
-    K = {}
-    S("Note : ouvrir la fiche", lambda: (plus(d, rv, "plus", "note"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Note" else "La fiche Note ne s'ouvre pas", wait=300)
-    S("Note : taper au clavier", keyb(K, ".sheet textarea", "Test du clavier"), typed(K, ".sheet textarea", "Test du clavier"), wait=500)
-    t0 = js("Date.now()")
-    S("Note : enregistrer", lambda: press(d, ".sheet .btn.primary"),
-      lambda c, t0=t0: ([] if any((x or {}).get("data", {}).get("text") == "Test du clavier" for b_ in js("__qa.posted(arguments_[0], '/rest/v1/events')", t0) for x in (b_ if isinstance(b_, list) else [b_])) else ["La note tapée n'a pas été enregistrée"])
-      + ([] if sheet_gone(d) else ["La fiche Note reste ouverte après « Enregistrer »"]), wait=600)
-    S("Après le clavier : position du minuteur et de la barre", None, same_pos(base), wait=600)
-    S("Après le clavier : onglet Journal", lambda: press(d, '.dock [data-tab="journal"]'), same_pos(base), wait=900)
-    S("Après le clavier : onglet Aujourd'hui", lambda: press(d, '.dock [data-tab="home"]'), same_pos(base), wait=900)
-
-    K = {}
-    S("Température : ouvrir", lambda: (plus(d, rv, "plus", "temp"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Température" else "La fiche Température ne s'ouvre pas", wait=300)
-    S("Température : taper 37,2 au clavier", keyb(K, ".sheet input", "37,2"), typed(K, ".sheet input", "37,2"), wait=500)
-    t0 = js("Date.now()")
-    S("Température : enregistrer", lambda: press(d, ".sheet .btn.primary"),
-      lambda c, t0=t0: ([] if any((x or {}).get("value") == 372 for b_ in js("__qa.posted(arguments_[0], '/rest/v1/measurements')", t0) for x in (b_ if isinstance(b_, list) else [b_])) else ["La température 37,2 n'a pas été enregistrée (message : « %s »)" % js("__qa.text('.toast')")])
-      + ([] if sheet_gone(d) else ["La fiche Température reste ouverte"]), wait=900)
-    S("Après le clavier : onglet Famille", lambda: press(d, '.dock [data-tab="famille"]'), same_pos(base), wait=900)
-    S("Retour accueil", lambda: press(d, '.dock [data-tab="home"]'), same_pos(base), wait=900)
-
-    K = {}
-    S("Poids : ouvrir", lambda: (plus(d, rv, "plus", "poids"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Poids" else "La fiche Poids ne s'ouvre pas", wait=300)
-    S("Poids : taper 4,1 au clavier", keyb(K, ".sheet input", "4,1"), typed(K, ".sheet input", "4,1"), wait=500)
-    S("Poids : fermer sans enregistrer, clavier ouvert", lambda: press(d, ".sheet .btn.ghost.small"),
-      lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=1000)
-    S("Après le clavier : onglet Journal", lambda: press(d, '.dock [data-tab="journal"]'), same_pos(base), wait=900)
-    S("Retour accueil", lambda: press(d, '.dock [data-tab="home"]'), same_pos(base), wait=900)
+    if getattr(d, "name", "") == "ios-sd":
+        S("Saisies au clavier : vérifiées par l'étage « clavier iPhone » (Appium)", None)
+    else:
+        keyboard_part(d, rv, base)
 
     # 6. Gestes dans les fiches
     S("Selles : ouvrir", lambda: (plus(d, rv, "couche", "selles"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Selles" else "La fiche Selles ne s'ouvre pas", wait=300)
@@ -628,7 +668,7 @@ def main():
     a = ap.parse_args()
     reports = []
     if a.engine in ("ios", "ios-sd"):
-        label = "ios-" + (a.ios_device or "iphone").replace(" ", "-").lower()
+        label = ("ios-" if a.engine == "ios-sd" else "ios-clavier-") + (a.ios_device or "iphone").replace(" ", "-").lower()
         print("== Safari iOS, simulateur", a.ios_device, a.ios_version, flush=True)
         try:
             d = (SafariIOSDriver if a.engine == "ios-sd" else IOSDriver)(a.udid, a.base, a.ios_version, a.ios_device)
@@ -639,7 +679,7 @@ def main():
             sys.exit(1)
         rv = Review(d, label, os.path.join(a.out, label))
         try:
-            run_all(d, rv)
+            (run_clavier if a.engine == "ios" else run_all)(d, rv)
         finally:
             reports.append(rv.save()); d.close()
     else:

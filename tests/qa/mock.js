@@ -289,8 +289,8 @@
     var x = r.left + r.width / 2, y = r.top + r.height / 2;
     var t = y < 0 || y > window.innerHeight || x < 0 || x > window.innerWidth ? null : document.elementFromPoint(x, y);
     if (!t || !(t === e || e.contains(t))) {
-      // Bouton sorti de la partie visible d'une fiche qui défile : un parent ferait défiler la fiche pour le retrouver
-      if (e.closest(".sheet") && !QA._scrolled[sel]) { QA._scrolled[sel] = 1; e.scrollIntoView({ block: "nearest" }); delete QA._rk[sel]; return "défilement de la fiche"; }
+      // Élément sous le pli ou sorti d'une fiche qui défile : un parent ferait défiler pour le retrouver
+      if (!QA._scrolled[sel] && (e.closest(".sheet") || e.closest("main"))) { QA._scrolled[sel] = 1; e.scrollIntoView({ block: e.closest(".sheet") ? "nearest" : "center" }); delete QA._rk[sel]; return "défilement"; }
       return t ? "masqué par « " + desc(t) + " »" : "hors de l'écran";
     }
     delete QA._scrolled[sel];
