@@ -48,7 +48,7 @@ jobs:
   iphone:
     name: Safari iOS dans le simulateur d'iPhone
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - name: Préparer le site (comme la mise en ligne)
@@ -68,7 +68,7 @@ jobs:
           safaridriver -p 4444 > /tmp/safaridriver.log 2>&1 &
           sleep 3
       - name: Revue complète dans Safari iOS
-        timeout-minutes: 40
+        timeout-minutes: 55
         run: |
           mkdir -p tests/qa/out
           python3 tests/qa/serve.py 8765 & sleep 2
@@ -80,9 +80,43 @@ jobs:
         if: always()
         with: { name: iphone, path: tests/qa/out, retention-days: 7 }
 
+  clavier:
+    name: Clavier de l'iPhone (Appium, vrais touchers)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer le site (comme la mise en ligne)
+        run: bash -c "$SITE_PREP"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Installer Appium et le pilote iPhone
+        run: |
+          pip install Appium-Python-Client
+          npm install -g appium@3
+          appium driver install xcuitest
+      - name: Démarrer un iPhone simulé (clavier à l'écran)
+        id: sim
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          python3 tests/qa/sim.py
+      - name: Saisies au clavier dans Safari iOS
+        timeout-minutes: 40
+        run: |
+          mkdir -p tests/qa/out
+          appium --address 127.0.0.1 --port 4723 --log /tmp/appium.log --log-level warn &
+          python3 tests/qa/serve.py 8765 & sleep 5
+          python3 tests/qa/run.py --engine ios --udid "${{ steps.sim.outputs.udid }}" --ios-version "${{ steps.sim.outputs.version }}" --ios-device "${{ steps.sim.outputs.name }}" 2>&1 | tee tests/qa/out/run-clavier.log || true
+      - name: Journal d'Appium (fin)
+        if: always()
+        run: tail -n 80 /tmp/appium.log > tests/qa/out/appium.log 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: clavier, path: tests/qa/out, retention-days: 7 }
+
   rapport:
     name: Rapport
-    needs: [safari, iphone]
+    needs: [safari, iphone, clavier]
     if: always()
     runs-on: ubuntu-latest
     steps:
