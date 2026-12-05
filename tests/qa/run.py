@@ -6,7 +6,7 @@
 
 Chaque étape : action, puis contrôles automatiques (__qa.check dans mock.js), attentes propres à l'étape, capture.
 Résultat : tests/qa/out/<moteur>-<appareil>/report.json + captures. Code de sortie 1 si un problème est trouvé."""
-import argparse, json, os, sys, time, traceback
+import argparse, re, json, os, sys, time, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEVICES = {
@@ -671,6 +671,49 @@ def run_all(d, rv):
         S("Arc : toucher le centre (rien ne bouge)", lambda: d.gesture(".arc svg", fx=0.46, fy=0.62), lambda c: [] if js("__qa.text('.arc-read')") == r0 else "Les poignées ont sauté", wait=400)
         S("Arc : glisser une poignée", lambda: d.drag(".arc svg", fx=0.86, fy=0.42, dx=-60, dy=-40, ms=500), lambda c: [] if js("__qa.text('.arc-read')") != r0 else "La poignée n'a pas bougé", wait=500)
         S("Arc : fermer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
+
+    # 7 bis. Modifier une saisie par un appui long sur sa ligne (demandé par Axel le 05/12)
+    BIB = 'main .item[data-type="feed.bottle"]'
+    E = {}
+    def first_ml():
+        # La ligne modifiée est retrouvée par son heure (la liste peut se réordonner)
+        txt = js("(function (w) { var r = Array.prototype.find.call(document.querySelectorAll('main .item[data-type=\"feed.bottle\"]'), function (x) { return !w || x.querySelector('.when').textContent === w; }); return r ? r.querySelector('.what b').textContent : ''; })(arguments_[0])", E.get("when") or "")
+        m = re.search(r"(\d+)\s*ml", txt or "")
+        return int(m.group(1)) if m else None
+    def hold_open(sel, E=E):
+        reset(d, rv); ready(d, sel)
+        if sel == BIB:
+            E["when"] = js("__qa.text(arguments_[0])", BIB + " .when"); E["ml0"] = first_ml()
+        d.gesture(sel, hold=800, clickAfter=True); E["st"] = sheet_ready(d)
+    S("Appui long sur un biberon : la fiche de modification s'ouvre", lambda: hold_open(BIB),
+      lambda c: ([] if (E.get("st") or {}).get("title") == "Modifier le biberon" else ["Pas de fiche « Modifier le biberon » (%s)" % (E.get("st") or {}).get("title")])
+      + ([] if d.exists(".sheet") else ["La fiche s'est refermée au relâché du doigt"])
+      + ([] if E.get("ml0") is not None and str(E["ml0"]) in (js("__qa.text('.sheet .bd-num')") or "") else ["Quantité non reprise : %s au lieu de %s ml" % (js("__qa.text('.sheet .bd-num')"), E.get("ml0"))]), wait=400)
+    S("Modifier : glisser le biberon", lambda: d.drag(".sheet .bd-zone", dy=-60, ms=400), lambda c: [] if str(E.get("ml0")) not in (js("__qa.text('.sheet .bd-num')") or "") else "La quantité n'a pas changé", wait=500)
+    def save_edit(E=E):
+        E["t"] = js("Date.now()"); E["new"] = int(re.search(r"\d+", js("__qa.text('.sheet .bd-num')") or "0").group(0)); press(d, ".sheet .btn.primary")
+    def check_saved(c, E=E):
+        pb = []
+        bodies = js("__qa.patched(arguments_[0], '/rest/v1/events')", E["t"]) or []
+        if not any(((b or {}).get("data") or {}).get("ml") == E["new"] for b in bodies): pb.append("La modification n'a pas été envoyée (%s ml)" % E["new"])
+        if js("__qa.posted(arguments_[0], '/rest/v1/events')", E["t"]): pb.append("Une nouvelle saisie a été créée au lieu de modifier")
+        if not sheet_gone(d): pb.append("La fiche reste ouverte")
+        if "Modifié" not in (js("__qa.text('.toast')") or ""): pb.append("Pas de confirmation « Modifié »")
+        if first_ml() != E["new"]: pb.append("La ligne affiche %s ml au lieu de %s ml" % (first_ml(), E["new"]))
+        return pb + same_pos(base)(c)
+    S("Modifier : enregistrer", save_edit, check_saved, wait=700)
+    S("Modifier : Annuler rétablit l'ancienne valeur", lambda: press(d, ".toast button"), lambda c: [] if first_ml() == E.get("ml0") else "La ligne affiche %s ml au lieu de %s ml" % (first_ml(), E.get("ml0")), wait=900)
+    NOTE = 'main .item[data-type="note"]'
+    S("Appui long sur une note : modifier le texte", lambda: hold_open(NOTE),
+      lambda c: ([] if (E.get("st") or {}).get("title") == "Modifier la note" else ["Pas de fiche « Modifier la note »"])
+      + ([] if (js("__qa.value('.sheet textarea')") or "") and (js("__qa.value('.sheet textarea')") or "") in (js("__qa.text(arguments_[0])", NOTE + " .what b") or "") else ["Texte de la note non repris"]), wait=400)
+    S("Modifier la note : fermer sans enregistrer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: [] if sheet_gone(d) else "La fiche ne se ferme pas", wait=300)
+    SLP = 'main .item[data-type="sleep"]'
+    S("Appui long sur un sommeil : début et fin sur l'arc", lambda: hold_open(SLP),
+      lambda c: ([] if (E.get("st") or {}).get("title") == "Modifier le sommeil" else ["Pas de fiche « Modifier le sommeil »"]) + ([] if d.exists(".sheet .arc") or d.exists(".sheet .small.muted") else ["Ni arc ni heure dans la fiche"])
+      + ([] if not js("!!(document.querySelector('.sheet .btn.primary') || {}).disabled") else ["« Enregistrer » grisé alors que l'heure n'a pas été touchée"]), wait=400)
+    S("Modifier le sommeil : fermer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
+    S("Appui court puis glissé : pas de modification", lambda: (reset(d, rv), ready(d, BIB), d.drag(BIB, fx=0.85, dx=-50, ms=250)), lambda c: [] if not d.exists(".sheet") else "Une fiche s'est ouverte pendant un glissé", wait=700)
 
     # 8. Supprimer une ligne puis la rétablir
     reset(d, rv)

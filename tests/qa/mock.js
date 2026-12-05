@@ -261,6 +261,8 @@
         if (o.noUp) { QA._held = { target: target, x: x, y: y }; return resolve("tenu"); }
         fire(target, "pointerup", x, y, "pointer"); fire(target, "touchend", x, y, "touch");
         if (!o.dx && !o.dy && !o.hold) target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+        // Comme sur iPhone : après un appui long, le relâché envoie un clic à ce qui se trouve alors sous le doigt
+        else if (o.hold && o.clickAfter && !o.dx && !o.dy) { var under = document.elementFromPoint(x, y); if (under) under.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: x, clientY: y })); }
         resolve("ok");
       }
       function move() {
@@ -327,6 +329,7 @@
   QA.kb = function () { var vv = window.visualViewport; return { field: QA.isField(document.activeElement), vvH: vv ? Math.round(vv.height) : null, H: window.innerHeight, shown: !!vv && window.innerHeight - vv.height > 150, cls: document.documentElement.classList.contains("kb") }; };
   QA.value = function (sel) { var e = document.querySelector(sel); return e ? e.value : null; };
   // Écritures envoyées au faux serveur depuis un instant donné, avec leur contenu
+  QA.patched = function (since, part) { return QA.calls.filter(function (c) { return c.t >= since && c.m === "PATCH" && c.p.indexOf(part) >= 0; }).map(function (c) { return c.b; }); };
   QA.posted = function (since, part) { return QA.calls.filter(function (c) { return c.t >= since && c.m === "POST" && c.p.indexOf(part) >= 0; }).map(function (c) { return c.b; }); };
   // Animations du minuteur : un minuteur qui redescend (out) ou remonte (in) sans raison
   QA.watchPills = function () {
