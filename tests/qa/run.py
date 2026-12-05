@@ -63,6 +63,8 @@ class PlaywrightDriver:
         loc = self.page.locator(sel).first
         loc.click()
         self.page.keyboard.type(text, delay=20)
+        self.wait(300)
+        return {"value": self.page.evaluate("(s) => __qa.value(s)", sel), "essais": ["clic puis clavier"]}
 
     def exists(self, sel):
         return self.page.locator(sel).count() > 0
@@ -231,8 +233,13 @@ class SafariIOSDriver:
         except ImportError:
             self.d = webdriver.Remote("http://127.0.0.1:4444", options=o)
         self.d.set_script_timeout(30)
-        self.d.set_page_load_timeout(60)
+        self.d.set_page_load_timeout(90)
         self.base, self.udid = base, udid
+        for _ in range(3):  # premier chargement lent sur un simulateur neuf
+            try:
+                self.d.get(base + "/tests/qa/blank.html"); break
+            except Exception:
+                time.sleep(5)
 
     def open(self, qs, hashp=""):
         self.d.get(self.base + "/?" + qs + hashp)
@@ -260,10 +267,48 @@ class SafariIOSDriver:
         if isinstance(r, str) and r.startswith("absent"):
             raise RuntimeError("introuvable : " + sel)
 
+    def _finger(self, el):
+        # Vrai toucher iOS, bref (un toucher long ouvrirait l'aperçu ou la loupe)
+        from selenium.webdriver.common.actions.action_builder import ActionBuilder
+        from selenium.webdriver.common.actions.pointer_input import PointerInput
+        from selenium.webdriver.common.actions import interaction
+        ab = ActionBuilder(self.d, mouse=PointerInput(interaction.POINTER_TOUCH, "doigt"))
+        ab.pointer_action.move_to(el).pointer_down().pause(0.06).pointer_up()
+        ab.perform()
+
     def type(self, sel, text):
+        """Ouvre le clavier de l'iPhone par un vrai toucher, tape, puis relit le champ. Rien n'est forcé en JavaScript."""
+        from selenium.webdriver.common.action_chains import ActionChains
+        info = {"essais": []}
         el = self.d.find_element("css selector", sel)
-        el.click(); time.sleep(0.6)
-        el.send_keys(text)
+        try:
+            self._finger(el); info["essais"].append("toucher du doigt")
+        except Exception as e:
+            info["essais"].append("toucher du doigt refusé (%s)" % (str(e).splitlines() or ["?"])[0][:100])
+            try:
+                el.click(); info["essais"].append("clic du robot")
+            except Exception as e2:
+                info["essais"].append("clic refusé (%s)" % (str(e2).splitlines() or ["?"])[0][:100])
+        time.sleep(1.2)
+        info["focus"] = bool(self.js("document.activeElement === document.querySelector(arguments_[0])", sel))
+        info["clavier"] = self.js("__qa.kb()")
+        v = ""
+        for how in ("touches", "champ"):
+            try:
+                if how == "touches":
+                    ActionChains(self.d).send_keys(text).perform()
+                else:
+                    el.send_keys(text)
+            except Exception as e:
+                info["essais"].append("%s refusé (%s)" % (how, (str(e).splitlines() or ["?"])[0][:100])); continue
+            time.sleep(0.5)
+            v = self.js("__qa.value(arguments_[0])", sel) or ""
+            info["essais"].append("%s : « %s »" % (how, v))
+            if v:
+                break
+        info["value"] = v
+        info["clavier_apres"] = self.js("__qa.kb()")
+        return info
 
     def exists(self, sel):
         return bool(self.js("!!document.querySelector(arguments_[0])", sel))
@@ -288,11 +333,20 @@ class Review:
     def __init__(self, drv, label, out):
         self.d, self.label, self.out = drv, label, out
         self.steps, self.n = [], 0
+        self.notes = []   # remarques du robot à joindre à l'étape en cours (nettoyage, essais de saisie...)
         os.makedirs(out, exist_ok=True)
+
+    def note(self, txt):
+        self.notes.append(txt)
 
     def step(self, name, action=None, expect=None, shot=True, wait=600, ignore=()):
         self.n += 1
         rec = {"n": self.n, "name": name, "problems": [], "notes": []}
+        t_start = time.time()
+        try:
+            f0 = self.d.js("__qa.frames")
+        except Exception:
+            f0 = None
         try:
             if action:
                 res = action()
@@ -300,6 +354,8 @@ class Review:
                     rec["problems"].append("Élément introuvable : " + res[8:])
             self.d.wait(wait)
             chk = self.d.js("__qa.check()") or {}
+            if f0 is not None and chk.get("frames") == f0 and time.time() - t_start > 0.5:
+                rec["notes"].append("Rendu figé pendant l'étape (aucune image affichée par Safari)")
             rec["problems"] += chk.get("problems", [])
             rec["problems"] += ["Erreur JavaScript : " + e for e in chk.get("errors", [])]
             rec["pos"], rec["hash"], rec["sheet"] = chk.get("pos"), chk.get("hash"), chk.get("sheet")
@@ -311,6 +367,7 @@ class Review:
             rec["problems"].append("Étape impossible : " + (str(e).splitlines() or ["?"])[0][:300])
             rec["trace"] = traceback.format_exc()[-1500:]
         rec["problems"] = [p for p in rec["problems"] if not any(i in p for i in ignore)]
+        rec["notes"] += self.notes; self.notes = []
         if shot:
             fn = "%03d.png" % self.n
             try:
@@ -323,7 +380,8 @@ class Review:
         except Exception:
             pass
         flag = "OK " if not rec["problems"] else "PB "
-        print("  %s%03d %s%s" % (flag, self.n, name, "" if not rec["problems"] else "\n       - " + "\n       - ".join(rec["problems"])), flush=True)
+        print("  %s%03d %s%s%s" % (flag, self.n, name, "" if not rec["problems"] else "\n       - " + "\n       - ".join(rec["problems"]),
+                                   "" if not rec["notes"] else "\n       . " + "\n       . ".join(rec["notes"])), flush=True)
         return rec
 
     def save(self):
@@ -341,6 +399,65 @@ def same_pos(base):
                 bad.append("« %s » a bougé : %s px au lieu de %s px depuis le haut" % (k, p[k][1], base[k][1]))
         return bad
     return f
+
+
+# ---------------------------------------------------------------- synchronisation
+def wait_until(d, fn, timeout=6.0, every=150):
+    """Répète fn jusqu'à « ok » (ou True). Rend « ok » ou le dernier état lu."""
+    t, last = time.time(), None
+    while time.time() - t < timeout:
+        last = fn()
+        if last is True or last == "ok":
+            return "ok"
+        d.wait(every)
+    return last
+
+
+def ready(d, sel, timeout=6.0):
+    """Attend qu'un élément soit visible, immobile et touchable (ce que ferait un parent avant de toucher)."""
+    f0 = d.js("__qa.frames")
+    st = wait_until(d, lambda: d.js("__qa.ready(arguments_[0])", sel), timeout)
+    if st != "ok":
+        if d.js("__qa.frames") == f0:
+            st = "%s ; rendu figé (aucune image affichée)" % st
+        raise RuntimeError("%s pas prêt à toucher : %s" % (sel, st))
+
+
+def press(d, sel, timeout=6.0):
+    ready(d, sel, timeout)
+    d.tap(sel)
+
+
+def sheet_ready(d, timeout=6.0):
+    """Attend la fin de l'ouverture d'une fiche. Rend l'état (title, seated...)."""
+    last = {}
+    def f():
+        last.update(d.js("__qa.sheet()") or {})
+        return "ok" if last.get("state") == "ouverte" else last.get("state")
+    wait_until(d, f, timeout)
+    return last
+
+
+def sheet_gone(d, timeout=4.0):
+    return wait_until(d, lambda: d.js("!document.querySelector('#sheet-root .backdrop')"), timeout) == "ok"
+
+
+def reset(d, rv):
+    """Entre deux parcours : referme ce qui serait resté ouvert (après un échec), sans le compter comme un succès."""
+    left = d.js("__qa.reset()") or []
+    if left:
+        rv.note("Nettoyage avant l'étape : " + ", ".join(left) + " encore ouvert(s)")
+    if wait_until(d, lambda: d.js("__qa.idle()"), 4.0) != "ok":
+        rv.note("Nettoyage incomplet (fiche, menu + ou clavier toujours là)")
+    d.wait(150)
+
+
+def plus(d, rv, *path):
+    """Bouton + puis bulles, chacune touchée seulement quand elle est en place."""
+    reset(d, rv)
+    press(d, ".fab")
+    for b in path:
+        press(d, ".bub.on[data-b=%s]" % b)
 
 
 def run_all(d, rv):
@@ -373,70 +490,119 @@ def run_all(d, rv):
     S("Glisser le minuteur pour décaler le début", lambda: d.drag(".pill .txt", fx=0.3, dx=90, dy=2, ms=500), lambda c: [] if js("__qa.writes(arguments_[0])", t0) or "Endormi" in (js("__qa.text('.toast')") or "") else "Le glissé n'a pas décalé le début", wait=1200)
     S("Glisser le minuteur ne change pas d'onglet", None, lambda c: [] if c.get("hash") in ("", "#/", "#/home") else "Le glissé a changé d'onglet (%s)" % c.get("hash"))
 
-    # 4. Le bouton + et toutes les fiches
-    fiches = [("repas", "biberon", "Biberon"), ("repas", "tirelait", "Tire-lait"), ("couche", "selles", "Selles"), ("couche", "deux", "Les deux"),
-              ("plus", "temp", "Température"), ("plus", "poids", "Poids"), ("plus", "note", "Note"), ("plus", "bain", "Bain"), ("plus", "sons", "Sons")]
-    for lvl, bub, nom in fiches:
-        def open_sheet(l=lvl, b=bub):
-            d.tap(".fab"); d.wait(450); d.tap(".bub.on[data-b=%s]" % l); d.wait(450); d.tap(".bub.on[data-b=%s]" % b)
-        S("Fiche %s" % nom, open_sheet, lambda c: [] if d.exists(".sheet") or d.exists(".toast") else "La fiche ne s'ouvre pas", wait=900,
-          ignore=("La fiche défile",) if bub == "sons" else ())  # bibliothèque de sons : longue liste, défilement normal
-        if d.exists(".sheet"):
-            S("Fiche %s : fermer" % nom, lambda: d.tap(".sheet .btn.ghost.small"), lambda c, b=base: ([] if not d.exists(".sheet") else ["La fiche ne se ferme pas"]) + same_pos(b)(c), wait=700)
+    # 4. Le bouton + et toutes les fiches : chaque parcours part d'un écran propre, chaque bulle est touchée une fois en place,
+    #    et on vérifie que c'est bien la bonne fiche qui s'est ouverte, entièrement
+    fiches = [(("repas", "biberon"), "Biberon"), (("repas", "tirelait"), "Tire-lait"), (("couche", "selles"), "Selles"), (("couche", "deux"), "Pipi et selles"),
+              (("plus", "temp"), "Température"), (("plus", "poids"), "Poids"), (("plus", "note"), "Note"), (("plus", "bain"), None), (("plus", "sons"), "Sons apaisants")]
+    for path, titre in fiches:
+        nom = titre or "Bain"
+        if titre:
+            st = {}
+            def open_sheet(p=path, st=st):
+                plus(d, rv, *p); st.update(sheet_ready(d))
+            def ok_sheet(c, t=titre, st=st):
+                pb = []
+                if st.get("state") != "ouverte":
+                    pb.append("La fiche ne s'ouvre pas complètement (%s)" % (st.get("state") or "aucune"))
+                elif st.get("title") != t:
+                    pb.append("Mauvaise fiche ouverte : « %s » au lieu de « %s »" % (st.get("title"), t))
+                elif not st.get("seated"):
+                    pb.append("Fiche pas posée en bas de l'écran (haut %s, bas %s)" % (st.get("top"), st.get("bottom")))
+                return pb
+            S("Fiche %s" % nom, open_sheet, ok_sheet, wait=300,
+              ignore=("La fiche défile",) if titre == "Sons apaisants" else ())  # bibliothèque de sons : longue liste, défilement normal
+            S("Fiche %s : fermer" % nom, lambda: press(d, ".sheet .btn.ghost.small"),
+              lambda c, b=base: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(b)(c), wait=300)
         else:
-            S("Après %s" % nom, None, same_pos(base))
+            t0 = {}
+            def bain(p=path, t0=t0):
+                t0["t"] = js("Date.now()"); plus(d, rv, *p)
+            S("Bain : noté en un toucher", bain, lambda c, t0=t0: ([] if any((x or {}).get("type") == "bath" for b_ in js("__qa.posted(arguments_[0], '/rest/v1/events')", t0["t"]) for x in (b_ if isinstance(b_, list) else [b_])) else ["Le bain n'a pas été enregistré"])
+              + ([] if "Bain" in (js("__qa.text('.toast')") or "") else ["Pas de confirmation « Bain »"]) + same_pos(base)(c), wait=900)
 
-    # 5. Saisie au clavier puis changement d'onglet (bug du minuteur au milieu de l'écran)
-    def note_open():
-        d.tap(".fab"); d.wait(450); d.tap(".bub.on[data-b=plus]"); d.wait(450); d.tap(".bub.on[data-b=note]")
-    S("Note : ouvrir la fiche", note_open, wait=900)
-    S("Note : taper au clavier", lambda: d.type(".sheet textarea", "Test du clavier"), lambda c: [] if d.exists(".sheet") else "La fiche a disparu pendant la saisie", wait=900)
-    S("Note : enregistrer", lambda: d.tap(".sheet .btn.primary"), same_pos(base), wait=1200)
-    S("Après le clavier : onglet Journal", lambda: d.tap('.dock [data-tab="journal"]'), same_pos(base), wait=900)
-    S("Après le clavier : onglet Aujourd'hui", lambda: d.tap('.dock [data-tab="home"]'), same_pos(base), wait=900)
-    def temp_open():
-        d.tap(".fab"); d.wait(450); d.tap(".bub.on[data-b=plus]"); d.wait(450); d.tap(".bub.on[data-b=temp]")
-    S("Température : ouvrir", temp_open, wait=900)
-    if d.exists(".sheet input"):
-        S("Température : taper au clavier", lambda: d.type(".sheet input", "37,2"), wait=900)
-        S("Température : fermer sans enregistrer", lambda: d.tap(".sheet .btn.ghost.small"), same_pos(base), wait=1000)
-        S("Après le clavier : onglet Famille", lambda: d.tap('.dock [data-tab="famille"]'), same_pos(base), wait=900)
-        S("Retour accueil", lambda: d.tap('.dock [data-tab="home"]'), same_pos(base), wait=900)
+    # 5. Saisies au clavier : on tape vraiment, on relit le champ, puis on vérifie ce qui est enregistré
+    #    et que le minuteur et la barre du bas restent en place après le clavier (bug signalé par Axel)
+    ios = getattr(d, "name", "") == "ios-sd"
+
+    def typed(K, field, want):
+        def f(c):
+            pb, info = [], K.get("info") or {}
+            v = (info.get("value") or "").replace(",", ".")
+            if v != want.replace(",", "."):
+                pb.append("Saisie au clavier perdue : « %s » tapé, le champ contient « %s »" % (want, info.get("value")))
+            if ios and not (info.get("clavier") or {}).get("shown"):
+                pb.append("Le clavier de l'iPhone ne s'est pas ouvert (zone visible %s / %s px) : saisie non vérifiée comme un parent" % ((info.get("clavier") or {}).get("vvH"), (info.get("clavier") or {}).get("H")))
+            if not d.exists(".sheet"):
+                pb.append("La fiche a disparu pendant la saisie")
+            return pb
+        return f
+
+    def keyb(K, field, text):
+        def act():
+            K["info"] = d.type(field, text)
+            rv.note("Saisie : " + " ; ".join(K["info"].get("essais", [])))
+        return act
+
+    K = {}
+    S("Note : ouvrir la fiche", lambda: (plus(d, rv, "plus", "note"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Note" else "La fiche Note ne s'ouvre pas", wait=300)
+    S("Note : taper au clavier", keyb(K, ".sheet textarea", "Test du clavier"), typed(K, ".sheet textarea", "Test du clavier"), wait=500)
+    t0 = js("Date.now()")
+    S("Note : enregistrer", lambda: press(d, ".sheet .btn.primary"),
+      lambda c, t0=t0: ([] if any((x or {}).get("data", {}).get("text") == "Test du clavier" for b_ in js("__qa.posted(arguments_[0], '/rest/v1/events')", t0) for x in (b_ if isinstance(b_, list) else [b_])) else ["La note tapée n'a pas été enregistrée"])
+      + ([] if sheet_gone(d) else ["La fiche Note reste ouverte après « Enregistrer »"]), wait=600)
+    S("Après le clavier : position du minuteur et de la barre", None, same_pos(base), wait=600)
+    S("Après le clavier : onglet Journal", lambda: press(d, '.dock [data-tab="journal"]'), same_pos(base), wait=900)
+    S("Après le clavier : onglet Aujourd'hui", lambda: press(d, '.dock [data-tab="home"]'), same_pos(base), wait=900)
+
+    K = {}
+    S("Température : ouvrir", lambda: (plus(d, rv, "plus", "temp"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Température" else "La fiche Température ne s'ouvre pas", wait=300)
+    S("Température : taper 37,2 au clavier", keyb(K, ".sheet input", "37,2"), typed(K, ".sheet input", "37,2"), wait=500)
+    t0 = js("Date.now()")
+    S("Température : enregistrer", lambda: press(d, ".sheet .btn.primary"),
+      lambda c, t0=t0: ([] if any((x or {}).get("value") == 372 for b_ in js("__qa.posted(arguments_[0], '/rest/v1/measurements')", t0) for x in (b_ if isinstance(b_, list) else [b_])) else ["La température 37,2 n'a pas été enregistrée (message : « %s »)" % js("__qa.text('.toast')")])
+      + ([] if sheet_gone(d) else ["La fiche Température reste ouverte"]), wait=900)
+    S("Après le clavier : onglet Famille", lambda: press(d, '.dock [data-tab="famille"]'), same_pos(base), wait=900)
+    S("Retour accueil", lambda: press(d, '.dock [data-tab="home"]'), same_pos(base), wait=900)
+
+    K = {}
+    S("Poids : ouvrir", lambda: (plus(d, rv, "plus", "poids"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Poids" else "La fiche Poids ne s'ouvre pas", wait=300)
+    S("Poids : taper 4,1 au clavier", keyb(K, ".sheet input", "4,1"), typed(K, ".sheet input", "4,1"), wait=500)
+    S("Poids : fermer sans enregistrer, clavier ouvert", lambda: press(d, ".sheet .btn.ghost.small"),
+      lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=1000)
+    S("Après le clavier : onglet Journal", lambda: press(d, '.dock [data-tab="journal"]'), same_pos(base), wait=900)
+    S("Retour accueil", lambda: press(d, '.dock [data-tab="home"]'), same_pos(base), wait=900)
 
     # 6. Gestes dans les fiches
-    def selles():
-        d.tap(".fab"); d.wait(450); d.tap(".bub.on[data-b=couche]"); d.wait(450); d.tap(".bub.on[data-b=selles]")
-    S("Selles : ouvrir", selles, wait=900)
+    S("Selles : ouvrir", lambda: (plus(d, rv, "couche", "selles"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Selles" else "La fiche Selles ne s'ouvre pas", wait=300)
     S("Selles : glisser les puces en diagonale (la fiche reste)", lambda: d.drag(".sheet .chips", fx=0.8, dx=-120, dy=22, ms=300), lambda c: [] if d.exists(".sheet") and not d.exists(".backdrop.closing") else "La fiche s'est fermée en glissant les puces", wait=700)
-    S("Selles : tirer la poignée vers le bas (la fiche se ferme)", lambda: d.drag(".sheet .grab", dy=220, ms=300), lambda c: [] if not d.exists(".sheet") else "La fiche ne se ferme pas en la tirant", wait=900)
+    S("Selles : tirer la poignée vers le bas (la fiche se ferme)", lambda: d.drag(".sheet .grab", dy=220, ms=300), lambda c: [] if sheet_gone(d) else "La fiche ne se ferme pas en la tirant", wait=300)
 
-    def biberon():
-        d.tap(".fab"); d.wait(450); d.tap(".bub.on[data-b=repas]"); d.wait(450); d.tap(".bub.on[data-b=biberon]")
-    S("Biberon : ouvrir", biberon, wait=900)
+    S("Biberon : ouvrir", lambda: (plus(d, rv, "repas", "biberon"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Biberon" else "La fiche Biberon ne s'ouvre pas", wait=300)
     ml0 = js("__qa.text('.bd-num')")
     S("Biberon : glisser vers le haut", lambda: d.drag(".bd-zone", dy=-90, ms=400), lambda c: [] if js("__qa.text('.bd-num')") != ml0 else "La quantité n'a pas changé", wait=500)
     S("Biberon : la fiche n'a pas bougé", None, lambda c: [] if d.exists(".sheet") and not js("document.querySelector('.sheet').style.transform") else "La fiche a bougé pendant le glissé")
     h0 = js("__qa.text('.ts-big')")
     S("Biberon : régler l'heure à la règle", lambda: d.drag(".ts-ruler", fx=0.5, dx=120, ms=400), lambda c: [] if js("__qa.text('.ts-big')") != h0 else "L'heure n'a pas changé", wait=700)
-    S("Biberon : fermer", lambda: d.tap(".sheet .btn.ghost.small"), same_pos(base), wait=700)
+    S("Biberon : fermer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
 
     # 7. Noter après coup (appui long + arc)
     def appui_long():
-        d.tap(".fab"); d.wait(450)
-        return d.gesture(".bub.on[data-b=pleurs]", hold=700)
-    S("Appui long sur « Pleurs » : noter après coup", appui_long, lambda c: [] if d.exists(".arc") else "L'arc ne s'ouvre pas", wait=900)
+        reset(d, rv); press(d, ".fab"); ready(d, ".bub.on[data-b=pleurs]")
+        r = d.gesture(".bub.on[data-b=pleurs]", hold=700); sheet_ready(d); return r
+    S("Appui long sur « Pleurs » : noter après coup", appui_long, lambda c: [] if d.exists(".arc") else "L'arc ne s'ouvre pas", wait=300)
     if d.exists(".arc"):
         r0 = js("__qa.text('.arc-read')")
         S("Arc : toucher le centre (rien ne bouge)", lambda: d.gesture(".arc svg", fx=0.46, fy=0.62), lambda c: [] if js("__qa.text('.arc-read')") == r0 else "Les poignées ont sauté", wait=400)
         S("Arc : glisser une poignée", lambda: d.drag(".arc svg", fx=0.86, fy=0.42, dx=-60, dy=-40, ms=500), lambda c: [] if js("__qa.text('.arc-read')") != r0 else "La poignée n'a pas bougé", wait=500)
-        S("Arc : fermer", lambda: d.tap(".sheet .btn.ghost.small"), same_pos(base), wait=700)
+        S("Arc : fermer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
 
     # 8. Supprimer une ligne puis la rétablir
+    reset(d, rv)
     n0 = js("document.querySelectorAll('main .swipe').length")
     S("Glisser une ligne à moitié (elle revient)", lambda: d.drag("main .swipe .item", fx=0.6, dx=-50, dy=3, ms=250), lambda c: [] if js("document.querySelectorAll('main .swipe').length") == n0 else "La ligne a été supprimée", wait=600)
     first = js("(document.querySelector('main .swipe .item') || {}).textContent")
     S("Glisser une ligne pour la supprimer", lambda: d.drag("main .swipe .item", fx=0.85, dx=-240, dy=4, ms=300), lambda c: [] if "supprim" in (js("__qa.text('.toast')") or "") and js("(document.querySelector('main .swipe .item') || {}).textContent") != first else "La ligne n'a pas été supprimée", wait=900)
-    S("Rétablir la ligne", lambda: d.tap(".toast button"), lambda c: [] if js("(document.querySelector('main .swipe .item') || {}).textContent") == first else "La ligne n'est pas revenue", wait=1200)
+    S("Rétablir la ligne", lambda: press(d, ".toast button"), lambda c: [] if js("(document.querySelector('main .swipe .item') || {}).textContent") == first else "La ligne n'est pas revenue", wait=1200)
 
     # 9. Les autres écrans
     for h, nom in (("#/journal", "Journal"), ("#/tendances", "Tendances"), ("#/famille", "Famille"), ("#/reglages", "Réglages et aide"), ("#/admin", "Tableau de bord"), ("#/installer", "Installer")):
@@ -446,7 +612,7 @@ def run_all(d, rv):
     # 10. Invitation à donner son avis après une saisie
     def avis():
         d.open("qa=auth&fx=avis,nosleep")
-        d.tap(".fab"); d.wait(450); d.tap(".bub.on[data-b=couche]"); d.wait(450); d.tap(".bub.on[data-b=pipi]")
+        plus(d, rv, "couche", "pipi")
     S("Avis : saisie puis attente de l'invitation", avis, lambda c: [] if d.exists(".avis-card") else "L'invitation « Votre avis compte » n'apparaît pas", wait=7000)
 
 

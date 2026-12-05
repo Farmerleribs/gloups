@@ -223,6 +223,7 @@
     out.pos = { dock: QA.rect(".dock-wrap"), pills: QA.rect(".pills"), fab: QA.rect(".fab"), scrollY: Math.round(window.scrollY), vvTop: vv ? Math.round(vv.offsetTop) : 0 };
     out.screen = (document.querySelector("main") || {}).className || "";
     out.hash = location.hash;
+    out.frames = QA.frames;
     return out;
   };
   QA.text = function (sel) { var e = document.querySelector(sel); return e ? e.textContent.trim() : null; };
@@ -270,5 +271,55 @@
       setTimeout(function () { if (o.dx || o.dy || jit) move(); else up(x0, y0); }, o.hold || 30);
     });
   };
+  // ---------- Synchronisation du robot (attendre que l'écran soit vraiment prêt) ----------
+  // Compteur d'images : s'il n'avance plus, le rendu est figé (animations bloquées)
+  QA.frames = 0;
+  (function tick() { QA.frames++; requestAnimationFrame(tick); })();
+  QA._rk = {}; QA._scrolled = {};
+  function desc(el) { return el ? (el.getAttribute && (el.getAttribute("aria-label") || el.getAttribute("data-b")) || String(el.className || el.tagName)).toString().slice(0, 40) : "rien"; }
+  // Un élément est prêt quand il est visible, immobile (même position à deux lectures) et touchable en son centre
+  QA.ready = function (sel) {
+    var e = document.querySelector(sel);
+    if (!e) return "absent";
+    var r = e.getBoundingClientRect();
+    if (!r.width || !r.height) return "invisible";
+    for (var a = e; a && a !== document.documentElement; a = a.parentElement) { if (parseFloat(getComputedStyle(a).opacity) < 0.99) return "en train d'apparaître"; }
+    var key = [r.left, r.top, r.width, r.height].map(Math.round).join(",");
+    if (QA._rk[sel] !== key) { QA._rk[sel] = key; return "en mouvement"; }
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    var t = y < 0 || y > window.innerHeight || x < 0 || x > window.innerWidth ? null : document.elementFromPoint(x, y);
+    if (!t || !(t === e || e.contains(t))) {
+      // Bouton sorti de la partie visible d'une fiche qui défile : un parent ferait défiler la fiche pour le retrouver
+      if (e.closest(".sheet") && !QA._scrolled[sel]) { QA._scrolled[sel] = 1; e.scrollIntoView({ block: "nearest" }); delete QA._rk[sel]; return "défilement de la fiche"; }
+      return t ? "masqué par « " + desc(t) + " »" : "hors de l'écran";
+    }
+    delete QA._scrolled[sel];
+    return "ok";
+  };
+  // État de la fiche : aucune, ouverture en cours, ouverte (titre), fermeture en cours
+  QA.sheet = function () {
+    var bd = document.querySelector("#sheet-root .backdrop"), sh = bd && bd.querySelector(".sheet, .avis-card");
+    if (!bd) return { state: "aucune" };
+    if (bd.classList.contains("closing")) return { state: "fermeture" };
+    var r = sh ? sh.getBoundingClientRect() : null, key = r ? Math.round(r.top) + "," + Math.round(r.bottom) : "";
+    var moving = QA._sk !== key; QA._sk = key;
+    var vb = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : window.innerHeight;
+    return { state: moving ? "ouverture" : "ouverte", title: sh && sh.getAttribute("aria-label"), top: r && Math.round(r.top), bottom: r && Math.round(r.bottom), seated: !!r && Math.abs(r.bottom - Math.min(window.innerHeight, vb)) < 3 };
+  };
+  // Remise à zéro entre deux parcours : clavier fermé, fiche et menu + refermés
+  QA.reset = function () {
+    var left = []; QA._scrolled = {};
+    if (QA.isField(document.activeElement)) { document.activeElement.blur(); left.push("clavier"); }
+    if (document.querySelector("#sheet-root .backdrop:not(.closing)")) left.push("fiche « " + ((document.querySelector("#sheet-root [aria-label]") || {}).getAttribute ? document.querySelector("#sheet-root [aria-label]").getAttribute("aria-label") : "?") + " »");
+    if (document.querySelector(".fab-root.open")) left.push("menu +");
+    if (left.length) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    return left;
+  };
+  QA.idle = function () { return !document.querySelector("#sheet-root .backdrop") && !document.querySelector(".fab-root.open") && !document.documentElement.classList.contains("kb"); };
+  // Clavier visible ? (iPhone : la zone visible rétrécit)
+  QA.kb = function () { var vv = window.visualViewport; return { field: QA.isField(document.activeElement), vvH: vv ? Math.round(vv.height) : null, H: window.innerHeight, shown: !!vv && window.innerHeight - vv.height > 150, cls: document.documentElement.classList.contains("kb") }; };
+  QA.value = function (sel) { var e = document.querySelector(sel); return e ? e.value : null; };
+  // Écritures envoyées au faux serveur depuis un instant donné, avec leur contenu
+  QA.posted = function (since, part) { return QA.calls.filter(function (c) { return c.t >= since && c.m === "POST" && c.p.indexOf(part) >= 0; }).map(function (c) { return c.b; }); };
   QA.release = function () { var h = QA._held; if (!h) return "rien"; fire(h.target, "pointerup", h.x, h.y, "pointer"); fire(h.target, "touchend", h.x, h.y, "touch"); QA._held = null; return "ok"; };
 })();
