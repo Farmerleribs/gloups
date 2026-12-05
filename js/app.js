@@ -3377,6 +3377,8 @@
     if (S.loading) return;
     // Un geste est en cours (glisser une ligne, décaler un minuteur) : on redessine juste après, pas sous le doigt
     if (document.querySelector(".swipe.moving, .pill.drag")) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
+    // Menu + ouvert : un rafraîchissement (chaque minute, saisie de l'autre parent, choix de l'enfant) ne doit pas le refermer
+    if (fab.el && fab.level) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
     if (!S.user) { screenWelcome(); return; }
     if (!S.profile || !S.profile.first_name) { screenName(); return; }
     var pendingInvite = lsGet("gloups.invite");
