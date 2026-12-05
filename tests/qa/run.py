@@ -509,7 +509,7 @@ def keyboard_part(d, rv, base):
         def f(c):
             pb, info = [], K.get("info") or {}
             v = (info.get("value") or "").replace(",", ".")
-            if v != want.replace(",", "."):
+            if v.lower() != want.replace(",", ".").lower():  # la majuscule automatique dépend du clavier
                 pb.append("Saisie au clavier perdue : « %s » tapé, le champ contient « %s »" % (want, info.get("value")))
             if ios and not (info.get("clavier") or {}).get("shown"):
                 pb.append("Le clavier de l'iPhone ne s'est pas ouvert (zone visible %s / %s px) : saisie non vérifiée comme un parent" % ((info.get("clavier") or {}).get("vvH"), (info.get("clavier") or {}).get("H")))
@@ -529,7 +529,7 @@ def keyboard_part(d, rv, base):
     S("Note : taper au clavier", keyb(K, ".sheet textarea", "Test du clavier"), typed(K, ".sheet textarea", "Test du clavier"), wait=500)
     t0 = js("Date.now()")
     S("Note : enregistrer", lambda: press(d, ".sheet .btn.primary"),
-      lambda c, t0=t0: ([] if any((x or {}).get("data", {}).get("text") == "Test du clavier" for b_ in js("__qa.posted(arguments_[0], '/rest/v1/events')", t0) for x in (b_ if isinstance(b_, list) else [b_])) else ["La note tapée n'a pas été enregistrée"])
+      lambda c, t0=t0: ([] if any(((x or {}).get("data", {}).get("text") or "").lower() == "test du clavier" for b_ in js("__qa.posted(arguments_[0], '/rest/v1/events')", t0) for x in (b_ if isinstance(b_, list) else [b_])) else ["La note tapée n'a pas été enregistrée"])
       + ([] if sheet_gone(d) else ["La fiche Note reste ouverte après « Enregistrer »"]), wait=600)
     S("Après le clavier : position du minuteur et de la barre", None, same_pos(base), wait=600)
     S("Après le clavier : onglet Journal", lambda: press(d, '.dock [data-tab="journal"]'), same_pos(base), wait=900)
