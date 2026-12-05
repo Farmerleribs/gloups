@@ -220,7 +220,7 @@
       if (r.width < 30 || r.height < 30) out.problems.push("Bouton trop petit pour le doigt (" + Math.round(r.width) + " × " + Math.round(r.height) + ") : « " + (b.textContent || b.getAttribute("aria-label") || b.className).trim().slice(0, 30) + " »");
     });
     out.errors = QA.errors.splice(0);
-    out.pos = { dock: QA.rect(".dock-wrap"), pills: QA.rect(".pills"), fab: QA.rect(".fab"), scrollY: Math.round(window.scrollY), vvTop: vv ? Math.round(vv.offsetTop) : 0 };
+    out.pos = { dock: QA.rect(".dock-wrap"), pills: QA.rect(".pills"), fab: QA.rect(".fab"), scrollY: Math.round(window.scrollY), vvTop: vv ? Math.round(vv.offsetTop) : 0, H: H };
     out.screen = (document.querySelector("main") || {}).className || "";
     out.hash = location.hash;
     out.frames = QA.frames;
@@ -253,6 +253,8 @@
       var r = el.getBoundingClientRect();
       var x0 = r.left + r.width * (o.fx == null ? 0.5 : o.fx), y0 = r.top + r.height * (o.fy == null ? 0.5 : o.fy);
       var target = document.elementFromPoint(x0, y0) || el;
+      // Le doigt se pose sur ce qui est vraiment affiché : si autre chose recouvre l'élément, on le dit au lieu de tricher
+      if (!(target === el || el.contains(target) || target.contains(el))) return resolve("absent: " + sel + " (recouvert par « " + desc(target) + " »)");
       var steps = Math.max(2, Math.round((o.ms || 300) / 16)), k = 0, jit = o.jitter || 0;
       fire(target, "pointerdown", x0, y0, "pointer"); fire(target, "touchstart", x0, y0, "touch");
       function up(x, y) {
@@ -290,7 +292,12 @@
     var t = y < 0 || y > window.innerHeight || x < 0 || x > window.innerWidth ? null : document.elementFromPoint(x, y);
     if (!t || !(t === e || e.contains(t))) {
       // Élément sous le pli ou sorti d'une fiche qui défile : un parent ferait défiler pour le retrouver
-      if (!QA._scrolled[sel] && (e.closest(".sheet") || e.closest("main"))) { QA._scrolled[sel] = 1; e.scrollIntoView({ block: e.closest(".sheet") ? "nearest" : "center" }); delete QA._rk[sel]; return "défilement"; }
+      if (!QA._scrolled[sel] && (e.closest(".sheet") || e.closest("main"))) {
+        QA._scrolled[sel] = 1; delete QA._rk[sel];
+        if (e.closest(".sheet")) e.scrollIntoView({ block: "nearest" });
+        else window.scrollBy(0, Math.round(r.top + r.height / 2 - window.innerHeight * 0.45));  // centre de l'écran, au-dessus de la barre du bas
+        return "défilement";
+      }
       return t ? "masqué par « " + desc(t) + " »" : "hors de l'écran";
     }
     delete QA._scrolled[sel];
@@ -321,5 +328,17 @@
   QA.value = function (sel) { var e = document.querySelector(sel); return e ? e.value : null; };
   // Écritures envoyées au faux serveur depuis un instant donné, avec leur contenu
   QA.posted = function (since, part) { return QA.calls.filter(function (c) { return c.t >= since && c.m === "POST" && c.p.indexOf(part) >= 0; }).map(function (c) { return c.b; }); };
+  // Animations du minuteur : un minuteur qui redescend (out) ou remonte (in) sans raison
+  QA.watchPills = function () {
+    QA.pillMoves = [];
+    var root = document.querySelector(".pills"); if (!root) return "absent";
+    if (QA._po) QA._po.disconnect();
+    QA._po = new MutationObserver(function (ms) { ms.forEach(function (m) {
+      (m.addedNodes || []).forEach(function (n) { if (n.classList && n.classList.contains("in")) QA.pillMoves.push("remonte"); });
+      if (m.type === "attributes" && m.target.classList.contains("out")) QA.pillMoves.push("redescend");
+    }); });
+    QA._po.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    return "ok";
+  };
   QA.release = function () { var h = QA._held; if (!h) return "rien"; fire(h.target, "pointerup", h.x, h.y, "pointer"); fire(h.target, "touchend", h.x, h.y, "touch"); QA._held = null; return "ok"; };
 })();

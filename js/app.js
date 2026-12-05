@@ -239,7 +239,9 @@
   function mount(node) {
     if (PEEK) { appEl.replaceChildren(node); return; }
     if (isField(document.activeElement) && appEl.contains(document.activeElement)) document.activeElement.blur();
-    if (fab.el) fabSync(false);
+    // Bouton + et minuteurs : on ne les démonte pas à chaque rafraîchissement (sinon le minuteur redescend et remonte).
+    // Ils ne sont masqués que si le nouvel écran ne les réaffiche pas.
+    if (fab.el) { fab.stale = true; Promise.resolve().then(function () { if (fab.stale) { fab.stale = false; fabSync(false); } }); }
     var y = window.scrollY;
     appEl.replaceChildren(node);
     if (SCROLL_TOP) window.scrollTo(0, 0); else if (window.scrollY !== y) window.scrollTo(0, y);
@@ -310,6 +312,10 @@
     setTimeout(function () { var p = box.querySelector('[aria-pressed="true"]'); if (p) { p.classList.remove("pop"); void p.offsetWidth; p.classList.add("pop"); } }, 0);
   }, true);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeSheet(); if (fab.level) fabLevel(null); } });
+  // Navigation au clavier ou au doigt : sert à ne déplacer le focus (et son cadre) que pour le clavier
+  var KBD_NAV = false;
+  document.addEventListener("keydown", function (e) { if (e.key === "Tab" || e.key === "Enter" || e.key === " ") KBD_NAV = true; }, true);
+  document.addEventListener("pointerdown", function () { KBD_NAV = false; }, true);
 
   /* ---------- Données ---------- */
   async function loadProfile() {
@@ -996,19 +1002,28 @@
   }
   function eventRow(e, canWrite) {
     var d = evDuration(e), age = freshAge(e.id);
-    var item = h("div", { class: "item" + (age != null ? " fresh" : ""), vars: age != null ? { "--age": -age + "ms" } : null },
+    var isNote = e.type === "note";
+    var item = h("div", { class: "item" + (age != null ? " fresh" : ""), "data-type": e.type, vars: age != null ? { "--age": -age + "ms" } : null,
+      role: isNote ? "button" : null, tabindex: isNote ? "0" : null, "aria-label": isNote ? "Lire la note" : null },
       h("span", { class: "when", text: hhmm(e.started_at) }),
       h("span", { class: "badge", vars: { background: CAT_COLOR[CAT[e.type]] || "#888" } }),
       h("span", { class: "what" }, h("b", { text: label(e) }), h("span", { text: [e.ended_at ? d : "en cours", S.profiles[e.created_by] ? "par " + S.profiles[e.created_by] : null].filter(Boolean).join(" · ") })),
       canWrite ? h("button", { class: "del sr-only", "aria-label": "Supprimer " + label(e), onclick: function () { removeEvent(e); } }, icon("trash", 18)) : null);
+    // Une note se lit en entier en la touchant (lecture seule : le toucher ne modifie rien)
+    var moved = false;
+    if (isNote) {
+      item.addEventListener("click", function () { if (!moved) sheetNoteRead(e); });
+      item.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); sheetNoteRead(e); } });
+    }
     if (!canWrite) return item;
     var wrap = h("div", { class: "swipe" }, h("div", { class: "swipe-bg", "aria-hidden": "true" }, icon("trash", 22)), item);
     var x0 = null, y0 = 0, dx = 0, mode = null;
-    item.addEventListener("pointerdown", function (ev) { if (ev.button) return; x0 = ev.clientX; y0 = ev.clientY; dx = 0; mode = null; });
+    item.addEventListener("pointerdown", function (ev) { if (ev.button) return; x0 = ev.clientX; y0 = ev.clientY; dx = 0; mode = null; moved = false; });
     item.addEventListener("pointermove", function (ev) {
       if (x0 == null) return;
       var mx = ev.clientX - x0, my = ev.clientY - y0;
       if (!mode) {
+        if (Math.abs(mx) > 8 || Math.abs(my) > 8) moved = true;
         if (Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my) * 1.2) { mode = "h"; try { item.setPointerCapture(ev.pointerId); } catch (er) { /* ignore */ } wrap.classList.add("moving"); }
         else if (Math.abs(my) > 8) { x0 = null; return; }
       }
@@ -1178,11 +1193,12 @@
     document.documentElement.classList.toggle("fab-open", !!l);
     fab.parts.btn.setAttribute("aria-expanded", l ? "true" : "false");
     fab.parts.btn.setAttribute("aria-label", !l ? "Nouvelle saisie" : l === "root" ? "Fermer" : "Retour");
-    if (l) { var first = fab.bubbles[keys[0]]; if (first) setTimeout(function () { if (fab.level === l) first.btn.focus({ preventScroll: true }); }, 60); }
+    if (l && KBD_NAV) { var first = fab.bubbles[keys[0]]; if (first) setTimeout(function () { if (fab.level === l) first.btn.focus({ preventScroll: true }); }, 60); }
   }
   // Appelé à chaque rendu : visibilité du bouton, pilules des activités en cours
   function fabSync(visible, canWrite) {
     if (!fab.el) fabBuild();
+    fab.stale = false;
     fab.canWrite = !!canWrite;
     fab.el.classList.toggle("shown", !!visible);
     fab.el.classList.toggle("can-write", !!(visible && canWrite));
@@ -1834,6 +1850,12 @@
         h("button", { class: "bigbtn sante", onclick: sheetWeight, text: "Poids" }),
         h("button", { class: "bigbtn repas", onclick: sheetPump, text: "Tire-lait" }))));
   }
+  function sheetNoteRead(e) {
+    var who = S.profiles[e.created_by];
+    openSheet("Note", h("div", { class: "stack" },
+      h("p", { class: "note-read", text: (e.data && e.data.text) || "" }),
+      h("span", { class: "small muted", text: [dayLabel(e.started_at) + " à " + hhmm(e.started_at), who ? "par " + who : null].filter(Boolean).join(" · ") })));
+  }
   function sheetNote() {
     var ta = h("textarea", { class: "input", maxlength: 500, placeholder: "Ce qui s'est passé, une question pour le pédiatre..." });
     openSheet("Note", h("div", { class: "stack" }, entryPicker(), ta, h("button", { class: "btn primary full", onclick: function () { if (ta.value.trim()) logEvent("note", { text: ta.value.trim() }); }, text: "Enregistrer la note" })));
@@ -1847,7 +1869,7 @@
     closeSheet(); route(); return true;
   }
   function sheetTemp() {
-    var inp = h("input", { class: "input", type: "number", inputmode: "decimal", step: "0.1", min: "34", max: "43", placeholder: "37,2" });
+    var inp = h("input", { class: "input", type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "37,2" });
     var method = selectField("Prise", { rectal: "Rectale", axillary: "Sous le bras", ear: "Auriculaire", forehead: "Frontale" });
     openSheet("Température", h("div", { class: "stack" }, h("label", { class: "field" }, h("span", { text: "Température en °C" }), inp), method.el,
       h("button", { class: "btn primary full", onclick: async function () {
@@ -1861,7 +1883,7 @@
       }, text: "Enregistrer" })));
   }
   function sheetWeight() {
-    var inp = h("input", { class: "input", type: "number", inputmode: "decimal", step: "0.01", min: "0.3", max: "40", placeholder: "3,42" });
+    var inp = h("input", { class: "input", type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "3,42" });
     openSheet("Poids", h("div", { class: "stack" }, h("label", { class: "field" }, h("span", { text: "Poids en kg" }), inp),
       h("button", { class: "btn primary full", onclick: async function () {
         var v = parseFloat(String(inp.value).replace(",", "."));
@@ -3358,6 +3380,8 @@
     if (S.loading) return;
     // Un geste est en cours (glisser une ligne, décaler un minuteur) : on redessine juste après, pas sous le doigt
     if (document.querySelector(".swipe.moving, .pill.drag")) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
+    // Menu + ouvert : un rafraîchissement (chaque minute, saisie de l'autre parent, choix de l'enfant) ne doit pas le refermer
+    if (fab.el && fab.level) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
     if (!S.user) { screenWelcome(); return; }
     if (!S.profile || !S.profile.first_name) { screenName(); return; }
     var pendingInvite = lsGet("gloups.invite");
