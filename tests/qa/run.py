@@ -706,7 +706,15 @@ def run_all(d, rv):
     S("Modifier : enregistrer", save_edit, check_saved, wait=700)
     S("Modifier : Annuler rétablit l'ancienne valeur", lambda: press(d, ".toast button"), lambda c: [] if first_ml() == E.get("ml0") else "La ligne affiche %s ml au lieu de %s ml" % (first_ml(), E.get("ml0")), wait=900)
     NOTE = 'main .item[data-type="note"]'
-    S("Appui long sur une note : modifier le texte", lambda: hold_open(NOTE),
+    def ensure_note():
+        # Sur iPhone (sans l'étage clavier), aucune note du jour n'existe : on en crée une, sans clavier
+        if d.exists(NOTE):
+            return
+        plus(d, rv, "plus", "note"); sheet_ready(d)
+        js("(function (t) { t.value = 'Note du robot'; t.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.sheet textarea'))")
+        press(d, ".sheet .btn.primary"); sheet_gone(d)
+        rv.note("Préparation : note du jour créée pour l'appui long")
+    S("Appui long sur une note : modifier le texte", lambda: (reset(d, rv), ensure_note(), hold_open(NOTE)),
       lambda c: ([] if (E.get("st") or {}).get("title") == "Modifier la note" else ["Pas de fiche « Modifier la note »"])
       + ([] if (js("__qa.value('.sheet textarea')") or "") and (js("__qa.value('.sheet textarea')") or "") in (js("__qa.text(arguments_[0])", NOTE + " .what b") or "") else ["Texte de la note non repris"]), wait=400)
     S("Modifier la note : fermer sans enregistrer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: [] if sheet_gone(d) else "La fiche ne se ferme pas", wait=300)
