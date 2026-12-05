@@ -126,7 +126,8 @@
     var hh = Math.floor(min / 60), mm = min % 60;
     return mm ? hh + NB + "h" + NB + pad(mm) : hh + NB + "h";
   }
-  function ago(d) { return dur((Date.now() - new Date(d).getTime()) / 60000); }
+  // « il y a 1 h 52 » : heures ET minutes (v0.16.0 ; avant, la fonction du tableau de bord, homonyme, arrondissait à l'heure)
+  function ago(d) { return "il y a " + dur((Date.now() - new Date(d).getTime()) / 60000); }
   function clock(sec) {
     sec = Math.max(0, Math.floor(sec));
     var hh = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60), ss = sec % 60;
@@ -272,7 +273,10 @@
       h("div", { class: "grab" }),
       h("div", { class: "row between" }, h("h2", { class: "title-m", text: title }), h("button", { class: "btn ghost small", onclick: closeSheet, text: "Fermer" })),
       body);
-    var bd = h("div", { class: "backdrop", onclick: function (e) { if (e.target === bd) closeSheet(); } }, sheet);
+    // Fermer en touchant le fond : seulement si le doigt s'est posé sur le fond (pas le relâché d'un appui long qui a ouvert la fiche)
+    var bdDown = false;
+    var bd = h("div", { class: "backdrop", onclick: function (e) { if (e.target === bd && bdDown) closeSheet(); bdDown = false; } }, sheet);
+    bd.addEventListener("pointerdown", function (e) { bdDown = e.target === bd; });
     sheetRoot.replaceChildren(bd);
     document.documentElement.classList.add("sheet-open");
     // Tirer la feuille vers le bas pour la fermer
@@ -944,11 +948,13 @@
     var canWrite = S.role === "parent" || S.role === "proche";
 
     var fAge = freshAge();
-    var tile = function (k, color, v, s, onclick, cat) {
+    // Tuile : intitulé, petite ligne (« il y a », « depuis »...), valeur en grand, détail
+    var tile = function (k, color, pre, v, s, onclick, cat) {
       var roll = fAge != null && S.fresh.cat === cat;
       return h("button", { class: "tile" + (roll ? " roll" : ""), vars: roll ? { "--age": -fAge + "ms" } : null, onclick: onclick, disabled: !canWrite },
-        h("span", { class: "k", vars: { color: color }, text: k }), h("span", { class: "vbox" }, h("span", { class: "v", text: v })), h("span", { class: "s", text: s }));
+        h("span", { class: "k", vars: { color: color }, text: k }), h("span", { class: "pre", text: pre || NB }), h("span", { class: "vbox" }, h("span", { class: "v", text: v })), h("span", { class: "s", text: s }));
     };
+    var since = function (d) { return dur((Date.now() - new Date(d).getTime()) / 60000); };
 
     var recent = S.events.filter(function (e) { return new Date(e.started_at).getTime() >= today - 86400000; }).slice(0, 12);
     var mems = S.members.slice().sort(function (a, b) { return (b.user_id === S.user.id) - (a.user_id === S.user.id); });
@@ -971,11 +977,11 @@
       h("section", { class: "stack", vars: { gap: "8px" } },
         h("span", { class: "eyebrow", text: "En ce moment" }),
         h("div", { class: "tiles" },
-          tile("Dernier repas", CAT_COLOR.repas, lastFeed ? ago(lastFeed.ended_at || lastFeed.started_at) : "-", lastFeed ? label(lastFeed).replace("Tétée ", "sein ") : "aucun", function () { sheetFeed(); }, "repas"),
+          tile("Dernier repas", CAT_COLOR.repas, lastFeed ? "il y a" : "", lastFeed ? since(lastFeed.ended_at || lastFeed.started_at) : "-", lastFeed ? label(lastFeed).replace("Tétée ", "sein ") : "aucun", function () { sheetFeed(); }, "repas"),
           // Couches : une quantité (changes du jour), pas une durée
           (function () { var nd = evToday.filter(function (e) { return e.type === "diaper"; }).length;
-            return tile("Couches auj.", CAT_COLOR.couche, String(nd), lastDiaper ? "dernière " + ago(lastDiaper.started_at) : "aucune", function () { sheetDiaper(); }, "couche"); })(),
-          tile("Sommeil", CAT_COLOR.sommeil, sleeping ? dur((Date.now() - new Date(sleeping.started_at)) / 60000) : lastSleep ? ago(lastSleep.ended_at || lastSleep.started_at) : "-", sleeping ? "il dort" : lastSleep ? "éveillé" : "aucun", function () { sheetSleep(); }, "sommeil"))),
+            return tile("Couches", CAT_COLOR.couche, "aujourd'hui", String(nd), lastDiaper ? "dernière à " + hhmm(lastDiaper.started_at) : "aucune", function () { sheetDiaper(); }, "couche"); })(),
+          tile("Sommeil", CAT_COLOR.sommeil, sleeping ? "il dort depuis" : lastSleep ? "éveillé depuis" : "", sleeping ? since(sleeping.started_at) : lastSleep ? since(lastSleep.ended_at || lastSleep.started_at) : "-", sleeping ? "endormi à " + hhmm(sleeping.started_at) : lastSleep ? "réveil à " + hhmm(lastSleep.ended_at || lastSleep.started_at) : "aucun", function () { sheetSleep(); }, "sommeil"))),
       h("section", { class: "card" },
         h("div", { class: "row between" }, h("span", { class: "eyebrow", text: "Aujourd'hui" }), h("a", { href: "#/journal", class: "small", text: "Voir le journal" })),
         dayStrip(today, { label: "Frise des 24 heures : sommeils, repas et couches" }), hourAxis(),
@@ -1018,12 +1024,25 @@
     if (!canWrite) return item;
     var wrap = h("div", { class: "swipe" }, h("div", { class: "swipe-bg", "aria-hidden": "true" }, icon("trash", 22)), item);
     var x0 = null, y0 = 0, dx = 0, mode = null;
-    item.addEventListener("pointerdown", function (ev) { if (ev.button) return; x0 = ev.clientX; y0 = ev.clientY; dx = 0; mode = null; moved = false; });
+    // Appui long (sans bouger) : modifier la saisie ; le toucher simple et le glissé gardent leur effet
+    var lp = null, lpDone = false;
+    var lpCancel = function () { clearTimeout(lp); lp = null; item.classList.remove("press"); };
+    item.addEventListener("pointerdown", function (ev) {
+      if (ev.button) return; x0 = ev.clientX; y0 = ev.clientY; dx = 0; mode = null; moved = false; lpDone = false;
+      lpCancel(); item.classList.add("press");
+      lp = setTimeout(function () {
+        lp = null; lpDone = true; item.classList.remove("press");
+        if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { /* rien */ }
+        track("edit_open", e.type); sheetEdit(e);
+      }, 500);
+    });
+    item.addEventListener("contextmenu", function (ev) { ev.preventDefault(); if (!lpDone && ev.pointerType !== "touch") { lpCancel(); lpDone = true; sheetEdit(e); } });
+    item.addEventListener("click", function (ev) { if (lpDone) { ev.stopImmediatePropagation(); lpDone = false; } }, true);
     item.addEventListener("pointermove", function (ev) {
       if (x0 == null) return;
       var mx = ev.clientX - x0, my = ev.clientY - y0;
       if (!mode) {
-        if (Math.abs(mx) > 8 || Math.abs(my) > 8) moved = true;
+        if (Math.abs(mx) > 8 || Math.abs(my) > 8) { moved = true; lpCancel(); }
         if (Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my) * 1.2) { mode = "h"; try { item.setPointerCapture(ev.pointerId); } catch (er) { /* ignore */ } wrap.classList.add("moving"); }
         else if (Math.abs(my) > 8) { x0 = null; return; }
       }
@@ -1043,7 +1062,7 @@
           setTimeout(function () { removeEvent(e); }, 300);
         } else { item.style.transform = ""; wrap.classList.remove("armed"); }
       }
-      x0 = null; mode = null;
+      x0 = null; mode = null; lpCancel();
     };
     item.addEventListener("pointerup", end); item.addEventListener("pointercancel", end);
     return wrap;
@@ -1417,7 +1436,7 @@
 
   /* ---------- Feuilles de saisie ---------- */
   // Heure de la saisie : règle horizontale à faire glisser, à la minute près, jusqu'à 24 h en arrière (v0.12.2)
-  function timeChooser() {
+  function timeChooser(initial) {
     var PX = 6, MAXM = 24 * 60, CENTER = 0, off = 0, x0 = 0, off0 = 0, drag = false, vel = 0, lastX = 0, lastT = 0, raf = 0;
     var t0 = new Date(); t0.setSeconds(0, 0);
     var track = h("div", { class: "ts-track" });
@@ -1478,11 +1497,12 @@
     var el = h("div", { class: "ts" },
       h("div", { class: "ts-head" }, h("span", { class: "ts-lbl", text: "Heure" }), big, rel, now), ruler);
     requestAnimationFrame(function () { CENTER = 0; set(off); });
-    set(0);
+    set(initial ? (t0.getTime() - initial.getTime()) / 60000 : 0);
     return { el: el, value: when };
   }
-  function selectField(lbl, map, empty) {
+  function selectField(lbl, map, empty, init) {
     var s = h("select", { class: "input" }, h("option", { value: "", text: empty || "Non précisé" }), Object.keys(map).map(function (k) { return h("option", { value: k, text: map[k] }); }));
+    if (init != null) s.value = String(init);
     return { el: h("label", { class: "field" }, h("span", { text: lbl }), s), value: function () { return s.value || null; } };
   }
 
@@ -1597,8 +1617,8 @@
   }
   // Couleurs affichées en vrai, pour choisir d'un coup d'oeil
   var COLOR_SWATCH = { yellow: "#E9C440", mustard: "#C99A2E", green: "#6E8B3D", brown: "#7A5230", black: "#2A2522", white: "#EFE8D6", red: "#B03A2E" };
-  function pickChips(map, swatches) {
-    var val = null, box = h("div", { class: swatches ? "swatches" : "chips", role: "group" });
+  function pickChips(map, swatches, init) {
+    var val = init || null, box = h("div", { class: swatches ? "swatches" : "chips", role: "group" });
     function draw() {
       box.replaceChildren.apply(box, Object.keys(map).map(function (k) {
         return h("button", { type: "button", class: swatches ? "swatch" : "chip", "aria-pressed": val === k ? "true" : "false", onclick: function () { val = val === k ? null : k; draw(); if (box.onpick) box.onpick(val); } },
@@ -1713,10 +1733,10 @@
      ou une seule (couche). Fin collée à « maintenant » = encore en cours. Pas de 5 min. */
   var ARC_K = { sleep: { c: "#4A4190", bg: "#CFC8EC" }, cry: { c: "#B04A3A", bg: "#EBC9C0" }, "feed.breast": { c: "#A8661A", bg: "#EBD3B4" }, diaper: { c: "#2B7262", bg: "#BFDCD3" } };
   function arcDial(type, o) {
-    var M = 60000, STEP = 5 * M, now = Math.floor(Date.now() / STEP) * STEP;
-    var point = !!o.point, span = 8 * 60 * M, start = o.start, end = point ? null : o.end, drag = null, edgeT = null, lastH = null;
+    var M = 60000, STEP = 5 * M, now = (o.edit ? Math.ceil : Math.floor)(Date.now() / STEP) * STEP;
+    var point = !!o.point, span = o.span || 8 * 60 * M, start = o.start, end = point ? null : o.end, drag = null, edgeT = null, lastH = null;
     var K = ARC_K[type] || ARC_K.sleep, cx = 180, cy = 206, R = 146;
-    var same = S.events.filter(function (e) { return e.type === type && !e.deleted_at && (!o.skip || e.id !== o.skip); });
+    var same = S.events.filter(function (e) { return e.type === type && !e.deleted_at && (!o.skip || e.id !== o.skip) && (!o.child || e.child_id === o.child); });
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "-18 0 396 248");
     var rt = h("div", { class: "t" }), rd = h("div", { class: "d", vars: { color: K.c } });
@@ -1798,8 +1818,8 @@
     svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
     // Le geste reste dans l'arc : ni fermeture de la feuille, ni défilement
     ["touchstart", "touchmove"].forEach(function (n) { svg.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); });
-    // Position de départ libre : on recule avant ce qui est déjà noté
-    for (var i = 0; i < 6 && busy(); i++) {
+    // Position de départ libre : on recule avant ce qui est déjà noté (pas en modification : on garde la saisie telle quelle)
+    for (var i = 0; i < 6 && !o.edit && busy(); i++) {
       var hit = same.map(function (e) { return new Date(e.started_at).getTime(); }).filter(function (a) { return a < end; }).sort(function (a, b) { return b - a; })[0];
       if (hit == null) break;
       var len = end - start; end = Math.floor(hit / STEP) * STEP - STEP; start = end - len;
@@ -1849,6 +1869,96 @@
         h("button", { class: "bigbtn sante", onclick: sheetTemp, text: "Température" }),
         h("button", { class: "bigbtn sante", onclick: sheetWeight, text: "Poids" }),
         h("button", { class: "bigbtn repas", onclick: sheetPump, text: "Tire-lait" }))));
+  }
+  // Modifier une saisie déjà notée (appui long sur la ligne) : mêmes réglages que la saisie, déjà remplis
+  var EDIT_TITLE = { "feed.bottle": "Modifier le biberon", "feed.pump": "Modifier le tire-lait", "feed.breast": "Modifier la tétée", diaper: "Modifier la couche",
+    sleep: "Modifier le sommeil", cry: "Modifier les pleurs", note: "Modifier la note", bath: "Modifier le bain" };
+  function sheetEdit(e) {
+    var M = 60000, d0 = e.data || {}, timed = e.type === "sleep" || e.type === "cry" || e.type === "feed.breast";
+    var st0 = new Date(e.started_at).getTime(), age = Date.now() - st0;
+    var parts = [], getData = function () { return {}; }, getTime = null, check = function () { return null; };
+    var save = h("button", { class: "btn primary", text: "Enregistrer" });
+    // Heure : arc (début et fin) pour ce qui dure, règle pour le reste ; au-delà de 24 h, l'heure reste celle notée
+    if (timed && age < 23 * 60 * M) {
+      // Début et fin inchangés : on garde la saisie telle quelle, même si elle chevauchait déjà une autre
+      var moved = function (v) { return v.start.getTime() !== st0 || (v.live ? !!e.ended_at : !e.ended_at || v.end.getTime() !== new Date(e.ended_at).getTime()); };
+      var dial = arcDial(e.type, { edit: true, skip: e.id, child: e.child_id, start: st0, end: e.ended_at ? new Date(e.ended_at).getTime() : Date.now() + 5 * M,
+        span: Math.min(24 * 60 * M, Math.max(8 * 60 * M, Math.ceil((age + 60 * M) / (60 * M)) * 60 * M)),
+        onChange: function (v) { save.disabled = v.busy && moved(v); } });
+      parts.push(dial.el);
+      getTime = function () { var v = dial.get(); if (!moved(v)) return { started_at: e.started_at, ended_at: e.ended_at }; return v.busy ? null : { started_at: v.start.toISOString(), ended_at: v.live ? null : v.end.toISOString() }; };
+    } else if (!timed && age < 24 * 60 * M) {
+      var t = timeChooser(new Date(st0));
+      parts.push(t.el);
+      // Heure non touchée : on garde l'heure exacte notée (la règle arrondit à la minute)
+      getTime = function () { var w = t.value(); return Math.abs(w.getTime() - st0) < 60000 ? { started_at: e.started_at, ended_at: e.ended_at } : { started_at: w.toISOString(), ended_at: w.toISOString() }; };
+    } else {
+      parts.push(h("p", { class: "small muted", text: "Noté " + dayLabel(e.started_at).toLowerCase() + " à " + hhmm(e.started_at) + (e.ended_at && timed ? " jusqu'à " + hhmm(e.ended_at) : "") + ". L'heure se modifie jusqu'à 24 h après la saisie." }));
+    }
+    if (e.type === "feed.bottle") {
+      var milkV = d0.milk || null, milkSeg = h("div", { class: "seg bd-milkseg", role: "group", "aria-label": "Lait" });
+      var drawMilk = function () { milkSeg.replaceChildren.apply(milkSeg, [["breastmilk", "Lait maternel"], ["formula", "Lait infantile"]].map(function (o) {
+        return h("button", { type: "button", "aria-pressed": milkV === o[0] ? "true" : "false", onclick: function () { milkV = milkV === o[0] ? null : o[0]; drawMilk(); }, text: o[1] }); })); };
+      drawMilk();
+      var bd = bottleDial(d0.ml != null ? d0.ml : 90);
+      parts.unshift(bd.el, milkSeg);
+      getData = function () { var d = { ml: bd.value() }; if (milkV) d.milk = milkV; else d.milk = undefined; return d; };
+    } else if (e.type === "feed.pump") {
+      var pml = selectField("Quantité", { 20: "20 ml", 40: "40 ml", 60: "60 ml", 80: "80 ml", 100: "100 ml", 120: "120 ml", 150: "150 ml" }, null, d0.ml);
+      var pside = selectField("Côté", { left: "Gauche", right: "Droit", both: "Les deux" }, null, d0.side);
+      parts.unshift(pml.el, pside.el);
+      getData = function () { return { ml: pml.value() ? parseInt(pml.value(), 10) : undefined, side: pside.value() || undefined }; };
+    } else if (e.type === "feed.breast") {
+      var side = d0.side || "left", sideSeg = h("div", { class: "seg" });
+      var drawSide = function () { sideSeg.replaceChildren.apply(sideSeg, [["left", "Gauche"], ["right", "Droit"], ["both", "Les deux"]].map(function (o) { return h("button", { type: "button", "aria-pressed": side === o[0] ? "true" : "false", onclick: function () { side = o[0]; drawSide(); }, text: o[1] }); })); };
+      drawSide(); parts.unshift(sideSeg);
+      getData = function () { return { side: side }; };
+    } else if (e.type === "diaper") {
+      var kind = d0.pee && d0.poo ? "deux" : d0.poo ? "selles" : "pipi";
+      var color = pickChips(COLORS, COLOR_SWATCH, d0.color), texture = pickChips(TEXTURES, null, d0.texture);
+      var det = h("div", { class: "stack" }, h("div", { class: "field" }, h("span", { text: "Couleur" }), color.el), h("div", { class: "field" }, h("span", { text: "Aspect" }), texture.el));
+      var kSeg = h("div", { class: "seg" });
+      var drawKind = function () { det.hidden = kind === "pipi"; kSeg.replaceChildren.apply(kSeg, [["pipi", "Pipi"], ["selles", "Selles"], ["deux", "Les deux"]].map(function (o) { return h("button", { type: "button", "aria-pressed": kind === o[0] ? "true" : "false", onclick: function () { kind = o[0]; drawKind(); }, text: o[1] }); })); };
+      drawKind(); parts.unshift(kSeg, det);
+      getData = function () { var poo = kind !== "pipi"; return { pee: kind !== "selles", poo: poo, color: poo && color.value() || undefined, texture: poo && texture.value() || undefined }; };
+    } else if (e.type === "sleep") {
+      var place = selectField("Lieu", PLACES, null, d0.place);
+      parts.unshift(place.el);
+      getData = function () { return { place: place.value() || undefined }; };
+    } else if (e.type === "note") {
+      var ta = h("textarea", { class: "input", maxlength: 500 }); ta.value = d0.text || "";
+      parts.unshift(ta);
+      getData = function () { return { text: ta.value.trim() }; };
+      check = function () { return ta.value.trim() ? null : "La note est vide."; };
+    }
+    var twin = d0.twin_group && S.children.length > 1 ? h("p", { class: "small muted", text: "Seule la saisie de " + ((S.children.find(function (c) { return c.id === e.child_id; }) || {}).first_name || "cet enfant") + " est modifiée." }) : null;
+    save.onclick = async function () {
+      var err = check(); if (err) { toast(err, { error: true }); return; }
+      var patch = {}, tm = getTime ? getTime() : {};
+      if (tm === null) return;
+      Object.assign(patch, tm);
+      var d = Object.assign({}, d0), nd = getData();
+      Object.keys(nd).forEach(function (k) { if (nd[k] === undefined) delete d[k]; else d[k] = nd[k]; });
+      patch.data = d;
+      save.disabled = true;
+      var old = { started_at: e.started_at, ended_at: e.ended_at, data: e.data };
+      var r = await sb.from("events").update(patch).eq("id", e.id).select().single();
+      save.disabled = false;
+      if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+      var resort = function () { S.events.sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); }); };
+      replaceEvent(r.data); resort();
+      S.fresh = { id: r.data.id, cat: CAT[r.data.type], t: Date.now() };
+      track("edit", e.type);
+      closeSheet(); route();
+      toast("Modifié : " + label(r.data) + " · " + hhmm(r.data.started_at), { action: { label: "Annuler", fn: async function () {
+        var u = await sb.from("events").update(old).eq("id", e.id).select().single();
+        if (!u.error) { replaceEvent(u.data); resort(); route(); }
+      } } });
+    };
+    openSheet(EDIT_TITLE[e.type] || "Modifier la saisie", h("div", { class: "stack edit-sheet" }, parts, twin,
+      h("div", { class: "edit-acts" },
+        h("button", { class: "btn ghost edit-del", "aria-label": "Supprimer cette saisie", onclick: function () { closeSheet(); removeEvent(e); } }, icon("trash", 18), h("span", { text: "Supprimer" })),
+        save)));
   }
   function sheetNoteRead(e) {
     var who = S.profiles[e.created_by];
@@ -2884,7 +2994,7 @@
           h("span", null, "Agenda ", h("b", { text: "« Gloups · " + S.family.name + " »" }), " dans votre compte Google."),
           h("div", { class: "kpis" },
             h("div", { class: "kpi" }, h("b", { text: String(upcoming) }), h("span", { text: "rendez-vous à venir" })),
-            h("div", { class: "kpi" }, h("b", { text: me.last_sync_at ? ago(me.last_sync_at).replace("il y a ", "") : "-" }), h("span", { text: "dernière mise à jour" }))),
+            h("div", { class: "kpi" }, h("b", { text: me.last_sync_at ? agoSeen(me.last_sync_at).replace("il y a ", "") : "-" }), h("span", { text: "dernière mise à jour" }))),
           h("a", { class: "btn full", href: "https://calendar.google.com/calendar/r", target: "_blank", rel: "noopener", text: "Ouvrir Google Agenda" }),
           h("button", { class: "btn ghost full", onclick: async function (ev) {
             var b = ev.currentTarget; b.disabled = true; b.textContent = "Synchronisation...";
@@ -2977,7 +3087,7 @@
     if (since >= 3) return { k: "ralentit", t: "Ralentit", c: "#8A5212" };
     return { k: "actifs", t: "Actif", c: "#1F5C4F" };
   }
-  function ago(d) {
+  function agoSeen(d) {
     if (!d) return "jamais ouvert";
     var m = Math.round((Date.now() - new Date(d)) / 60000);
     if (m < 60) return "il y a " + Math.max(1, m) + " min";
@@ -3012,7 +3122,7 @@
           h("span", { class: "small muted", text: meta }),
           h("span", { class: "row between" },
             h("span", { class: "adm-mini", "aria-hidden": "true" }, (p.opens14 || []).map(function (v) { return h("i", { vars: { height: (v ? 4 + v / mx * 14 : 2) + "px", background: v ? "#2B7262" : "var(--line)" } }); })),
-            h("span", { class: "small muted", text: ago(p.last_at) }))));
+            h("span", { class: "small muted", text: agoSeen(p.last_at) }))));
     }) : [h("p", { class: "small muted", text: "Personne dans ce filtre." })]);
   }
   function adminTargets(P) {
@@ -3072,7 +3182,7 @@
         fact("Famille", p.role ? p.family_size + " membre" + (p.family_size > 1 ? "s" : "") + ", " + p.children + " enfant" + (p.children > 1 ? "s" : "") : "-"),
         fact("Âge du bébé", p.stage ? STAGE_NAME[p.stage] : "-"),
         fact("Appareil", devName(p) + (p.installed ? ", app installée" : "")),
-        fact("Dernière ouverture", ago(p.last_at))),
+        fact("Dernière ouverture", agoSeen(p.last_at))),
       h("section", { class: "card" }, h("div", { class: "row between" }, h("b", { text: "Activité, 30 jours" }), h("span", { class: "small muted", text: p.days30 + " jour" + (p.days30 > 1 ? "s" : "") + " actif" + (p.days30 > 1 ? "s" : "") })),
         h("div", { class: "adm-cal", "aria-hidden": "true" }, days.map(function (v) { return h("i", { vars: { background: col[v ? Math.min(3, 1 + Math.floor(v / mx * 2.99)) : 0] } }); })),
         h("div", { class: "kpis" }, h("div", { class: "kpi" }, h("b", { text: String(p.opens30) }), h("span", { text: "ouvertures" })),
@@ -3285,7 +3395,7 @@
       canWrite ? { sel: ".fab", round: true, title: "Notez en un tap", body: "Touchez +, puis une bulle : Repas, Sommeil, Couche ou Pleurs. Le minuteur démarre tout seul. « Plus » donne le bain, la température, le poids, une note et les berceuses." } : null,
       canWrite ? { sel: ".fab", round: true, demo: true, title: "C'était plus tôt ?", body: "Ouvrez le +, puis restez appuyé sur une bulle : glissez sur l'arc pour placer le début et la fin." } : null,
       { sel: "main.screen .nap", title: "Sa prochaine sieste", body: "Gloups apprend son rythme à chaque sommeil et repas notés, et estime la prochaine sieste." },
-      { sel: function () { var s = document.querySelector("main.screen section.card .strip"); if (!s) return null; var c = s.closest("section.card"); return [c.firstElementChild, c.querySelector(".counts") || s]; }, title: "Toute la journée d'un coup d'œil", body: "Chaque saisie apparaît sur la frise et dans la liste. Glissez-en une vers la gauche pour la supprimer." },
+      { sel: function () { var s = document.querySelector("main.screen section.card .strip"); if (!s) return null; var c = s.closest("section.card"); return [c.firstElementChild, c.querySelector(".counts") || s]; }, title: "Toute la journée d'un coup d'œil", body: "Chaque saisie apparaît sur la frise et dans la liste. Restez appuyé sur une saisie pour la modifier, glissez-la vers la gauche pour la supprimer." },
       { sel: '.dock [data-tab="journal"]', title: "Journal", body: "Toutes les saisies jour par jour ou en vue semaine, avec vos rendez-vous." },
       { sel: '.dock [data-tab="tendances"]', title: "Tendances", body: "Son rythme sur 7 jours, le sommeil par 24 heures, les pleurs par heure et la courbe de poids." },
       { sel: '.dock [data-tab="famille"]', title: "Famille", body: "Invitez l'autre parent avec un code : tout arrive chez lui en direct. Ajoutez un enfant, notez les rendez-vous, installez l'app. Vous pourrez aussi y revoir cette visite." },
