@@ -583,6 +583,8 @@ def run_all(d, rv):
 
     # 2. Accueil connecté, minuteur en cours
     S("Accueil connecté, sommeil en cours", lambda: d.open("qa=auth"), lambda c: [] if d.exists(".pill") else "Le minuteur en cours n'est pas affiché")
+    # Dernier repas : heures ET minutes (bug signalé par Axel le 05/12 : « il y a 2 h » au lieu de « il y a 1 h 35 »)
+    S("Dernier repas : heures et minutes", None, lambda c: [] if re.fullmatch(r"\d+\s*h\s*\d{2}|\d+\s*min", (js("__qa.text('.tiles .tile .v')") or "").replace("\u00a0", " ").strip()) and "il y a" in (js("__qa.text('.tiles .tile .pre')") or "") else "Dernier repas affiché « %s %s »" % (js("__qa.text('.tiles .tile .pre')"), js("__qa.text('.tiles .tile .v')")), shot=False, wait=100)
     base = (rv.steps[-1].get("pos") or {}) if rv.steps else {}
     for tab, nom in (("journal", "Journal"), ("tendances", "Tendances"), ("famille", "Famille"), ("home", "Aujourd'hui")):
         S("Onglet %s (minuteur en cours)" % nom, lambda t=tab: d.tap('.dock [data-tab="%s"]' % t), same_pos(base), wait=900)
