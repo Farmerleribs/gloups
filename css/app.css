@@ -214,6 +214,8 @@ html.fab-open, html.fab-open body { overflow: hidden; }
 .bigbtn { min-height: 76px; border: 0; border-radius: 18px; font-weight: 700; font-size: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px; }
 .bigbtn small { font-weight: 500; font-size: 12px; opacity: .85; }
 .bigbtn.repas { background: var(--repas-bg); color: var(--repas); }
+.bigbtn.repas.is-sug { box-shadow: inset 0 0 0 2px var(--repas); }
+.bigbtn .sug-tag { font-size: 11px; font-weight: 700; opacity: 1; padding: 1px 8px; border-radius: 999px; background: var(--repas); color: var(--repas-bg); letter-spacing: .02em; }
 .bigbtn.couche { background: var(--couche-bg); color: var(--couche); }
 .bigbtn.sommeil { background: var(--sommeil-bg); color: var(--sommeil); }
 .bigbtn.pleurs { background: var(--pleurs-bg); color: var(--pleurs); }
