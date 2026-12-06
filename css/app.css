@@ -1042,3 +1042,11 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 }
 .kid-2col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .kid-2col .input { min-width: 0; }
+.child-btn { align-items: flex-end; }
+.child-btn .name-col { display: flex; flex-direction: column; min-width: 0; padding-bottom: 1px; }
+.child-btn .name-row { display: flex; align-items: center; gap: 8px; min-width: 0; line-height: 1.05; }
+.child-btn .age { font-size: 14px; font-weight: 400; letter-spacing: 0; line-height: 1.1; margin-top: 3px; }
+/* Date de naissance : sur iPhone, le champ date a une largeur propre et dépassait du cadre */
+.kid-2col .field { min-width: 0; }
+.kid-2col input[type="date"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; line-height: 48px; }
+.kid-2col input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
