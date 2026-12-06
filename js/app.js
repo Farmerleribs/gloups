@@ -106,6 +106,7 @@
     pause: "M9 5v14M15 5v14",
     stop: "M7 7h10v10H7z",
     addsq: "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM12 8v8M8 12h8",
+    camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7",
     family: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15.5c3 0 8 1 8 4.5"
   };
   function icon(name, size) {
@@ -417,7 +418,7 @@
           lsSet("gloups.forAll." + S.family.id, null); track("action", "pour_un");
           if (S.child.id !== c.id) { S.child = c; weights = null; lsSet("gloups.child", c.id); await loadEvents(); route(); }
           draw(); if (onDone) onDone();
-        } }, h("span", { class: "dot" }), c.first_name);
+        } }, childAvatar(c, 20), c.first_name);
       }).concat([h("button", { type: "button", "aria-pressed": all ? "true" : "false", onclick: function () { lsSet("gloups.forAll." + S.family.id, "1"); track("action", "pour_tous"); draw(); if (onDone) onDone(); }, text: allLabel() })]));
     }
     draw();
@@ -984,8 +985,8 @@
       h("div", { class: "top" },
         h("div", { class: "who" },
           h("span", { class: "eyebrow", text: S.family.name + " · " + DAYS[new Date().getDay()] + " " + new Date().getDate() + " " + MONTHS[new Date().getMonth()] }),
-          h("button", { class: "child-btn", vars: { "--child": c.color }, onclick: S.children.length > 1 ? childSwitcher : null, "aria-label": S.children.length > 1 ? "Changer d'enfant" : null },
-            h("span", { class: "dot" }), h("span", { class: "name", text: c.first_name }), S.children.length > 1 ? h("span", { class: "muted", vars: { "font-size": "20px" }, text: "▾" }) : null),
+          h("button", { class: "child-btn", vars: { "--child": c.color }, onclick: S.children.length > 1 ? childSwitcher : S.role === "parent" ? function () { sheetChild(c); } : null, "aria-label": S.children.length > 1 ? "Changer d'enfant" : S.role === "parent" ? "Fiche de " + c.first_name : null },
+            childAvatar(c, 44), h("span", { class: "name", text: c.first_name }), S.children.length > 1 ? h("span", { class: "muted", vars: { "font-size": "20px" }, text: "▾" }) : null),
           h("span", { class: "small muted", text: ageLabel(c) })),
         h("div", { class: "who-side" },
           h("a", { href: "#/famille", class: "mstack", "aria-label": "Membres de la famille" }, membersInit),
@@ -1313,11 +1314,139 @@
     return el;
   }
 
+  // Vignette ronde de l'enfant : sa photo (réduite, privée à la famille) ou son initiale, entourée de sa couleur (v0.17.0)
+  function childAvatar(c, size) {
+    size = size || 40;
+    var inner = c.photo ? h("img", { src: c.photo, alt: "", width: size, height: size, decoding: "async" })
+      : h("span", { class: "cav-ini", vars: { "font-size": Math.round(size * 0.44) + "px" }, text: initials(c.first_name).slice(0, 1) });
+    return h("span", { class: "cav" + (c.photo ? " has-photo" : ""), "aria-hidden": "true", vars: { "--child": c.color || "#2B7262", "--s": size + "px" }, title: c.first_name }, inner);
+  }
   function childSwitcher() {
-    openSheet("Changer d'enfant", h("div", { class: "stack" }, S.children.map(function (c) {
-      return h("button", { class: "btn full", vars: { "justify-content": "flex-start" }, onclick: async function () { S.child = c; weights = null; lsSet("gloups.child", c.id); closeSheet(); await loadEvents(); route(); } },
-        h("span", { class: "avatar", vars: { background: c.color, width: "32px", height: "32px" }, text: initials(c.first_name) }), c.first_name);
+    var isParent = S.role === "parent";
+    openSheet("Quel enfant ?", h("div", { class: "stack", vars: { gap: "8px" } }, S.children.map(function (c) {
+      var on = S.child && S.child.id === c.id;
+      return h("div", { class: "kid-row" + (on ? " on" : ""), vars: { "--child": c.color } },
+        h("button", { class: "kid-pick", "aria-pressed": on ? "true" : "false", onclick: async function () { closeSheet(); if (on) return; S.child = c; weights = null; lsSet("gloups.child", c.id); await loadEvents(); route(); } },
+          childAvatar(c, 40), h("span", { class: "grow" }, h("b", { text: c.first_name }), h("span", { class: "small muted", text: c.photo || !isParent ? ageLabel(c) : "pas encore de photo" }))),
+        isParent ? h("button", { class: "kid-edit", onclick: function () { sheetChild(c); }, text: c.photo ? "Modifier" : "Ajouter" }) : null);
     })));
+  }
+  function applyChild(row) {
+    S.children = S.children.map(function (x) { return x.id === row.id ? row : x; });
+    if (S.child && S.child.id === row.id) S.child = row;
+  }
+  // Fiche de l'enfant : photo, prénom, date de naissance, couleur (parents seulement)
+  function sheetChild(c) {
+    var photo = c.photo || null, color = c.color || CHILD_COLORS[0][0], busy = false;
+    var pic = h("button", { type: "button", class: "kid-photo", "aria-label": photo ? "Changer la photo" : "Ajouter une photo", onclick: function () { pickFile(false); } });
+    var del = h("button", { type: "button", class: "btn ghost small", onclick: function () { photo = null; drawPic(); }, text: "Retirer la photo" });
+    function drawPic() {
+      pic.style.setProperty("--child", color);
+      pic.replaceChildren(photo ? h("img", { src: photo, alt: "" }) : h("span", { class: "kid-photo-add" }, icon("camera", 34), h("span", { text: "Ajouter une photo" })));
+      pic.classList.toggle("has-photo", !!photo);
+      pic.setAttribute("aria-label", photo ? "Changer la photo" : "Ajouter une photo");
+      del.hidden = !photo;
+    }
+    function pickFile(camera) {
+      var inp = h("input", { type: "file", accept: "image/*", hidden: true });
+      if (camera) inp.setAttribute("capture", "environment");
+      inp.addEventListener("change", function () {
+        var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+        var rd = new FileReader();
+        rd.onload = function () { cropPhoto(rd.result, function (url) { photo = url; drawPic(); }); };
+        rd.onerror = function () { toast("Photo illisible", { error: true }); };
+        rd.readAsDataURL(f);
+      });
+      document.body.append(inp); inp.click();
+    }
+    var name = h("input", { class: "input", value: c.first_name, maxlength: "40", autocomplete: "off", "aria-label": "Prénom" });
+    var born = h("input", { class: "input", type: "date", value: c.birth_date || "", max: new Date(Date.now() + 86400000).toISOString().slice(0, 10), "aria-label": "Date de naissance" });
+    var colors = h("div", { class: "colors", role: "group", "aria-label": "Couleur" });
+    function drawColors() {
+      colors.replaceChildren.apply(colors, CHILD_COLORS.map(function (x) {
+        return h("button", { type: "button", "aria-pressed": color === x[0] ? "true" : "false", "aria-label": x[1], vars: { "--c": x[0] }, onclick: function () { color = x[0]; drawColors(); drawPic(); } });
+      }));
+    }
+    drawPic(); drawColors();
+    var save = h("button", { class: "btn primary full", onclick: async function () {
+      if (busy) return;
+      var nm = name.value.trim(); if (!nm) { name.focus(); return; }
+      var patch = { first_name: nm, birth_date: born.value || null, color: color };
+      if (born.value) patch.due_date = null;
+      if (photo !== (c.photo || null)) { patch.photo = photo; patch.photo_at = photo ? new Date().toISOString() : null; }
+      busy = true; save.disabled = true;
+      var r = await sb.from("children").update(patch).eq("id", c.id).select().single();
+      busy = false; save.disabled = false;
+      if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+      applyChild(r.data); weights = null; closeSheet(); route();
+      if ("photo" in patch) track("action", patch.photo ? "photo_enfant" : "photo_enfant_retiree");
+      toast(nm + " : modifié");
+    }, text: "Enregistrer" });
+    openSheet(c.first_name, h("div", { class: "stack kid-sheet" },
+      h("div", { class: "kid-photo-wrap" }, pic),
+      h("div", { class: "big2" },
+        h("button", { type: "button", class: "btn primary", onclick: function () { pickFile(true); } }, icon("camera", 18), "Prendre une photo"),
+        h("button", { type: "button", class: "btn", onclick: function () { pickFile(false); }, text: "Choisir une photo" })),
+      del,
+      h("p", { class: "small muted kid-priv" }, "Visible seulement par les membres de votre famille. Gardée réduite, dans votre espace privé, jamais publique. Retirez-la quand vous voulez."),
+      h("div", { class: "kid-2col" },
+        h("label", { class: "field" }, h("span", { text: "Prénom" }), name),
+        h("label", { class: "field" }, h("span", { text: "Date de naissance" }), born)),
+      h("div", { class: "field" }, h("span", { text: "Couleur" }), colors),
+      save));
+  }
+  // Recadrage rond : glisser pour centrer, pincer ou curseur pour zoomer ; sortie 256 × 256 (WebP si possible, sinon JPEG)
+  function cropPhoto(src, done) {
+    var img = new Image();
+    img.onerror = function () { toast("Ce format de photo n'est pas lu par ce téléphone", { error: true }); };
+    img.onload = function () {
+      var V = Math.min(300, window.innerWidth - 60), base = Math.max(V / img.naturalWidth, V / img.naturalHeight);
+      var z = 1, x = 0, y = 0, pts = {}, start = null;
+      var cv = h("canvas", { class: "crop-cv", width: V * 2, height: V * 2, vars: { width: V + "px", height: V + "px" } });
+      var ctx = cv.getContext("2d");
+      var range = h("input", { type: "range", min: "1", max: "4", step: "0.01", value: "1", "aria-label": "Zoom" });
+      function clamp() {
+        var w = img.naturalWidth * base * z, hh = img.naturalHeight * base * z;
+        x = Math.min((w - V) / 2, Math.max(-(w - V) / 2, x)); y = Math.min((hh - V) / 2, Math.max(-(hh - V) / 2, y));
+      }
+      function draw(c2, S2) {
+        var k = S2 / V, w = img.naturalWidth * base * z * k, hh = img.naturalHeight * base * z * k;
+        c2.fillStyle = "#141A17"; c2.fillRect(0, 0, S2, S2);
+        c2.drawImage(img, S2 / 2 - w / 2 + x * k, S2 / 2 - hh / 2 + y * k, w, hh);
+      }
+      function paint() { clamp(); draw(ctx, V * 2); }
+      cv.addEventListener("pointerdown", function (e) { cv.setPointerCapture(e.pointerId); pts[e.pointerId] = { x: e.clientX, y: e.clientY }; start = null; e.preventDefault(); });
+      cv.addEventListener("pointermove", function (e) {
+        if (!pts[e.pointerId]) return;
+        var ids = Object.keys(pts);
+        if (ids.length === 1) { x += e.clientX - pts[e.pointerId].x; y += e.clientY - pts[e.pointerId].y; }
+        pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+        if (ids.length === 2) {
+          var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (!start) start = { d: d, z: z }; else { z = Math.min(4, Math.max(1, start.z * d / start.d)); range.value = String(z); }
+        }
+        paint();
+      });
+      ["pointerup", "pointercancel"].forEach(function (t) { cv.addEventListener(t, function (e) { delete pts[e.pointerId]; start = null; }); });
+      cv.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+      range.addEventListener("input", function () { z = +range.value; paint(); });
+      var root = h("div", { class: "crop", role: "dialog", "aria-modal": "true", "aria-label": "Recadrer la photo", "data-nodrag": "" },
+        h("div", { class: "crop-bar" },
+          h("button", { type: "button", class: "crop-btn", onclick: function () { root.remove(); }, text: "Annuler" }),
+          h("b", { text: "Recadrer" }),
+          h("button", { type: "button", class: "crop-btn ok", onclick: function () {
+            var out = h("canvas", { width: 256, height: 256 }); draw(out.getContext("2d"), 256);
+            var url = out.toDataURL("image/webp", 0.82);
+            if (url.indexOf("data:image/webp") !== 0 || url.length > 140000) url = out.toDataURL("image/jpeg", 0.85);
+            if (url.length > 140000) url = out.toDataURL("image/jpeg", 0.7);
+            root.remove(); done(url);
+          }, text: "Utiliser" })),
+        h("div", { class: "crop-stage" }, cv, h("span", { class: "crop-ring", vars: { width: V + "px", height: V + "px" } })),
+        h("p", { class: "crop-hint", text: "Glissez pour centrer le visage, pincez pour zoomer." }),
+        h("div", { class: "crop-zoom" }, h("span", { class: "crop-dot s" }), range, h("span", { class: "crop-dot" })));
+      document.body.append(root); paint();
+    };
+    img.src = src;
   }
 
   /* ---------- Berceuses et sons apaisants ---------- */
@@ -2875,7 +3004,10 @@
       h("section", { class: "card" },
         h("div", { class: "row between" }, h("b", { class: "title-m", text: S.children.length > 1 ? "Enfants" : "Enfant" }),
           isParent ? h("button", { class: "chip-btn", onclick: function () { openSheet("Ajouter un enfant", familyForm(addChild, { childOnly: true })); }, text: "+ Ajouter" }) : null),
-        S.children.map(function (c) { return h("div", { class: "member" }, h("span", { class: "avatar", vars: { background: c.color }, text: initials(c.first_name) }), h("span", { class: "grow" }, h("b", { text: c.first_name }), h("br"), h("span", { class: "small muted", text: ageLabel(c) }))); })),
+        S.children.map(function (c) {
+          var inner = [childAvatar(c, 40), h("span", { class: "grow" }, h("b", { text: c.first_name }), h("br"), h("span", { class: "small muted", text: ageLabel(c) || (isParent ? "Ajouter la date de naissance" : "") }))];
+          return isParent ? h("button", { class: "member kid-member", onclick: function () { sheetChild(c); }, "aria-label": "Fiche de " + c.first_name }, inner, chev()) : h("div", { class: "member" }, inner);
+        })),
       h("section", { class: "card" },
         h("b", { class: "title-m", text: "Qui suit " + kidsTitle }),
         h("button", { class: "fam-who", onclick: sheetMembers, "aria-label": "Voir les membres" },
