@@ -455,8 +455,12 @@
     avisAfterLog();
     return mine;
   }
+  // Tétée : au-delà de 50 min, le minuteur a sans doute été oublié ; on note 20 min (demandé par Axel le 06/12)
+  var BREAST_FORGOT = 50, BREAST_DEFAULT = 20;
+  function breastForgotten(ev, now) { return ev.type === "feed.breast" && !ev.ended_at && (now || Date.now()) - new Date(ev.started_at).getTime() > BREAST_FORGOT * 60000; }
   async function stopEvent(ev) {
-    var at = new Date().toISOString();
+    var forgot = breastForgotten(ev);
+    var at = forgot ? new Date(new Date(ev.started_at).getTime() + BREAST_DEFAULT * 60000).toISOString() : new Date().toISOString();
     var patch = { ended_at: at };
     if (SND.id && SND.linked === ev.id) {
       // Pleurs : on retient le son qui jouait, pour « la dernière fois » ; sieste : le son s'arrête avec elle
@@ -468,8 +472,23 @@
     // Minuteur lancé pour les deux : on l'arrête aussi pour l'autre enfant
     if (ev.data && ev.data.twin_group) await sb.from("events").update({ ended_at: at }).eq("family_id", S.family.id).eq("data->>twin_group", ev.data.twin_group).is("ended_at", null);
     replaceEvent(r.data); route();
+    if (forgot) r.data.forgot = true;
     return r.data;
   }
+  function forgotToast(x) {
+    toast("Minuteur oublié : tétée notée " + BREAST_DEFAULT + NB + "min", { action: { label: "Modifier", fn: function () { sheetEdit(x); } } });
+  }
+  // Minuteur de tétée resté ouvert plus de 50 min : arrêté tout seul, durée 20 min
+  var autoClosing = {};
+  function autoCloseBreast() {
+    if (!S.family || !fab.canWrite) return;
+    running().forEach(function (e) {
+      if (!breastForgotten(e) || autoClosing[e.id]) return;
+      autoClosing[e.id] = 1;
+      stopEvent(e).then(function (x) { if (x) { track("action", "breast_autostop"); forgotToast(x); } else delete autoClosing[e.id]; });
+    });
+  }
+  setInterval(autoCloseBreast, 30000);
   async function removeEvent(ev, silent, wholeGroup) {
     if (SND.id && SND.linked === ev.id) sndStop();
     if (wholeGroup && ev.data && ev.data.twin_group) await sb.from("events").update({ deleted_at: new Date().toISOString() }).eq("family_id", S.family.id).eq("data->>twin_group", ev.data.twin_group).neq("id", ev.id);
@@ -1120,12 +1139,14 @@
   var fab = { el: null, level: null, canWrite: false, bubbles: {}, pills: {} };
 
   function suggestedSide() {
-    var last = S.events.find(function (e) { return e.type === "feed.breast"; });
+    var kid = !forAll() && S.child ? S.child.id : null;
+    var last = null;
+    S.events.forEach(function (e) { if (e.type === "feed.breast" && (!kid || e.child_id === kid) && (!last || new Date(e.started_at) > new Date(last.started_at))) last = e; });
     return last ? (last.data.side === "left" ? "right" : last.data.side === "right" ? "left" : null) : null;
   }
   function runningOf(type) { return running().find(function (e) { return e.type === type; }); }
   function stopWithToast(ev) {
-    stopEvent(ev).then(function (x) { if (x) toast(label(x) + " · " + dur((new Date(x.ended_at) - new Date(x.started_at)) / 60000)); });
+    stopEvent(ev).then(function (x) { if (!x) return; if (x.forgot) forgotToast(x); else toast(label(x) + " · " + dur((new Date(x.ended_at) - new Date(x.started_at)) / 60000)); });
   }
   function fabAction(id) {
     var go = function (l) { fabLevel(l); };
@@ -1239,6 +1260,7 @@
     });
     document.documentElement.style.setProperty("--pills-h", (live.length * 72) + "px");
     sndRender();
+    if (visible && canWrite) setTimeout(autoCloseBreast, 0);
   }
   function pill(ev, canWrite) {
     var acts = h("div", { class: "acts" });
@@ -1507,10 +1529,16 @@
   }
 
   function sheetFeed() {
+    // Le sein suggéré (l'autre que celui qui a fini la dernière tétée) est mis en avant
+    var sug = suggestedSide();
+    var sideBtn = function (side, txt) {
+      return h("button", { class: "bigbtn repas" + (sug === side ? " is-sug" : ""), "aria-label": txt + (sug === side ? ", suggéré" : ""), onclick: function () { closeSheet(); dockBreast(side); } },
+        h("span", { text: txt }), sug === side ? h("small", { class: "sug-tag", text: "suggéré" }) : null);
+    };
     openSheet("Repas", h("div", { class: "stack" }, entryPicker(),
       h("div", { class: "big3" },
-        h("button", { class: "bigbtn repas", onclick: function () { closeSheet(); dockBreast("left"); }, text: "Sein gauche" }),
-        h("button", { class: "bigbtn repas", onclick: function () { closeSheet(); dockBreast("right"); }, text: "Sein droit" }),
+        sideBtn("left", "Sein gauche"),
+        sideBtn("right", "Sein droit"),
         h("button", { class: "bigbtn repas", onclick: function () { logEvent("feed.breast", { side: "both" }, { running: true }); }, text: "Les deux" })),
       h("div", { class: "big2" },
         h("button", { class: "bigbtn neutral", onclick: sheetBottle, text: "Biberon" }),
@@ -1523,7 +1551,7 @@
     logEvent("feed.breast", { side: side }, { running: true });
   }
   function sheetPastBreast() {
-    var side = "left", mins = 15;
+    var side = suggestedSide() || "left", mins = 15;
     var sideSeg = h("div", { class: "seg" });
     function drawSide() { sideSeg.replaceChildren.apply(sideSeg, [["left", "Gauche"], ["right", "Droit"], ["both", "Les deux"]].map(function (o) { return h("button", { type: "button", "aria-pressed": side === o[0] ? "true" : "false", onclick: function () { side = o[0]; drawSide(); }, text: o[1] }); })); }
     drawSide();
