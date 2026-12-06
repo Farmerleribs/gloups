@@ -4,7 +4,7 @@
   "use strict";
   var P = new URLSearchParams(location.search);
   var MODE = P.get("qa") || "auth";          // auth | anon
-  var FX = (P.get("fx") || "").split(",");   // empty, nosleep, avis, insta, android
+  var FX = (P.get("fx") || "").split(",");   // empty, nosleep, avis, insta, android, longbreast
   var U = "11111111-1111-1111-1111-111111111111", C2 = "22222222-2222-2222-2222-222222222222";
   var F = "aaaaaaaa-0000-0000-0000-000000000001", CH = "bbbbbbbb-0000-0000-0000-000000000001", CH2 = "cccccccc-2222-2222-2222-222222222222";
   var NOW = Date.now();
@@ -42,6 +42,7 @@
   }
   events.forEach(function (e) { if (Date.parse(e.ended_at) < Date.parse(e.started_at)) { var t = e.started_at; e.started_at = e.ended_at; e.ended_at = t; } });
   if (has("nosleep")) events = events.filter(function (e) { return e.id !== "e1"; });
+  if (has("longbreast")) events.push(ev("e9", "feed.breast", 70, null, { side: "right" }));   // minuteur de tétée oublié (plus de 50 min)
   if (has("empty")) events = [];
   var APPTS = [
     { id: "ap1", family_id: F, child_id: CH, title: "Pédiatre", kind: "pediatre", starts_at: fut(60 * 26), ends_at: fut(60 * 26 + 30), location: "Cabinet du Dr Martin", notes: "Carnet de santé", reminders: ["veille", "1h"] },
