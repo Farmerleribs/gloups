@@ -997,3 +997,48 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .edit-acts { display: flex; gap: 10px; align-items: stretch; }
 .edit-acts .btn.primary { flex: 1; }
 .edit-del { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; color: #8A3B30; }
+
+/* v0.17.0 : vignette de l'enfant (photo ou initiale) et fiche de l'enfant */
+.cav { --s: 40px; width: calc(var(--s) + 6px); height: calc(var(--s) + 6px); border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; background: var(--bg); box-shadow: 0 0 0 2.5px var(--child); overflow: hidden; }
+.cav img, .cav .cav-ini { width: var(--s); height: var(--s); border-radius: 50%; object-fit: cover; display: block; }
+.cav .cav-ini { display: flex; align-items: center; justify-content: center; background: var(--child); color: #F7F2E8; font-weight: 750; letter-spacing: 0; }
+.child-btn .cav { margin: 3px 4px 3px 3px; animation: gl-pop .45s cubic-bezier(.34,1.56,.64,1); }
+.for-seg .cav { width: 22px; height: 22px; box-shadow: 0 0 0 1.5px var(--child); }
+.for-seg .cav .cav-ini { font-size: 11px !important; }
+.kid-row { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 18px; padding: 6px 10px 6px 6px; }
+.kid-row.on { box-shadow: inset 0 0 0 2px var(--child); }
+.kid-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 6px; text-align: left; font: inherit; color: inherit; min-height: 56px; }
+.kid-pick b { display: block; font-size: 17px; }
+.kid-edit { border: 0; background: none; color: var(--child); font: inherit; font-weight: 700; font-size: 14px; min-height: 44px; padding: 0 8px; }
+.kid-member { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; border-bottom: 1px solid #EFE8DA; }
+.kid-photo-wrap { display: flex; justify-content: center; padding: 4px 0 2px; }
+.kid-photo { --child: #2B7262; width: 132px; height: 132px; border-radius: 50%; border: 2.5px dashed var(--child); background: var(--card); color: var(--child); padding: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; font: inherit; }
+.kid-photo.has-photo { border: 0; box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--child); }
+.kid-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kid-photo-add { display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 700; font-size: 14px; max-width: 90px; text-align: center; line-height: 1.2; }
+.kid-sheet > .btn.ghost.small { align-self: center; }
+.kid-sheet .big2 .btn { gap: 6px; }
+.kid-priv { margin: 0; line-height: 1.45; }
+.crop { position: fixed; inset: 0; z-index: 200; background: #141A17; color: #F7F2E8; display: flex; flex-direction: column; align-items: center; padding: calc(10px + var(--safe-top)) 0 calc(20px + var(--safe-bottom)); touch-action: none; }
+.crop-bar { width: 100%; max-width: 520px; display: flex; justify-content: space-between; align-items: center; padding: 0 8px; }
+.crop-btn { border: 0; background: none; color: inherit; font: inherit; font-size: 16px; font-weight: 600; min-height: 44px; padding: 0 12px; opacity: .85; }
+.crop-btn.ok { color: #9FD3BE; opacity: 1; font-weight: 700; }
+.crop-stage { position: relative; margin-top: 40px; display: flex; align-items: center; justify-content: center; }
+.crop-cv { border-radius: 50%; touch-action: none; cursor: grab; }
+.crop-ring { position: absolute; border-radius: 50%; box-shadow: 0 0 0 2px rgba(247,242,232,.85), 0 0 0 2000px rgba(20,26,23,.55); pointer-events: none; }
+.crop-hint { font-size: 14px; opacity: .75; margin: 28px 30px 0; text-align: center; }
+.crop-zoom { display: flex; align-items: center; gap: 12px; width: min(320px, 80vw); margin-top: 22px; }
+.crop-zoom input { flex: 1; accent-color: #F7F2E8; }
+.crop-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #F7F2E8; flex: none; }
+.crop-dot.s { width: 11px; height: 11px; }
+@media (max-height: 720px) {
+  .kid-photo { width: 92px; height: 92px; }
+  .kid-photo-add svg { width: 26px; height: 26px; }
+  .kid-photo-add { font-size: 12px; }
+  .kid-sheet { gap: 10px; }
+  .kid-sheet .input { min-height: 44px; }
+  .kid-priv { font-size: 12px; }
+  .kid-sheet .colors button { width: 38px; height: 38px; }
+}
+.kid-2col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.kid-2col .input { min-width: 0; }
