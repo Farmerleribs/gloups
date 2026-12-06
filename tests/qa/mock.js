@@ -152,7 +152,10 @@
     if (has_("/rest/v1/profiles")) return ok([{ id: U, first_name: "Axel" }]);
     if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: { twins: true } } }]);
     if (has_("/rest/v1/family_members")) return ok([{ user_id: U, role: "parent", status: "active", profiles: { first_name: "Axel" } }, { user_id: C2, role: "parent", status: "active", profiles: { first_name: "Capucine" } }]);
-    if (has_("/rest/v1/children")) return ok(CHILDREN);
+    if (has_("/rest/v1/children")) {
+      if (method === "PATCH") { var cid = eqParam(path, "id"); var crow = CHILDREN.filter(function (x) { return x.id === cid; })[0] || CHILDREN[0]; Object.assign(crow, body); return ok([crow]); }
+      return ok(CHILDREN);
+    }
     if (has_("/rest/v1/events")) {
       if (method === "POST") {
         var rows = (Array.isArray(body) ? body : [body]).map(function (r) { return Object.assign({ id: "n-" + (++nid), created_by: U }, r, { data: Object.assign({ v: 1 }, r.data || {}) }); });
