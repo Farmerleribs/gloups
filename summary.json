@@ -1,0 +1,187 @@
+{
+ "total": 1,
+ "runs": [
+  {
+   "label": "ios-clavier-iphone-air",
+   "problems": 0,
+   "steps": 20,
+   "failed": [],
+   "notes": [
+    {
+     "n": 1,
+     "name": "Accueil connecté, sommeil en cours",
+     "notes": [
+      "Décalage page / écran mesuré sur le bouton + : (0.0, 68.0)"
+     ]
+    },
+    {
+     "n": 3,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « Test du clavier »"
+     ]
+    },
+    {
+     "n": 12,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « 37,2 »"
+     ]
+    },
+    {
+     "n": 17,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « 4,1 »"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "ios-iphone-air",
+   "problems": 1,
+   "steps": 72,
+   "failed": [
+    {
+     "n": 56,
+     "name": "Modifier : Annuler rétablit l'ancienne valeur",
+     "problems": [
+      "Étape impossible : .toast button pas prêt à toucher : absent"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 57,
+     "name": "Appui long sur une note : modifier le texte",
+     "notes": [
+      "Préparation : note du jour créée pour l'appui long"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-15",
+   "problems": 0,
+   "steps": 90,
+   "failed": [],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-max",
+   "problems": 0,
+   "steps": 90,
+   "failed": [],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-mini",
+   "problems": 0,
+   "steps": 90,
+   "failed": [],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-se",
+   "problems": 0,
+   "steps": 90,
+   "failed": [],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  }
+ ],
+ "logs": {
+  "safari/run-safari.log": " 037 Bain : noté en un toucher\n  OK 038 Fiche Sons apaisants\n  OK 039 Fiche Sons apaisants : fermer\n  OK 040 Note : ouvrir la fiche\n  OK 041 Note : taper au clavier\n       . Saisie : clic puis clavier\n  OK 042 Note : enregistrer\n  OK 043 Après le clavier : position du minuteur et de la barre\n  OK 044 Après le clavier : onglet Journal\n  OK 045 Après le clavier : onglet Aujourd'hui\n  OK 046 Note : la toucher pour la lire en entier\n  OK 047 Note : fermer la lecture\n  OK 048 Toucher une autre ligne ne modifie rien\n  OK 049 Température : ouvrir\n  OK 050 Température : taper 37,2 au clavier\n       . Saisie : clic puis clavier\n  OK 051 Température : enregistrer\n  OK 052 Après le clavier : onglet Famille\n  OK 053 Retour accueil\n  OK 054 Poids : ouvrir\n  OK 055 Poids : taper 4,1 au clavier\n       . Saisie : clic puis clavier\n  OK 056 Poids : fermer sans enregistrer, clavier ouvert\n  OK 057 Après le clavier : onglet Journal\n  OK 058 Retour accueil\n  OK 059 Selles : ouvrir\n  OK 060 Selles : glisser les puces en diagonale (la fiche reste)\n  OK 061 Selles : tirer la poignée vers le bas (la fiche se ferme)\n  OK 062 Biberon : ouvrir\n  OK 063 Biberon : glisser vers le haut\n  OK 064 Biberon : la fiche n'a pas bougé\n  OK 065 Biberon : régler l'heure à la règle\n  OK 066 Biberon : fermer\n  OK 067 Appui long sur « Pleurs » : noter après coup\n  OK 068 Arc : toucher le centre (rien ne bouge)\n  OK 069 Arc : glisser une poignée\n  OK 070 Arc : fermer\n  OK 071 Appui long sur un biberon : la fiche de modification s'ouvre\n  OK 072 Modifier : glisser le biberon\n  OK 073 Modifier : enregistrer\n  OK 074 Modifier : Annuler rétablit l'ancienne valeur\n  OK 075 Appui long sur une note : modifier le texte\n  OK 076 Modifier la note : fermer sans enregistrer\n  OK 077 Appui long sur un sommeil : début et fin sur l'arc\n  OK 078 Modifier le sommeil : fermer\n  OK 079 Appui court puis glissé : pas de modification\n  OK 080 Glisser une ligne à moitié (elle revient)\n  OK 081 Glisser une ligne pour la supprimer\n  OK 082 Rétablir la ligne\n  OK 083 Écran Journal\n  OK 084 Écran Tendances\n  OK 085 Écran Famille\n  OK 086 Écran Réglages et aide\n  OK 087 Écran Tableau de bord\n  OK 088 Écran Installer\n  OK 089 Journal : vue semaine\n  OK 090 Avis : saisie puis attente de l'invitation\n== webkit, écran 430 × 932\n  OK 001 Accueil sans compte (Safari)\n  OK 002 Arrivée depuis Instagram (iPhone)\n  OK 003 Instagram : « Continuer dans Instagram quand même »\n  OK 004 Arrivée depuis Instagram (Android)\n  OK 005 Compte sans famille\n  OK 006 Accueil connecté, sommeil en cours\n  OK 007 Dernier repas : heures et minutes\n  OK 008 Onglet Journal (minuteur en cours)\n  OK 009 Onglet Tendances (minuteur en cours)\n  OK 010 Onglet Famille (minuteur en cours)\n  OK 011 Onglet Aujourd'hui (minuteur en cours)\n  OK 012 Défiler la page d'accueil jusqu'en bas\n  OK 013 Changer d'onglet après avoir défilé\n  OK 014 Glisser vers la gauche : onglet suivant\n  OK 015 Glisser vers la droite : onglet précédent\n  OK 016 Retour à l'accueil\n  OK 017 Toucher le minuteur sans glisser\n  OK 018 Glisser le minuteur pour décaler le début\n  OK 019 Glisser le minuteur ne change pas d'onglet\n  OK 020 Rafraîchissement de l'écran : le minuteur ne bouge pas\n  OK 021 Menu + ouvert pendant un rafraîchissement : il reste ouvert\n  OK 022 Menu + : refermer\n  OK 023 Fiche Biberon\n  OK 024 Fiche Biberon : fermer\n  OK 025 Fiche Tire-lait\n  OK 026 Fiche Tire-lait : fermer\n  OK 027 Fiche Selles\n  OK 028 Fiche Selles : fermer\n  OK 029 Fiche Pipi et selles\n  OK 030 Fiche Pipi et selles : fermer\n  OK 031 Fiche Température\n  OK 032 Fiche Température : fermer\n  OK 033 Fiche Poids\n  OK 034 Fiche Poids : fermer\n  OK 035 Fiche Note\n  OK 036 Fiche Note : fermer\n  OK 037 Bain : noté en un toucher\n  OK 038 Fiche Sons apaisants\n  OK 039 Fiche Sons apaisants : fermer\n  OK 040 Note : ouvrir la fiche\n  OK 041 Note : taper au clavier\n       . Saisie : clic puis clavier\n  OK 042 Note : enregistrer\n  OK 043 Après le clavier : position du minuteur et de la barre\n  OK 044 Après le clavier : onglet Journal\n  OK 045 Après le clavier : onglet Aujourd'hui\n  OK 046 Note : la toucher pour la lire en entier\n  OK 047 Note : fermer la lecture\n  OK 048 Toucher une autre ligne ne modifie rien\n  OK 049 Température : ouvrir\n  OK 050 Température : taper 37,2 au clavier\n       . Saisie : clic puis clavier\n  OK 051 Température : enregistrer\n  OK 052 Après le clavier : onglet Famille\n  OK 053 Retour accueil\n  OK 054 Poids : ouvrir\n  OK 055 Poids : taper 4,1 au clavier\n       . Saisie : clic puis clavier\n  OK 056 Poids : fermer sans enregistrer, clavier ouvert\n  OK 057 Après le clavier : onglet Journal\n  OK 058 Retour accueil\n  OK 059 Selles : ouvrir\n  OK 060 Selles : glisser les puces en diagonale (la fiche reste)\n  OK 061 Selles : tirer la poignée vers le bas (la fiche se ferme)\n  OK 062 Biberon : ouvrir\n  OK 063 Biberon : glisser vers le haut\n  OK 064 Biberon : la fiche n'a pas bougé\n  OK 065 Biberon : régler l'heure à la règle\n  OK 066 Biberon : fermer\n  OK 067 Appui long sur « Pleurs » : noter après coup\n  OK 068 Arc : toucher le centre (rien ne bouge)\n  OK 069 Arc : glisser une poignée\n  OK 070 Arc : fermer\n  OK 071 Appui long sur un biberon : la fiche de modification s'ouvre\n  OK 072 Modifier : glisser le biberon\n  OK 073 Modifier : enregistrer\n  OK 074 Modifier : Annuler rétablit l'ancienne valeur\n  OK 075 Appui long sur une note : modifier le texte\n  OK 076 Modifier la note : fermer sans enregistrer\n  OK 077 Appui long sur un sommeil : début et fin sur l'arc\n  OK 078 Modifier le sommeil : fermer\n  OK 079 Appui court puis glissé : pas de modification\n  OK 080 Glisser une ligne à moitié (elle revient)\n  OK 081 Glisser une ligne pour la supprimer\n  OK 082 Rétablir la ligne\n  OK 083 Écran Journal\n  OK 084 Écran Tendances\n  OK 085 Écran Famille\n  OK 086 Écran Réglages et aide\n  OK 087 Écran Tableau de bord\n  OK 088 Écran Installer\n  OK 089 Journal : vue semaine\n  OK 090 Avis : saisie puis attente de l'invitation\n== 0 problème(s) au total\n",
+  "iphone/run-ios.log": "== Safari iOS, simulateur iPhone Air 26.2\n  OK 001 Accueil sans compte (Safari)\n  OK 002 Arrivée depuis Instagram (iPhone)\n  OK 003 Instagram : « Continuer dans Instagram quand même »\n  OK 004 Arrivée depuis Instagram (Android)\n  OK 005 Compte sans famille\n  OK 006 Accueil connecté, sommeil en cours\n  OK 007 Dernier repas : heures et minutes\n  OK 008 Onglet Journal (minuteur en cours)\n  OK 009 Onglet Tendances (minuteur en cours)\n  OK 010 Onglet Famille (minuteur en cours)\n  OK 011 Onglet Aujourd'hui (minuteur en cours)\n  OK 012 Défiler la page d'accueil jusqu'en bas\n  OK 013 Changer d'onglet après avoir défilé\n  OK 014 Glisser vers la gauche : onglet suivant\n  OK 015 Glisser vers la droite : onglet précédent\n  OK 016 Retour à l'accueil\n  OK 017 Toucher le minuteur sans glisser\n  OK 018 Glisser le minuteur pour décaler le début\n  OK 019 Glisser le minuteur ne change pas d'onglet\n  OK 020 Rafraîchissement de l'écran : le minuteur ne bouge pas\n  OK 021 Menu + ouvert pendant un rafraîchissement : il reste ouvert\n  OK 022 Menu + : refermer\n  OK 023 Fiche Biberon\n  OK 024 Fiche Biberon : fermer\n  OK 025 Fiche Tire-lait\n  OK 026 Fiche Tire-lait : fermer\n  OK 027 Fiche Selles\n  OK 028 Fiche Selles : fermer\n  OK 029 Fiche Pipi et selles\n  OK 030 Fiche Pipi et selles : fermer\n  OK 031 Fiche Température\n  OK 032 Fiche Température : fermer\n  OK 033 Fiche Poids\n  OK 034 Fiche Poids : fermer\n  OK 035 Fiche Note\n  OK 036 Fiche Note : fermer\n  OK 037 Bain : noté en un toucher\n  OK 038 Fiche Sons apaisants\n  OK 039 Fiche Sons apaisants : fermer\n  OK 040 Saisies au clavier : vérifiées par l'étage « clavier iPhone » (Appium)\n  OK 041 Selles : ouvrir\n  OK 042 Selles : glisser les puces en diagonale (la fiche reste)\n  OK 043 Selles : tirer la poignée vers le bas (la fiche se ferme)\n  OK 044 Biberon : ouvrir\n  OK 045 Biberon : glisser vers le haut\n  OK 046 Biberon : la fiche n'a pas bougé\n  OK 047 Biberon : régler l'heure à la règle\n  OK 048 Biberon : fermer\n  OK 049 Appui long sur « Pleurs » : noter après coup\n  OK 050 Arc : toucher le centre (rien ne bouge)\n  OK 051 Arc : glisser une poignée\n  OK 052 Arc : fermer\n  OK 053 Appui long sur un biberon : la fiche de modification s'ouvre\n  OK 054 Modifier : glisser le biberon\n  OK 055 Modifier : enregistrer\n  PB 056 Modifier : Annuler rétablit l'ancienne valeur\n       - Étape impossible : .toast button pas prêt à toucher : absent\n  OK 057 Appui long sur une note : modifier le texte\n       . Préparation : note du jour créée pour l'appui long\n  OK 058 Modifier la note : fermer sans enregistrer\n  OK 059 Appui long sur un sommeil : début et fin sur l'arc\n  OK 060 Modifier le sommeil : fermer\n  OK 061 Appui court puis glissé : pas de modification\n  OK 062 Glisser une ligne à moitié (elle revient)\n  OK 063 Glisser une ligne pour la supprimer\n  OK 064 Rétablir la ligne\n  OK 065 Écran Journal\n  OK 066 Écran Tendances\n  OK 067 Écran Famille\n  OK 068 Écran Réglages et aide\n  OK 069 Écran Tableau de bord\n  OK 070 Écran Installer\n  OK 071 Journal : vue semaine\n  OK 072 Avis : saisie puis attente de l'invitation\n== 1 problème(s) au total\n",
+  "iphone/safaridriver.log": "",
+  "clavier/run-clavier.log": "== Safari iOS, simulateur iPhone Air 26.2\n  OK 001 Accueil connecté, sommeil en cours\n       . Décalage page / écran mesuré sur le bouton + : (0.0, 68.0)\n  OK 002 Note : ouvrir la fiche\n  OK 003 Note : taper au clavier\n       . Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « Test du clavier »\n  OK 004 Note : enregistrer\n  OK 005 Après le clavier : position du minuteur et de la barre\n  OK 006 Après le clavier : onglet Journal\n  OK 007 Après le clavier : onglet Aujourd'hui\n  OK 008 Note : la toucher pour la lire en entier\n  OK 009 Note : fermer la lecture\n  OK 010 Toucher une autre ligne ne modifie rien\n  OK 011 Température : ouvrir\n  OK 012 Température : taper 37,2 au clavier\n       . Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « 37,2 »\n  OK 013 Température : enregistrer\n  OK 014 Après le clavier : onglet Famille\n  OK 015 Retour accueil\n  OK 016 Poids : ouvrir\n  OK 017 Poids : taper 4,1 au clavier\n       . Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « 4,1 »\n  OK 018 Poids : fermer sans enregistrer, clavier ouvert\n  OK 019 Après le clavier : onglet Journal\n  OK 020 Retour accueil\n== 0 problème(s) au total\n",
+  "clavier/appium.log": "e-01f5-48a4-b7f6-3cb20a3ee93e/context \n2026-12-06 11:52:47:366 [d98d699e][HTTP] <-- GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context 200 1 ms - 27\n2026-12-06 11:52:47:379 [d98d699e][HTTP] --> POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/execute/sync {\"script\":\"var arguments_ = arguments; return (__qa.frames);\",\"args\":[]}\n2026-12-06 11:52:47:416 [d98d699e][HTTP] <-- POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/execute/sync 200 45 ms - 15\n2026-12-06 11:52:47:418 [d98d699e][HTTP] --> GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/contexts \n2026-12-06 11:52:47:421 [d98d699e][HTTP] <-- GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/contexts 200 3 ms - 42\n2026-12-06 11:52:47:422 [d98d699e][HTTP] --> GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context \n2026-12-06 11:52:47:429 [d98d699e][HTTP] <-- GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context 200 6 ms - 27\n2026-12-06 11:52:47:464 [d98d699e][HTTP] --> POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/execute/sync {\"script\":\"var arguments_ = arguments; return (__qa.frames);\",\"args\":[]}\n2026-12-06 11:52:47:477 [d98d699e][HTTP] <-- POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/execute/sync 200 13 ms - 15\n2026-12-06 11:52:47:489 [d98d699e][HTTP] --> GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/contexts \n2026-12-06 11:52:47:520 [d98d699e][HTTP] <-- GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/contexts 200 37 ms - 42\n2026-12-06 11:52:47:521 [d98d699e][HTTP] --> GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context \n2026-12-06 11:52:47:522 [d98d699e][HTTP] <-- GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context 200 0 ms - 27\n2026-12-06 11:52:47:524 [d98d699e][HTTP] --> POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/execute/sync {\"script\":\"var arguments_ = arguments; return (__qa.ready(arguments_[0]));\",\"args\":[\".dock [data-tab=\\\"home\\\"]\"]}\n2026-12-06 11:52:47:532 [d98d699e][HTTP] <-- POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/execute/sync 200 9 ms - 14\n2026-12-06 11:52:47:540 [d98d699e][HTTP] --> GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/contexts \n2026-12-06 11:52:47:561 [d98d699e][HTTP] <-- GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/contexts 200 23 ms - 42\n2026-12-06 11:52:47:562 [d98d699e][HTTP] --> GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context \n2026-12-06 11:52:47:563 [d98d699e][HTTP] <-- GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context 200 1 ms - 27\n2026-12-06 11:52:47:566 [d98d699e][HTTP] --> POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/execute/sync {\"script\":\"var e = document.querySelector(arguments[0]); if (!e) return null; var b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height];\",\"args\":[\".dock [data-tab=\\\"home\\\"]\"]}\n2026-12-06 11:52:47:571 [d98d699e][HTTP] <-- POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/execute/sync 200 5 ms - 23\n2026-12-06 11:52:47:573 [d98d699e][HTTP] --> GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context \n2026-12-06 11:52:47:587 [d98d699e][HTTP] <-- GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context 200 1 ms - 27\n2026-12-06 11:52:47:599 [d98d699e][HTTP] --> POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context {\"name\":\"NATIVE_APP\"}\n2026-12-06 11:52:47:611 [d98d699e][HTTP] <-- POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context 200 5 ms - 14\n2026-12-06 11:52:47:650 [d98d699e][HTTP] --> POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/execute/sync {\"script\":\"mobile: tap\",\"args\":[{\"x\":49,\"y\":782}]}\n2026-12-06 11:52:47:660 [d98d699e][XCUITestDriver@010a] Proxying to WDA with an unknown route: POST /wda/tap\n2026-12-06 11:52:49:086 [d98d699e][HTTP] <-- POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/execute/sync 200 1400 ms - 14\n2026-12-06 11:52:49:268 [d98d699e][HTTP] --> GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/contexts \n2026-12-06 11:52:49:426 [d98d699e][HTTP] <-- GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/contexts 200 169 ms - 42\n2026-12-06 11:52:49:431 [d98d699e][HTTP] --> GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context \n2026-12-06 11:52:49:443 [d98d699e][HTTP] <-- GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context 200 2 ms - 22\n2026-12-06 11:52:49:497 [d98d699e][HTTP] --> POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context {\"name\":\"WEBVIEW_21478.1\"}\n2026-12-06 11:52:49:499 [d98d699e][HTTP] <-- POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context 200 1 ms - 14\n2026-12-06 11:52:50:562 [d98d699e][HTTP] --> GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/contexts \n2026-12-06 11:52:50:569 [d98d699e][HTTP] <-- GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/contexts 200 3 ms - 42\n2026-12-06 11:52:50:570 [d98d699e][HTTP] --> GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context \n2026-12-06 11:52:50:570 [d98d699e][HTTP] <-- GET /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/context 200 0 ms - 27\n2026-12-06 11:52:50:572 [d98d699e][HTTP] --> POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/execute/sync {\"script\":\"var arguments_ = arguments; return (__qa.check());\",\"args\":[]}\n2026-12-06 11:52:50:619 [d98d699e][HTTP] <-- POST /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e/execute/sync 200 42 ms - 195\n2026-12-06 11:52:56:722 [d98d699e][HTTP] --> DELETE /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e \n2026-12-06 11:52:56:743 [d98d699e][BaseDriver] Unsubscribing 010aa75b-75d1-42c5-9016-b9af12333f8b from topic 'xcuitest:sessionUdidClaimed'\n2026-12-06 11:52:58:574 [d98d699e][XCUITestDriver@010a] Releasing connections for B331BB88-8DB8-42C9-8FA4-BAF24C1191D3 device on any port number\n2026-12-06 11:52:58:574 [d98d699e][XCUITestDriver@010a] Found cached connections to release: [\"B331BB88-8DB8-42C9-8FA4-BAF24C1191D3:8100\",\"B331BB88-8DB8-42C9-8FA4-BAF24C1191D3:9100\"]\n2026-12-06 11:52:58:671 [d98d699e][AppiumDriver@31f5] Removing session d98d699e-01f5-48a4-b7f6-3cb20a3ee93e from our master session list\n2026-12-06 11:52:58:673 [d98d699e][HTTP] <-- DELETE /session/d98d699e-01f5-48a4-b7f6-3cb20a3ee93e 200 1954 ms - 14\n"
+ }
+}
