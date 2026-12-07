@@ -1831,11 +1831,12 @@
       document.body.append(inp); inp.click();
     }
     function draw() {
-      box.replaceChildren(
+      // replaceChildren écrit « null » en texte : on ne lui passe que de vrais éléments
+      box.replaceChildren.apply(box, [
         photo ? h("span", { class: "pp-thumb" }, h("img", { src: photo, alt: "Photo ajoutée" }),
           h("button", { type: "button", class: "pp-x", "aria-label": "Retirer la photo", onclick: function () { photo = null; draw(); }, text: "×" })) : null,
         h("button", { type: "button", class: "pp-btn", onclick: function () { pick(true); } }, icon("camera", 20), h("span", { text: "Prendre une photo" })),
-        h("button", { type: "button", class: "pp-btn", onclick: function () { pick(false); } }, icon("image", 20), h("span", { text: "Importer" })));
+        h("button", { type: "button", class: "pp-btn", onclick: function () { pick(false); } }, icon("image", 20), h("span", { text: "Importer" }))].filter(Boolean));
     }
     draw();
     return { el: h("div", { class: "field" }, h("span", { text: "Photo (facultatif)" }), box), value: function () { return photo; } };
