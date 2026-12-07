@@ -671,7 +671,9 @@ def run_all(d, rv):
     if d.exists(".arc"):
         r0 = js("__qa.text('.arc-read')")
         S("Arc : toucher le centre (rien ne bouge)", lambda: d.gesture(".arc svg", fx=0.46, fy=0.62), lambda c: [] if js("__qa.text('.arc-read')") == r0 else "Les poignées ont sauté", wait=400)
-        S("Arc : glisser une poignée", lambda: d.drag(".arc svg", fx=0.86, fy=0.42, dx=-60, dy=-40, ms=500), lambda c: [] if js("__qa.text('.arc-read')") != r0 else "La poignée n'a pas bougé", wait=500)
+        # Le doigt se pose sur la poignée de début (et non à un endroit fixe) : l'étape ne dépend plus de l'heure
+        hp = js("(function(){var s=document.querySelector('.arc svg').getBoundingClientRect(),h=document.querySelector('.arc .arc-h').getBoundingClientRect();return {fx:(h.left+h.width/2-s.left)/s.width,fy:(h.top+h.height/2-s.top)/s.height};})()") or {"fx": 0.86, "fy": 0.42}
+        S("Arc : glisser une poignée", lambda: d.drag(".arc svg", fx=hp["fx"], fy=hp["fy"], dx=-60, dy=-40, ms=500), lambda c: [] if js("__qa.text('.arc-read')") != r0 else "La poignée n'a pas bougé", wait=500)
         S("Arc : fermer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
 
     # 7 bis. Modifier une saisie par un appui long sur sa ligne (demandé par Axel le 05/12)
