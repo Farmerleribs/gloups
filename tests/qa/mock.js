@@ -42,7 +42,7 @@
   }
   events.forEach(function (e) { if (Date.parse(e.ended_at) < Date.parse(e.started_at)) { var t = e.started_at; e.started_at = e.ended_at; e.ended_at = t; } });
   if (has("nosleep")) events = events.filter(function (e) { return e.id !== "e1"; });
-  if (has("longbreast")) events.push(ev("e9", "feed.breast", 70, null, { side: "right" }));   // minuteur de tétée oublié (plus de 50 min)
+  if (has("longbreast")) events.push(ev("e9", "feed.breast", 100, null, { side: "right" }));   // minuteur de tétée oublié (plus de 1 h 20)
   if (has("empty")) events = [];
   var APPTS = [
     { id: "ap1", family_id: F, child_id: CH, title: "Pédiatre", kind: "pediatre", starts_at: fut(60 * 26), ends_at: fut(60 * 26 + 30), location: "Cabinet du Dr Martin", notes: "Carnet de santé", reminders: ["veille", "1h"] },
@@ -152,6 +152,12 @@
     if (has_("/rest/v1/profiles")) return ok([{ id: U, first_name: "Axel" }]);
     if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: { twins: true } } }]);
     if (has_("/rest/v1/family_members")) return ok([{ user_id: U, role: "parent", status: "active", profiles: { first_name: "Axel" } }, { user_id: C2, role: "parent", status: "active", profiles: { first_name: "Capucine" } }]);
+    if (has_("/rest/v1/event_photos")) {
+      window.__qaPhotos = window.__qaPhotos || {};
+      if (method === "POST") { (Array.isArray(body) ? body : [body]).forEach(function (x) { window.__qaPhotos[x.event_id] = x.photo; }); return ok([]); }
+      if (method === "DELETE") { delete window.__qaPhotos[eqParam(path, "event_id")]; return ok([]); }
+      var pid = eqParam(path, "event_id"); return ok(window.__qaPhotos[pid] ? [{ photo: window.__qaPhotos[pid] }] : []);
+    }
     if (has_("/rest/v1/children")) {
       if (method === "PATCH") { var cid = eqParam(path, "id"); var crow = CHILDREN.filter(function (x) { return x.id === cid; })[0] || CHILDREN[0]; Object.assign(crow, body); return ok([crow]); }
       return ok(CHILDREN);
