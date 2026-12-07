@@ -1270,6 +1270,7 @@
     sndRender();
     if (visible && canWrite) setTimeout(autoCloseBreast, 0);
   }
+  var pillHintShown = false;
   function pill(ev, canWrite) {
     var acts = h("div", { class: "acts" });
     if (canWrite) {
@@ -1284,6 +1285,12 @@
     var tm = h("span", { class: "time", "data-start": ev.started_at, text: clock((Date.now() - new Date(ev.started_at)) / 1000) });
     var txt = h("div", { class: "txt" }, tEl, tm);
     var el = h("div", { class: "pill", "data-id": ev.id }, h("span", { class: "breath", "aria-hidden": "true" }), txt, acts);
+    // Tant que le geste n'a jamais servi : la pastille esquisse le mouvement et une bulle l'explique (3 fois au plus, v0.18.2)
+    if (canWrite && !lsGet("gloups.pillDragUsed") && !pillHintShown && +(lsGet("gloups.pillHint") || 0) < 3 && !fab.pills[ev.id]) {
+      pillHintShown = true; lsSet("gloups.pillHint", String(+(lsGet("gloups.pillHint") || 0) + 1));
+      el.classList.add("hint-drag");
+      setTimeout(function () { toast("Glissez la pastille vers la gauche ou la droite pour corriger l'heure de début"); }, 900);
+    }
     // Lancé trop tard (ou trop tôt) : glisser la pastille décale le début, minute par minute
     if (canWrite) {
       var px = null, shift = 0, s0 = new Date(ev.started_at).getTime();
@@ -1294,9 +1301,10 @@
       txt.addEventListener("pointerdown", function (e) { px = e.clientX; shift = 0; on = false; try { txt.setPointerCapture(e.pointerId); } catch (x) { /* rien */ } });
       txt.addEventListener("pointermove", function (e) {
         if (px == null) return;
-        if (!on) { if (Math.abs(e.clientX - px) < 12) return; on = true; px = e.clientX; el.classList.add("drag"); }
-        var dx = e.clientX - px; shift = lim(Math.round(dx / 3));
-        el.style.transform = "translateX(" + (dx * 0.3) + "px)";
+        // Moins sensible (v0.18.2) : 10 px de glissé par minute, le geste ne démarre qu'après 16 px
+        if (!on) { if (Math.abs(e.clientX - px) < 16) return; on = true; px = e.clientX; el.classList.add("drag"); }
+        var dx = e.clientX - px; shift = lim(Math.round(dx / 10));
+        el.style.transform = "translateX(" + Math.max(-40, Math.min(40, dx * 0.15)) + "px)";
         var st = s0 + shift * 60000;
         tEl.textContent = (ev.type === "sleep" ? "Endormi à " : "Début à ") + hhmm(new Date(st)) + (shift ? " · " + (shift < 0 ? "−" : "+") + Math.abs(shift) + NB + "min" : "");
         tm.dataset.start = new Date(st).toISOString(); tm.textContent = clock((Date.now() - st) / 1000);
@@ -1305,7 +1313,7 @@
         if (px == null) return;
         px = null; el.classList.remove("drag"); el.style.transform = "";
         if (!on || !shift) { on = false; return; }
-        on = false;
+        on = false; lsSet("gloups.pillDragUsed", "1");
         var iso = new Date(s0 + shift * 60000).toISOString(), old = ev.started_at;
         var q = sb.from("events").update({ started_at: iso });
         var r = ev.data && ev.data.twin_group ? await q.eq("family_id", S.family.id).eq("data->>twin_group", ev.data.twin_group).is("ended_at", null).select()
@@ -1966,15 +1974,19 @@
      ou une seule (couche). Fin collée à « maintenant » = encore en cours. Pas de 5 min. */
   var ARC_K = { sleep: { c: "#4A4190", bg: "#CFC8EC" }, cry: { c: "#B04A3A", bg: "#EBC9C0" }, "feed.breast": { c: "#A8661A", bg: "#EBD3B4" }, diaper: { c: "#2B7262", bg: "#BFDCD3" } };
   function arcDial(type, o) {
-    var M = 60000, STEP = 5 * M, now = (o.edit ? Math.ceil : Math.floor)(Date.now() / STEP) * STEP;
-    var point = !!o.point, span = o.span || 8 * 60 * M, start = o.start, end = point ? null : o.end, drag = null, edgeT = null, lastH = null;
+    // v0.18.2 (Axel) : amplitude réduite (4 h par défaut, fenêtre calée sur la saisie en modification) et poignées moins
+    // sensibles : la poignée suit le doigt à moitié de sa vitesse, à la minute près, sans sauter sous le doigt
+    var M = 60000, STEP = 5 * M, GAIN = 0.5, now = (o.edit ? Math.ceil : Math.floor)(Date.now() / STEP) * STEP;
+    var point = !!o.point, span = o.span || 4 * 60 * M, we = Math.min(now, o.we || now), start = o.start, end = point ? null : o.end, drag = null, base = null, edgeT = null, lastH = null;
     var K = ARC_K[type] || ARC_K.sleep, cx = 180, cy = 206, R = 146;
     var same = S.events.filter(function (e) { return e.type === type && !e.deleted_at && (!o.skip || e.id !== o.skip) && (!o.child || e.child_id === o.child); });
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "-18 0 396 248");
+    var bgG = document.createElementNS("http://www.w3.org/2000/svg", "g"), handles = {};
+    svg.appendChild(bgG);
     var rt = h("div", { class: "t" }), rd = h("div", { class: "d", vars: { color: K.c } });
     var el = h("div", { class: "arc" }, svg, h("div", { class: "arc-read" }, rt, rd));
-    function ws() { return now - span; }
+    function ws() { return we - span; }
     function ang(t) { return Math.PI * (1 - (t - ws()) / span); }
     function pt(a, r) { return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; }
     function arcP(t1, t2, r) { var a = pt(ang(t1), r), b = pt(ang(t2), r); return "M" + a[0].toFixed(1) + " " + a[1].toFixed(1) + "A" + r + " " + r + " 0 0 1 " + b[0].toFixed(1) + " " + b[1].toFixed(1); }
@@ -1984,34 +1996,43 @@
     }
     function draw() {
       var live = !point && end >= now;
-      var s = '<path d="' + arcP(ws(), now, R) + '" stroke="#EFE8DA" stroke-width="38" fill="none" stroke-linecap="round"/>';
-      var hStep = span > 12 * 60 * M ? 3 : span > 8 * 60 * M ? 2 : 1;
-      for (var t = Math.ceil(ws() / 3600000) * 3600000; t <= now; t += 3600000) {
-        var a = ang(t), p1 = pt(a, R + 21), p2 = pt(a, R + 26), l = pt(a, R + 38), hr = new Date(t).getHours();
-        s += '<line x1="' + p1[0] + '" y1="' + p1[1] + '" x2="' + p2[0] + '" y2="' + p2[1] + '" stroke="#C9C0AE" stroke-width="2" stroke-linecap="round"/>';
-        if (hr % hStep === 0) s += '<text x="' + l[0] + '" y="' + (l[1] + 4) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#5B655D">' + hr + ' h</text>';
+      var s = '<path d="' + arcP(ws(), we, R) + '" stroke="#EFE8DA" stroke-width="38" fill="none" stroke-linecap="round"/>';
+      var hStep = span > 12 * 60 * M ? 3 : span > 8 * 60 * M ? 2 : 1, small = span <= 5 * 60 * M;
+      // Graduations : chaque heure (texte), plus un repère tous les quarts d'heure quand l'amplitude est petite
+      for (var t = Math.ceil(ws() / (15 * M)) * 15 * M; t <= we; t += 15 * M) {
+        var full = t % 3600000 === 0; if (!full && !small) continue;
+        var a = ang(t), p1 = pt(a, R + 21), p2 = pt(a, R + (full ? 26 : 24)), l = pt(a, R + 38), hr = new Date(t).getHours();
+        s += '<line x1="' + p1[0] + '" y1="' + p1[1] + '" x2="' + p2[0] + '" y2="' + p2[1] + '" stroke="' + (full ? "#C9C0AE" : "#DDD5C5") + '" stroke-width="2" stroke-linecap="round"/>';
+        if (full && hr % hStep === 0) s += '<text x="' + l[0] + '" y="' + (l[1] + 4) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#5B655D">' + hr + ' h</text>';
       }
       same.forEach(function (e) {
         var a = new Date(e.started_at).getTime(), b = e.ended_at ? new Date(e.ended_at).getTime() : Date.now();
-        if (b > ws() && !point) s += '<path d="' + arcP(Math.max(a, ws()), Math.min(b, now), R) + '" stroke="' + K.bg + '" stroke-width="38" fill="none"/>';
+        if (b > ws() && a < we && !point) s += '<path d="' + arcP(Math.max(a, ws()), Math.min(b, we), R) + '" stroke="' + K.bg + '" stroke-width="38" fill="none"/>';
       });
       S.events.forEach(function (e) {
-        var t2 = new Date(e.started_at).getTime(); if (t2 <= ws() || t2 > now || e.type === type) return;
+        var t2 = new Date(e.started_at).getTime(); if (t2 <= ws() || t2 > we || e.type === type) return;
         var p = pt(ang(t2), R - 30), c = CAT[e.type];
         if (c === "repas") s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="' + CAT_COLOR.repas + '"/>';
         else if (c === "couche") s += '<rect x="' + (p[0] - 4.5) + '" y="' + (p[1] - 4.5) + '" width="9" height="9" rx="2.5" fill="' + CAT_COLOR.couche + '"/>';
         else if (c === "sommeil") s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="none" stroke="' + CAT_COLOR.sommeil + '" stroke-width="2"/>';
       });
       if (!point) s += '<path d="' + arcP(start, end, R) + '" stroke="' + (busy() ? "#B0423A" : K.c) + '" stroke-width="38" fill="none" stroke-linecap="round"/>';
+      s += '<text x="376" y="' + (cy + 38) + '" text-anchor="end" font-size="12" font-weight="700" fill="' + (live ? K.c : "#5B655D") + '">' + (we >= now ? "maintenant" : hhmm(new Date(we))) + '</text>';
+      bgG.innerHTML = s;
+      // Les poignées restent les mêmes éléments d'un dessin à l'autre : le doigt posé dessus ne perd jamais sa cible
       var hs = point ? [["start", start]] : [["start", start], ["end", end]];
       hs.forEach(function (x) {
-        var p = pt(ang(x[1]), R), on = drag === x[0], c = x[0] === "start" ? K.c : "#A8661A";
-        var ic = type !== "sleep" ? '<circle r="5" fill="' + c + '"/>' : x[0] === "start" ? '<path d="M4 -6a7 7 0 1 0 6 10a6 6 0 0 1 -6 -10z" fill="' + c + '"/>'
-          : '<path d="M0 -4a4 4 0 1 1 0 8a4 4 0 1 1 0 -8M0 -9v2M0 7v2M-9 0h2M7 0h2M-6.4 -6.4l1.4 1.4M5 5l1.4 1.4M-6.4 6.4l1.4 -1.4M5 -5l1.4 -1.4" fill="none" stroke="' + c + '" stroke-width="2" stroke-linecap="round"/>';
-        s += '<g transform="translate(' + p[0].toFixed(1) + " " + p[1].toFixed(1) + ')"><circle r="' + (on ? 25 : 22) + '" fill="#FFFDF8" stroke="' + c + '" stroke-width="3" class="arc-h"/>' + ic + "</g>";
+        var hd = handles[x[0]], p = pt(ang(x[1]), R), on = drag === x[0], c = x[0] === "start" ? K.c : "#A8661A";
+        if (!hd) {
+          var ic = type !== "sleep" ? '<circle r="5" fill="' + c + '"/>' : x[0] === "start" ? '<path d="M4 -6a7 7 0 1 0 6 10a6 6 0 0 1 -6 -10z" fill="' + c + '"/>'
+            : '<path d="M0 -4a4 4 0 1 1 0 8a4 4 0 1 1 0 -8M0 -9v2M0 7v2M-9 0h2M7 0h2M-6.4 -6.4l1.4 1.4M5 5l1.4 1.4M-6.4 6.4l1.4 -1.4M5 -5l1.4 -1.4" fill="none" stroke="' + c + '" stroke-width="2" stroke-linecap="round"/>';
+          hd = handles[x[0]] = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          hd.innerHTML = '<circle r="22" fill="#FFFDF8" stroke="' + c + '" stroke-width="3" class="arc-h"/>' + ic;
+          svg.appendChild(hd);
+        }
+        hd.setAttribute("transform", "translate(" + p[0].toFixed(1) + " " + p[1].toFixed(1) + ")");
+        hd.firstChild.setAttribute("r", on ? 25 : 22);
       });
-      s += '<text x="376" y="' + (cy + 38) + '" text-anchor="end" font-size="12" font-weight="700" fill="' + (live ? K.c : "#5B655D") + '">maintenant</text>';
-      svg.innerHTML = s;
       if (point) { rt.textContent = hhmm(new Date(start)); rd.textContent = "il y a " + dur((now - start) / M); }
       else {
         rt.textContent = hhmm(new Date(start)) + " → " + (live ? "…" : hhmm(new Date(end)));
@@ -2027,14 +2048,19 @@
     }
     function stopEdge() { clearInterval(edgeT); edgeT = null; }
     function move(e) {
-      if (!drag) return;
-      var r = toTime(e);
+      if (!drag || !base) return;
+      var r = toTime(e), t = Math.round((base.t + (base.a - r.a) / Math.PI * span * GAIN) / M) * M;
       if (drag === "start") {
-        start = Math.max(ws(), Math.min(r.t, point ? now : end - 10 * M));
-        if (r.a > Math.PI - 0.07 && span < 24 * 60 * M) {
-          if (!edgeT) edgeT = setInterval(function () { if (span < 24 * 60 * M) { span += 2 * 60 * M; start = ws(); draw(); } }, 550);
+        start = Math.max(ws(), Math.min(t, point ? we : end - 10 * M));
+        if (start <= ws() + M && span < 24 * 60 * M) {
+          if (!edgeT) edgeT = setInterval(function () { if (span < 24 * 60 * M) { span += 60 * M; start = ws(); base = { t: start, a: toTime(e).a }; draw(); } }, 650);
         } else stopEdge();
-      } else { end = Math.min(now, Math.max(r.t, start + 10 * M)); if (now - end <= STEP) end = now; }
+      } else {
+        end = Math.min(we, Math.max(t, start + 10 * M)); if (we >= now && now - end <= M) end = now;
+        // Fenêtre qui s'arrête avant maintenant (modification) : poussée au bord droit, elle avance d'une demi-heure
+        if (end >= we && we < now && !edgeT) edgeT = setInterval(function () { if (we < now) { var d = Math.min(30 * M, now - we); we += d; span += d; end = we; base = { t: end, a: toTime(e).a }; draw(); } else stopEdge(); }, 650);
+        else if (end < we) stopEdge();
+      }
       var hh = Math.floor((drag === "start" ? start : end) / 3600000);
       if (hh !== lastH) { lastH = hh; if (navigator.vibrate) try { navigator.vibrate(6); } catch (x) { /* rien */ } }
       draw();
@@ -2043,11 +2069,12 @@
       var r = toTime(e);
       if (r.r < R - 48 || r.r > R + 48 || r.below) return;
       drag = point || Math.abs(r.t - start) <= Math.abs(r.t - end) ? "start" : "end";
+      base = { t: drag === "start" ? start : end, a: r.a };   // la poignée ne saute pas sous le doigt
       try { svg.setPointerCapture(e.pointerId); } catch (x) { /* rien */ }
-      move(e);
+      // Pas de redessin au simple toucher : l'élément sous le doigt reste en place (il grossit dès que le doigt bouge)
     });
     svg.addEventListener("pointermove", move);
-    var up = function () { drag = null; stopEdge(); draw(); };
+    var up = function () { drag = null; base = null; stopEdge(); draw(); };
     svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
     // Le geste reste dans l'arc : ni fermeture de la feuille, ni défilement
     ["touchstart", "touchmove"].forEach(function (n) { svg.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); });
@@ -2115,8 +2142,10 @@
     if (timed && age < 23 * 60 * M) {
       // Début et fin inchangés : on garde la saisie telle quelle, même si elle chevauchait déjà une autre
       var moved = function (v) { return v.start.getTime() !== st0 || (v.live ? !!e.ended_at : !e.ended_at || v.end.getTime() !== new Date(e.ended_at).getTime()); };
-      var dial = arcDial(e.type, { edit: true, skip: e.id, child: e.child_id, start: st0, end: e.ended_at ? new Date(e.ended_at).getTime() : Date.now() + 5 * M,
-        span: Math.min(24 * 60 * M, Math.max(8 * 60 * M, Math.ceil((age + 60 * M) / (60 * M)) * 60 * M)),
+      var en0 = e.ended_at ? new Date(e.ended_at).getTime() : Date.now() + 5 * M;
+      var we0 = Math.ceil(Math.min(Date.now(), en0 + 45 * M) / (15 * M)) * 15 * M;   // un peu après la fin, jamais après maintenant
+      var dial = arcDial(e.type, { edit: true, skip: e.id, child: e.child_id, start: st0, end: en0, we: we0,
+        span: Math.min(24 * 60 * M, Math.max(3 * 60 * M, Math.ceil((we0 - st0 + 45 * M) / (15 * M)) * 15 * M)),
         onChange: function (v) { save.disabled = v.busy && moved(v); } });
       parts.push(dial.el);
       getTime = function () { var v = dial.get(); if (!moved(v)) return { started_at: e.started_at, ended_at: e.ended_at }; return v.busy ? null : { started_at: v.start.toISOString(), ended_at: v.live ? null : v.end.toISOString() }; };
