@@ -107,6 +107,7 @@
     stop: "M7 7h10v10H7z",
     addsq: "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM12 8v8M8 12h8",
     camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7",
+    image: "M4 5h16v14H4zM4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17.5M15.5 9.5a1.5 1.5 0 1 0 0-.01",
     family: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15.5c3 0 8 1 8 4.5"
   };
   function icon(name, size) {
@@ -445,6 +446,7 @@
     if (r.error) { toast(errMsg(r.error), { error: true }); return null; }
     track("log", type + (group ? ":tous" : ""));
     var mine = (r.data || []).find(function (x) { return x.child_id === S.child.id; }) || r.data[0];
+    mine._rows = r.data || [mine];
     S.events.unshift(mine);
     S.fresh = { id: mine.id, cat: CAT[mine.type], t: Date.now() };
     closeSheet();
@@ -456,8 +458,8 @@
     avisAfterLog();
     return mine;
   }
-  // Tétée : au-delà de 50 min, le minuteur a sans doute été oublié ; on note 20 min (demandé par Axel le 06/12)
-  var BREAST_FORGOT = 50, BREAST_DEFAULT = 20;
+  // Tétée : au-delà de 1 h 20, le minuteur a sans doute été oublié ; on note 25 min (demandé par Axel le 06/12, durées revues le 07/12)
+  var BREAST_FORGOT = 80, BREAST_DEFAULT = 25;   // 1 h 20, puis 25 min (Axel, 07/12)
   function breastForgotten(ev, now) { return ev.type === "feed.breast" && !ev.ended_at && (now || Date.now()) - new Date(ev.started_at).getTime() > BREAST_FORGOT * 60000; }
   async function stopEvent(ev) {
     var forgot = breastForgotten(ev);
@@ -1031,18 +1033,20 @@
   }
   function eventRow(e, canWrite) {
     var d = evDuration(e), age = freshAge(e.id);
-    var isNote = e.type === "note";
+    var isNote = e.type === "note", hasPic = e.type === "diaper" && e.data && e.data.photo && !photoExpired(e);
+    var opens = isNote || hasPic, openIt = function () { if (isNote) sheetNoteRead(e); else sheetPooRead(e); };
     var item = h("div", { class: "item" + (age != null ? " fresh" : ""), "data-type": e.type, vars: age != null ? { "--age": -age + "ms" } : null,
-      role: isNote ? "button" : null, tabindex: isNote ? "0" : null, "aria-label": isNote ? "Lire la note" : null },
+      role: opens ? "button" : null, tabindex: opens ? "0" : null, "aria-label": isNote ? "Lire la note" : hasPic ? "Voir la photo des selles" : null },
       h("span", { class: "when", text: hhmm(e.started_at) }),
       h("span", { class: "badge", vars: { background: CAT_COLOR[CAT[e.type]] || "#888" } }),
       h("span", { class: "what" }, h("b", { text: label(e) }), h("span", { text: [e.ended_at ? d : "en cours", S.profiles[e.created_by] ? "par " + S.profiles[e.created_by] : null].filter(Boolean).join(" · ") })),
+      hasPic ? h("span", { class: "has-pic", "aria-hidden": "true" }, icon("camera", 16)) : null,
       canWrite ? h("button", { class: "del sr-only", "aria-label": "Supprimer " + label(e), onclick: function () { removeEvent(e); } }, icon("trash", 18)) : null);
     // Une note se lit en entier en la touchant (lecture seule : le toucher ne modifie rien)
     var moved = false;
-    if (isNote) {
-      item.addEventListener("click", function () { if (!moved) sheetNoteRead(e); });
-      item.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); sheetNoteRead(e); } });
+    if (opens) {
+      item.addEventListener("click", function () { if (!moved) openIt(); });
+      item.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openIt(); } });
     }
     if (!canWrite) return item;
     var wrap = h("div", { class: "swipe" }, h("div", { class: "swipe-bg", "aria-hidden": "true" }, icon("trash", 22)), item);
@@ -1454,6 +1458,7 @@
 
   /* ---------- Berceuses et sons apaisants ---------- */
   // Créés pour Gloups : airs traditionnels ou classiques libres de droits, bruits générés. Fichiers dans audio/.
+  // Les berceuses chantées (claude/v0.17.2-berceuses-chantees.patch) arriveront avec leurs fichiers mp3 ; champ ext déjà géré
   var SOUNDS = [
     { id: "clair", name: "Au clair de la lune", kind: "berceuse" }, { id: "etoile", name: "Ah ! vous dirai-je, maman", kind: "berceuse" },
     { id: "jacques", name: "Frère Jacques", kind: "berceuse" }, { id: "brahms", name: "Berceuse de Brahms", kind: "berceuse" },
@@ -1471,7 +1476,7 @@
   function sndPlay(id, minutes, linkedId) {
     if (!SND.audio) { SND.audio = new Audio(); SND.audio.loop = true; SND.audio.preload = "auto"; SND.audio.setAttribute("playsinline", ""); }
     var a = SND.audio;
-    if (SND.id !== id || !a.src) a.src = "audio/" + id + ".m4a";
+    if (SND.id !== id || !a.src) a.src = "audio/" + id + "." + ((sndInfo(id) || {}).ext || "m4a");
     SND.id = id; SND.paused = false; SND.linked = linkedId || null;
     if (!IOS) a.volume = SND.vol;
     var m = minutes || sndMinutes();
@@ -1550,7 +1555,7 @@
           lsSet("gloups.snd", x.id); draw();
         } },
           h("span", { class: "snd-ico" + (on ? " on" : "") }, on ? h("span", { class: "eq", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i")) : icon(x.kind === "berceuse" ? "music" : "noise", 20)),
-          h("span", { class: "txt" }, h("b", { text: x.name }), h("span", { class: "small muted", text: on ? sndLeftText() : x.kind === "berceuse" ? "boîte à musique, en boucle" : "continu" })),
+          h("span", { class: "txt" }, h("b", { text: x.name }), h("span", { class: "small muted", text: on ? sndLeftText() : x.voice === "fr" ? "chantée en français, en boucle" : x.voice === "en" ? "chantée en anglais, en boucle" : x.kind === "berceuse" ? "boîte à musique, en boucle" : "continu" })),
           h("span", { class: "snd-act", text: on ? "Pause" : SND.id === x.id ? "Reprendre" : "Écouter" }));
       }));
       var mins = sndMinutes();
@@ -1788,8 +1793,70 @@
     draw();
     return { el: box, value: function () { return val; } };
   }
+  // Photo des selles (v0.18.0, demandée par Axel) : prendre ou importer, réduite sur le téléphone, rangée à part (event_photos),
+  // jamais montrée dans le journal : on la consulte en touchant la couche
+  var POO_PHOTO = {};
+  // Compression sur le téléphone avant l'envoi : 1 024 px au plus (plein écran net sur iPhone), qualité JPEG baissée
+  // par paliers jusqu'à environ 100 Ko ; une photo d'appareil de plusieurs Mo devient environ 30 à 50 fois plus légère
+  var PHOTO_MAX_PX = 1024, PHOTO_TARGET = 140000;   // longueur de la data URL (base64), soit environ 100 Ko
+  var PHOTO_DAYS = 30;                               // conservée 1 mois, puis supprimée automatiquement (tâche planifiée en base)
+  function shrinkPhoto(src, done) {
+    var img = new Image();
+    img.onerror = function () { toast("Ce format de photo n'est pas lu par ce téléphone", { error: true }); };
+    img.onload = function () {
+      var url = null;
+      [PHOTO_MAX_PX, 820].some(function (max) {
+        var k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        var cv = h("canvas", { width: Math.round(img.naturalWidth * k), height: Math.round(img.naturalHeight * k) });
+        var cx = cv.getContext("2d"); cx.imageSmoothingQuality = "high"; cx.drawImage(img, 0, 0, cv.width, cv.height);
+        return [0.82, 0.74, 0.66, 0.58, 0.5].some(function (q) { url = cv.toDataURL("image/jpeg", q); return url.length <= PHOTO_TARGET; });
+      });
+      done(url);
+    };
+    img.src = src;
+  }
+  function photoExpired(e) { return Date.now() - new Date(e.started_at).getTime() > PHOTO_DAYS * 86400000; }
+  function photoPicker() {
+    var photo = null;
+    var box = h("div", { class: "pp" });
+    function pick(camera) {
+      var inp = h("input", { type: "file", accept: "image/*", hidden: true });
+      if (camera) inp.setAttribute("capture", "environment");
+      inp.addEventListener("change", function () {
+        var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+        var rd = new FileReader();
+        rd.onload = function () { shrinkPhoto(rd.result, function (u) { photo = u; draw(); }); };
+        rd.readAsDataURL(f);
+      });
+      document.body.append(inp); inp.click();
+    }
+    function draw() {
+      box.replaceChildren(
+        photo ? h("span", { class: "pp-thumb" }, h("img", { src: photo, alt: "Photo ajoutée" }),
+          h("button", { type: "button", class: "pp-x", "aria-label": "Retirer la photo", onclick: function () { photo = null; draw(); }, text: "×" })) : null,
+        h("button", { type: "button", class: "pp-btn", onclick: function () { pick(true); } }, icon("camera", 20), h("span", { text: "Prendre une photo" })),
+        h("button", { type: "button", class: "pp-btn", onclick: function () { pick(false); } }, icon("image", 20), h("span", { text: "Importer" })));
+    }
+    draw();
+    return { el: h("div", { class: "field" }, h("span", { text: "Photo (facultatif)" }), box), value: function () { return photo; } };
+  }
+  async function savePooPhoto(ev, photo) {
+    var rows = (ev._rows || [ev]).map(function (x) { return { event_id: x.id, family_id: x.family_id, photo: photo }; });
+    var r = await sb.from("event_photos").insert(rows);
+    if (r.error) {
+      toast("La photo n'a pas pu être enregistrée", { error: true });
+      for (var i = 0; i < rows.length; i++) {
+        var x = (ev._rows || [ev])[i], d = Object.assign({}, x.data); delete d.photo;
+        var u = await sb.from("events").update({ data: d }).eq("id", x.id).select().single();
+        if (!u.error) replaceEvent(u.data);
+      }
+      route(); return;
+    }
+    rows.forEach(function (x) { POO_PHOTO[x.event_id] = photo; });
+    track("action", "photo_selles");
+  }
   function sheetPoo(pee, started) {
-    var color = pickChips(COLORS, COLOR_SWATCH), texture = pickChips(TEXTURES);
+    var color = pickChips(COLORS, COLOR_SWATCH), texture = pickChips(TEXTURES), pic = photoPicker();
     var warn = h("div", { class: "card alert small", hidden: true, text: "Selles blanches, noires ou avec du sang : demandez un avis médical sans attendre." });
     // Les premiers jours, les selles noires ou vert foncé (méconium) sont normales
     var bd = S.child && S.child.birth_date ? new Date(S.child.birth_date + "T00:00:00") : null;
@@ -1799,18 +1866,23 @@
       warn.className = "card alert small"; warn.textContent = "Selles blanches, noires ou avec du sang : demandez un avis médical sans attendre.";
       warn.hidden = ["white", "black", "red"].indexOf(v) < 0;
     };
-    var save = function (details) { return function () {
-      var d = { pee: pee, poo: true };
+    var save = function (details) { return async function () {
+      var d = { pee: pee, poo: true }, photo = details ? pic.value() : null;
       if (details && color.value()) d.color = color.value();
       if (details && texture.value()) d.texture = texture.value();
-      logEvent("diaper", d, { started: started || new Date() });
+      if (photo) d.photo = true;
+      var ev = await logEvent("diaper", d, { started: started || new Date() });
+      if (ev && photo) savePooPhoto(ev, photo);
     }; };
-    openSheet(pee ? "Pipi et selles" : "Selles", h("div", { class: "stack" }, entryPicker(),
+    openSheet(pee ? "Pipi et selles" : "Selles", h("div", { class: "stack poo-sheet" }, entryPicker(),
       h("div", { class: "field" }, h("span", { text: "Couleur" }), color.el),
       h("div", { class: "field" }, h("span", { text: "Aspect" }), texture.el),
+      pic.el,
+      h("p", { class: "small muted pp-note" }, h("span", { class: "pp-why", text: "Pratique pour montrer la couleur au pédiatre. " }), "Visible seulement par votre famille, gardée 1 mois."),
       warn,
-      h("button", { class: "btn primary full", onclick: save(true), text: "Enregistrer" }),
-      h("button", { class: "btn ghost full", onclick: save(false), text: "Enregistrer sans préciser" })));
+      h("div", { class: "poo-acts" },
+        h("button", { class: "btn primary", onclick: save(true), text: "Enregistrer" }),
+        h("button", { class: "btn ghost", onclick: save(false), text: "Sans préciser" }))));
   }
   function sheetDiaper() {
     var t = timeChooser();
@@ -2119,6 +2191,80 @@
       h("div", { class: "edit-acts" },
         h("button", { class: "btn ghost edit-del", "aria-label": "Supprimer cette saisie", onclick: function () { closeSheet(); removeEvent(e); } }, icon("trash", 18), h("span", { text: "Supprimer" })),
         save)));
+  }
+  function sheetPooRead(e) {
+    var d = e.data || {}, who = S.profiles[e.created_by];
+    var frame = h("button", { type: "button", class: "pr-frame", "aria-label": "Voir la photo en grand" }, h("span", { class: "pr-load", text: "Chargement de la photo…" }));
+    var share = h("button", { class: "btn", hidden: true, text: "Partager" });
+    var drop = h("button", { class: "btn ghost small pr-drop", hidden: true, text: "Retirer la photo" });
+    var url = POO_PHOTO[e.id] || null;
+    function show() {
+      if (!url) { frame.replaceChildren(h("span", { class: "pr-load", text: photoExpired(e) ? "Photo supprimée automatiquement après 1 mois" : "Photo introuvable" })); return; }
+      frame.replaceChildren(h("img", { src: url, alt: "Photo des selles" }));
+      frame.onclick = function () { photoViewer(url); };
+      try {
+        var file = dataUrlFile(url, "selles-" + hhmm(e.started_at).replace(":", "h") + ".jpg");
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          share.hidden = false;
+          share.onclick = function () { navigator.share({ files: [file], title: "Selles · " + hhmm(e.started_at) }).catch(function () { /* annulé */ }); track("action", "photo_selles_partagee"); };
+        }
+      } catch (x) { /* partage indisponible */ }
+      drop.hidden = !fab.canWrite;
+    }
+    drop.onclick = async function () {
+      var r = await sb.from("event_photos").delete().eq("event_id", e.id);
+      if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+      var nd = Object.assign({}, d); delete nd.photo;
+      var u = await sb.from("events").update({ data: nd }).eq("id", e.id).select().single();
+      if (!u.error) replaceEvent(u.data);
+      delete POO_PHOTO[e.id]; closeSheet(); route(); toast("Photo retirée");
+    };
+    var tags = [d.color ? COLORS[d.color] : null, d.texture ? TEXTURES[d.texture] : null].filter(Boolean);
+    openSheet((d.pee ? "Pipi et selles" : "Selles") + " · " + hhmm(e.started_at), h("div", { class: "stack pr-sheet" },
+      frame,
+      tags.length ? h("div", { class: "pr-tags" }, tags.map(function (t) { return h("span", { text: t }); })) : null,
+      h("p", { class: "small muted", text: fmtDayLong(e.started_at) + " à " + hhmm(e.started_at) + (who ? " · notée par " + who : "") }),
+      h("div", { class: "big2" }, share, fab.canWrite ? h("button", { class: "btn primary", onclick: function () { sheetEdit(e); }, text: "Modifier" }) : null),
+      drop));
+    if (url) show();
+    else sb.from("event_photos").select("photo").eq("event_id", e.id).maybeSingle().then(function (r) {
+      if (r.data && r.data.photo) { url = POO_PHOTO[e.id] = r.data.photo; }
+      show();
+    });
+  }
+  function dataUrlFile(url, name) {
+    var b = atob(url.split(",")[1]), a = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    return new File([a], name, { type: "image/jpeg" });
+  }
+  // Photo en grand : pincer pour zoomer, glisser pour déplacer, toucher deux fois pour revenir
+  function photoViewer(url) {
+    var z = 1, x = 0, y = 0, pts = {}, st = null, lastTap = 0;
+    var img = h("img", { src: url, alt: "Photo des selles", class: "pv-img" });
+    function apply() { img.style.transform = "translate(" + x + "px," + y + "px) scale(" + z + ")"; }
+    var stage = h("div", { class: "pv-stage" }, img);
+    stage.addEventListener("pointerdown", function (ev) {
+      stage.setPointerCapture(ev.pointerId); pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY }; st = null;
+      var now = Date.now(); if (now - lastTap < 300) { z = z > 1 ? 1 : 2.5; x = y = 0; apply(); } lastTap = now;
+    });
+    stage.addEventListener("pointermove", function (ev) {
+      if (!pts[ev.pointerId]) return;
+      var ids = Object.keys(pts);
+      if (ids.length === 1 && z > 1) { x += ev.clientX - pts[ev.pointerId].x; y += ev.clientY - pts[ev.pointerId].y; }
+      pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+      if (ids.length === 2) {
+        var a = pts[ids[0]], b = pts[ids[1]], dd = Math.hypot(a.x - b.x, a.y - b.y);
+        if (!st) st = { d: dd, z: z }; else z = Math.min(5, Math.max(1, st.z * dd / st.d));
+        if (z === 1) { x = y = 0; }
+      }
+      apply();
+    });
+    ["pointerup", "pointercancel"].forEach(function (t) { stage.addEventListener(t, function (ev) { delete pts[ev.pointerId]; st = null; }); });
+    stage.addEventListener("touchmove", function (ev) { ev.preventDefault(); }, { passive: false });
+    var root = h("div", { class: "pv", role: "dialog", "aria-modal": "true", "aria-label": "Photo en grand", "data-nodrag": "" },
+      h("div", { class: "crop-bar" }, h("span"), h("button", { type: "button", class: "crop-btn ok", onclick: function () { root.remove(); }, text: "Fermer" })),
+      stage, h("p", { class: "crop-hint", text: "Pincez pour zoomer, touchez deux fois pour revenir." }));
+    document.body.append(root);
   }
   function sheetNoteRead(e) {
     var who = S.profiles[e.created_by];
@@ -2631,7 +2777,7 @@
       // Chaque bloc de la frise s'ouvre au toucher : fiche « Modifier » (avec Supprimer), même pour un sommeil en cours
       var block = function (col, a, b, cls, txt, minH, e) {
         var top = a * PX, hgt = Math.max(minH, (b - a) * PX - 2);
-        var open = !e ? null : canWrite ? function () { track("edit_open", e.type); sheetEdit(e); } : e.type === "note" ? function () { sheetNoteRead(e); } : null;
+        var open = !e ? null : e.type === "diaper" && e.data && e.data.photo && !photoExpired(e) ? function () { sheetPooRead(e); } : canWrite ? function () { track("edit_open", e.type); sheetEdit(e); } : e.type === "note" ? function () { sheetNoteRead(e); } : null;
         var el = h("div", { class: "tl-ev tl-c" + col + " " + cls + (open ? " tap" : ""), vars: { top: top + "px", height: hgt + "px" },
           role: open ? "button" : null, tabindex: open ? "0" : null, "aria-label": open ? (canWrite ? "Modifier : " : "Lire : ") + label(e) + ", " + hhmm(e.started_at) : null }, h("span", { text: txt }));
         if (open) {
