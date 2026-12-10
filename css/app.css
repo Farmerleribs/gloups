@@ -291,8 +291,19 @@ html.fab-open, html.fab-open body { overflow: hidden; }
 .avg.pleurs { color: var(--pleurs); }
 .avg.sante { color: var(--sante); }
 .bars { position: relative; height: 120px; display: flex; align-items: flex-end; gap: 8px; border-bottom: 1px solid var(--line); }
-.bars .col { flex: 1; height: 100%; display: flex; align-items: flex-end; position: relative; z-index: 1; }
-.bars .fill { width: 100%; border-radius: 5px 5px 2px 2px; }
+.bars .col { flex: 1; height: 100%; display: flex; align-items: flex-end; position: relative; z-index: 1; border: 0; padding: 0; margin: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bars .stk { width: 100%; display: flex; flex-direction: column-reverse; border-radius: 5px 5px 2px 2px; overflow: hidden; transition: filter .12s ease, transform .12s ease; }
+.bars .col:active .stk { filter: brightness(.9); transform: scaleX(.92); }
+.bars .col:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+.bars .fill { width: 100%; min-height: 0; }
+.fill.deux { background: #93B57F; }
+.fill.selles { background: #C9A44E; }
+.l-pee, .l-both, .l-poo { width: 10px; height: 10px; border-radius: 3px; }
+.l-pee { background: #5FA391; } .l-both { background: #93B57F; } .l-poo { background: #C9A44E; }
+.avg.selles, .band-l.selles { color: #8A6A1F; }
+.chart .avg.tap { border: 0; background: transparent; padding: 8px 0 8px 10px; margin: -8px 0; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.chart .avg.tap:active { opacity: .6; }
+.chart .tr-seg button { min-height: 36px; font-size: 13.5px; }
 .fill.sommeil { background: #9B92D6; }
 .fill.repas { background: #C98A3B; }
 .fill.couche { background: #5FA391; }
@@ -303,7 +314,7 @@ html.fab-open, html.fab-open body { overflow: hidden; }
 .band.couche { background: rgba(43,114,98,.13); }
 .bars .band-l { position: absolute; right: 2px; margin-bottom: 2px; font-size: 10.5px; font-weight: 650; z-index: 2; background: rgba(255,253,248,.85); padding: 0 4px; border-radius: 4px; }
 .bars-x { display: flex; gap: 8px; font-size: 10.5px; color: var(--muted); text-align: center; }
-.bars-x span { flex: 1; }
+.bars-x span { flex: 1; cursor: pointer; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 4px; }
 .stats div, .sum-grid div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .stats b { font-size: 19px; font-weight: 650; letter-spacing: -0.02em; white-space: nowrap; }
@@ -319,7 +330,58 @@ html.fab-open, html.fab-open body { overflow: hidden; }
 .heat .cells span { height: 13px; border-radius: 3px; background: var(--soft); }
 .wchart { position: relative; height: 130px; }
 .wsvg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.wdot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--card); border: 2px solid #2E5D94; }
+.wdot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; padding: 0; border-radius: 50%; background: var(--card); border: 2px solid #2E5D94; cursor: pointer; z-index: 2; -webkit-tap-highlight-color: transparent; }
+.wdot::before { content: ""; position: absolute; inset: -14px; border-radius: 50%; }
+.wdot:active { transform: scale(1.4); }
+.wdot.hot { border-color: var(--pleurs); background: var(--pleurs); }
+.walert { position: absolute; right: 2px; margin-top: -15px; font-size: 10.5px; font-weight: 700; color: var(--pleurs); }
+.wax { position: absolute; left: 0; right: 0; bottom: -2px; display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+/* Journal : mesures (poids, température) et listes de détail */
+button.item { width: 100%; border: 0; border-bottom: 1px solid #EFE8DA; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.item:last-child { border-bottom: 0; }
+button.item:active { background: rgba(30,42,36,.04); }
+.item .mval { flex: none; padding: 5px 10px; border-radius: 999px; background: var(--sante-bg); color: var(--sante); font-size: 13.5px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.item .mval.hot { background: var(--pleurs-bg); color: var(--pleurs); }
+.item.dated .when { width: 54px; font-size: 13px; }
+.item .chev { flex: none; color: var(--muted); font-size: 20px; line-height: 1; }
+.meas-big { font-size: 34px; font-weight: 700; letter-spacing: -.02em; color: var(--sante); margin: 0; }
+.meas-big.hot { color: var(--pleurs); }
+.det-sheet { gap: 10px; }
+.det-sub { margin: -6px 0 0; }
+.det-stats { padding: 0; }
+.det-stats div { background: var(--card); border-radius: 14px; padding: 8px 10px; }
+.det-stats b { font-size: 17px; }
+.det-g .list { background: var(--card); border-radius: 16px; padding: 0 12px; }
+.det-gh { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--muted); margin: 6px 4px 6px; }
+/* Rythme : quatre vues */
+.rh .rh-seg button { min-height: 36px; font-size: 13px; }
+.rh-body .rhythm { gap: 0; }
+.heat:has(button.hrow) { gap: 0; }
+.heat button.hrow .cells span { height: 16px; }
+.rh-body { display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+.rh-note { margin: 0; }
+button.rrow { width: 100%; border: 0; padding: 6px 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.rrow:active { opacity: .7; }
+button.hrow { width: 100%; border: 0; padding: 7px 0; background: transparent; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.hrow:active { opacity: .7; }
+.rh-clock { width: 100%; max-width: 300px; margin: 0 auto; display: block; }
+.rh-k { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-top: 4px; }
+.rh-hbars { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; height: 96px; align-items: end; }
+.rh-hbars span { display: block; border-radius: 3px 3px 1px 1px; }
+.rh-hbars .s { background: #5A50A0; }
+.rh-hbars .f { background: #A8661A; }
+.rh-hbars + .rh-k + .rh-hbars { height: 44px; }
+.rh-hbars.rise span { transform-origin: bottom; animation: gl-grow-y .5s cubic-bezier(.34,1.3,.64,1) both; animation-delay: calc(var(--i, 0) * 18ms); }
+.rh-ax { font-size: 10.5px; }
+.rh-stats div { background: var(--sommeil-bg); border-radius: 14px; padding: 8px 10px; }
+.rh-stats b { font-size: 17px; color: var(--sommeil); }
+.rh-naps { display: flex; gap: 8px; height: 150px; align-items: stretch; }
+.rh-ncol { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; border: 0; padding: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rh-ncol:active { opacity: .7; }
+.rh-nstack { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; }
+.rh-nstack span { display: block; border-radius: 3px; background: #5A50A0; opacity: .4; }
+.rh-nstack span.on { opacity: 1; }
+.rh-ncol .d { font-size: 11px; font-weight: 650; color: var(--muted); text-align: center; }
 .wempty { position: absolute; left: 0; right: 0; top: 46px; text-align: center; font-size: 13px; color: var(--muted); }
 
 /* Journal : jours et frise verticale */
@@ -423,7 +485,7 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .swipe.gone { height: 0 !important; border-bottom-color: transparent; }
 
 /* 6. Tendances */
-.bars.rise .fill { transform-origin: bottom center; animation: gl-grow-y .6s cubic-bezier(.34,1.3,.64,1) both; animation-delay: calc(120ms + var(--i, 0) * 55ms); }
+.bars.rise .stk { transform-origin: bottom center; animation: gl-grow-y .6s cubic-bezier(.34,1.3,.64,1) both; animation-delay: calc(120ms + var(--i, 0) * 55ms); }
 .wchart.rise .wsvg { animation: gl-wipe 1s cubic-bezier(.4,0,.2,1) .2s both; }
 .wchart.rise .wdot { animation: gl-dot-pop .45s cubic-bezier(.34,1.56,.64,1) .9s both; }
 .heat.rise .hrow { animation: gl-in-up .4s ease both; animation-delay: calc(var(--i, 0) * 50ms); }
