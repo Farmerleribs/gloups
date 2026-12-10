@@ -402,7 +402,7 @@
   function refresh() {
     clearTimeout(refreshing);
     refreshing = setTimeout(async function () {
-      try { await Promise.all([loadEvents(), loadAppts()]); route(); } catch (e) { /* hors ligne : on garde l'affichage */ }
+      try { await Promise.all([loadEvents(), loadAppts(), loadMeasures(true)]); route(); } catch (e) { /* hors ligne : on garde l'affichage */ }
     }, 250);
   }
 
@@ -417,7 +417,7 @@
       seg.replaceChildren.apply(seg, S.children.map(function (c) {
         return h("button", { type: "button", "aria-pressed": !all && S.child.id === c.id ? "true" : "false", vars: { "--child": c.color }, onclick: async function () {
           lsSet("gloups.forAll." + S.family.id, null); track("action", "pour_un");
-          if (S.child.id !== c.id) { S.child = c; weights = null; lsSet("gloups.child", c.id); await loadEvents(); route(); }
+          if (S.child.id !== c.id) { S.child = c; MEAS = null; lsSet("gloups.child", c.id); await loadEvents(); route(); }
           draw(); if (onDone) onDone();
         } }, childAvatar(c, 20), c.first_name);
       }).concat([h("button", { type: "button", "aria-pressed": all ? "true" : "false", onclick: function () { lsSet("gloups.forAll." + S.family.id, "1"); track("action", "pour_tous"); draw(); if (onDone) onDone(); }, text: allLabel() })]));
@@ -1341,7 +1341,7 @@
     openSheet("Quel enfant ?", h("div", { class: "stack", vars: { gap: "8px" } }, S.children.map(function (c) {
       var on = S.child && S.child.id === c.id;
       return h("div", { class: "kid-row" + (on ? " on" : ""), vars: { "--child": c.color } },
-        h("button", { class: "kid-pick", "aria-pressed": on ? "true" : "false", onclick: async function () { closeSheet(); if (on) return; S.child = c; weights = null; lsSet("gloups.child", c.id); await loadEvents(); route(); } },
+        h("button", { class: "kid-pick", "aria-pressed": on ? "true" : "false", onclick: async function () { closeSheet(); if (on) return; S.child = c; MEAS = null; lsSet("gloups.child", c.id); await loadEvents(); route(); } },
           childAvatar(c, 40), h("span", { class: "grow" }, h("b", { text: c.first_name }), h("span", { class: "small muted", text: c.photo || !isParent ? ageLabel(c) : "pas encore de photo" }))),
         isParent ? h("button", { class: "kid-edit", onclick: function () { sheetChild(c); }, text: c.photo ? "Modifier" : "Ajouter" }) : null);
     })));
@@ -1393,7 +1393,7 @@
       var r = await sb.from("children").update(patch).eq("id", c.id).select().single();
       busy = false; save.disabled = false;
       if (r.error) { toast(errMsg(r.error), { error: true }); return; }
-      applyChild(r.data); weights = null; closeSheet(); route();
+      applyChild(r.data); MEAS = null; closeSheet(); route();
       if ("photo" in patch) track("action", patch.photo ? "photo_enfant" : "photo_enfant_retiree");
       toast(nm + " : modifié");
     }, text: "Enregistrer" });
@@ -2309,9 +2309,9 @@
   async function saveMeasure(kind, value, method) {
     var row = { family_id: S.family.id, child_id: S.child.id, kind: kind, value: value, measured_at: new Date().toISOString() };
     if (method) row.method = method;
-    var r = await health.from("measurements").insert(row);
+    var r = await health.from("measurements").insert(row).select("id, kind, value, method, measured_at, created_by").single();
     if (r.error) { toast(errMsg(r.error), { error: true }); return false; }
-    if (kind === "weight_g") weights = null;
+    if (r.data && MEAS) MEAS = [r.data].concat(MEAS); else MEAS = null;
     closeSheet(); route(); return true;
   }
   function sheetTemp() {
@@ -2506,45 +2506,329 @@
       h("div", { class: "nap-dial" }, ring, moon));
   }
 
-  // Histogramme sur 7 jours avec bande de repère
+  // Histogramme sur 7 jours avec bande de repère ; chaque jour et le total s'ouvrent au toucher (v0.19.0)
   function barChart(o) {
-    var max = o.max, chart = h("div", { class: "bars" + (ENTER ? " rise" : ""), role: "img", "aria-label": o.title });
+    var max = o.max, chart = h("div", { class: "bars" + (ENTER ? " rise" : "") });
     if (o.band) chart.append(h("div", { class: "band " + o.cls, vars: { bottom: (o.band[0] / max * 100) + "%", height: ((o.band[1] - o.band[0]) / max * 100) + "%" } }),
       h("span", { class: "band-l " + o.cls, vars: { bottom: (o.band[1] / max * 100) + "%" }, text: o.bandLabel }));
+    var dayName = function (i) { return i === 6 ? "aujourd'hui" : fmtDayLong(o.days[i]); };
     o.values.forEach(function (v, i) {
-      chart.append(h("div", { class: "col" }, h("div", { class: "fill " + o.cls + (o.low && v != null && v > 0 && v < o.band[0] ? " low" : ""), vars: { height: v ? Math.min(100, v / max * 100) + "%" : "0", "--i": i } })));
+      var segs = o.stack ? o.stack[i] : [[v, o.cls + (o.low && v != null && v > 0 && v < o.band[0] ? " low" : "")]];
+      chart.append(h("button", { type: "button", class: "col", "aria-label": dayName(i) + " : " + (v ? o.fmtDay ? o.fmtDay(v) : o.fmt(v) : "aucune donnée") + ", voir le détail", onclick: function () { o.onDay(i); } },
+        h("div", { class: "stk", vars: { height: v ? Math.min(100, v / max * 100) + "%" : "0", "--i": i } },
+          segs.filter(function (s) { return s[0] > 0; }).map(function (s) { return h("div", { class: "fill " + s[1], vars: { flex: s[0] + " 0 0" } }); }))));
     });
-    var days = o.days.map(function (d, i) { return h("span", { text: i === 6 ? "auj." : DAYS_SHORT[new Date(d).getDay()] }); });
+    var days = o.days.map(function (d, i) { return h("span", { "aria-hidden": "true", onclick: function () { o.onDay(i); }, text: i === 6 ? "auj." : DAYS_SHORT[new Date(d).getDay()] }); });
     var has = o.values.some(function (v) { return v > 0; });
     return h("section", { class: "card chart" },
-      h("div", { class: "row between" }, h("h2", { class: "title-m", text: o.title }), h("span", { class: "avg " + o.cls, text: has ? "moy. " + o.fmt(o.avg) : "aucune donnée" })),
-      chart, h("div", { class: "bars-x" }, days), o.extra || null);
+      h("div", { class: "row between" }, h("h2", { class: "title-m", text: o.title }),
+        h("button", { type: "button", class: "avg tap " + o.cls, "aria-label": "Détail des 7 jours", onclick: o.onAll, text: (has ? "moy. " + o.fmt(o.avg) : "aucune donnée") + " ›" })),
+      o.head || null, chart, h("div", { class: "bars-x" }, days), o.extra || null);
   }
   function mean(vals) { var v = vals.filter(function (x) { return x > 0; }); return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : 0; }
   function dec(x) { return (Math.round(x * 10) / 10).toString().replace(".", ","); }
 
-  /* ---------- Écran : tendances ---------- */
-  var weights = null, trendsWait = false, trendsEnter = false, trendsPrev = null;
-  async function loadWeights() {
-    var r = await health.from("measurements").select("value, measured_at").eq("child_id", S.child.id).eq("kind", "weight_g").is("deleted_at", null).order("measured_at").limit(200);
-    trendsWait = false;
-    if (weights !== null) return;
-    weights = r.error ? [] : (r.data || []);
-    if (location.hash === "#/tendances") { ENTER = trendsEnter; trendsEnter = false; screenTrends(); if (ENTER) afterEnter("tendances", trendsPrev); ENTER = false; }
-    else trendsEnter = false;
+  /* ---------- Mesures : poids et température (table health.measurements) ---------- */
+  var MEAS = null, measWait = false, trendsWait = false, trendsEnter = false, trendsPrev = null;
+  var METHOD = { rectal: "rectale", axillary: "sous le bras", ear: "auriculaire", forehead: "frontale", home: "à la maison", doctor: "chez le médecin" };
+  function measNum(m) { return m.kind === "temp_dc" ? (m.value / 10).toFixed(1).replace(".", ",") : String(Math.round(m.value) / 1000).replace(".", ","); }
+  function measVal(m) { return measNum(m) + NB + (m.kind === "temp_dc" ? "°C" : "kg"); }
+  function measName(m) { return m.kind === "temp_dc" ? "Température" : "Poids"; }
+  function measHot(m) { return m.kind === "temp_dc" && m.value >= 380; }
+  function measIn(a, b, kind) { return (MEAS || []).filter(function (m) { var t = new Date(m.measured_at).getTime(); return t >= a && t < b && (!kind || m.kind === kind); }); }
+  function afterMeas() {
+    if (location.hash === "#/tendances") { ENTER = trendsEnter; trendsEnter = false; screenTrends(); if (ENTER) afterEnter("tendances", trendsPrev); ENTER = false; return; }
+    trendsEnter = false;
+    // Journal : on ne redessine que si la période affichée contient une mesure
+    if (location.hash === "#/journal" && !sheetRoot.firstChild && J.day != null) {
+      var a = J.view === "jour" ? J.day : J.view === "semaine" ? weekStart(J.day) : weekStart(monthStart(J.day));
+      if (measIn(a, a + 42 * DAY_MS).length) screenJournal();
+    }
   }
+  async function loadMeasures(quiet) {
+    if (!S.child || measWait) return;
+    measWait = true;
+    var cid = S.child.id;
+    var r = await health.from("measurements").select("id, kind, value, method, measured_at, created_by").eq("child_id", cid).in("kind", ["weight_g", "temp_dc"])
+      .is("deleted_at", null).order("measured_at", { ascending: false }).limit(500);
+    measWait = false; trendsWait = false;
+    if (!S.child || S.child.id !== cid) return;
+    if (r.error) { if (MEAS === null) MEAS = []; } else MEAS = r.data || [];
+    if (!quiet) afterMeas();
+  }
+  // Ligne de journal d'une mesure : la valeur à droite, en rouge à 38 °C ou plus
+  function measRow(m) {
+    var who = S.profiles[m.created_by];
+    return h("button", { type: "button", class: "item meas", "data-kind": m.kind, "aria-label": measName(m) + " " + measVal(m) + ", " + hhmm(m.measured_at) + ", ouvrir", onclick: function () { sheetMeas(m); } },
+      h("span", { class: "when", text: hhmm(m.measured_at) }),
+      h("span", { class: "badge", vars: { background: CAT_COLOR.sante } }),
+      h("span", { class: "what" }, h("b", { text: measName(m) }), h("span", { text: [METHOD[m.method], who ? "par " + who : null].filter(Boolean).join(" · ") || " " })),
+      h("span", { class: "mval" + (measHot(m) ? " hot" : ""), text: measVal(m) }));
+  }
+  // Lire, corriger ou supprimer une mesure
+  function sheetMeas(m) {
+    var canWrite = S.role === "parent" || S.role === "proche", temp = m.kind === "temp_dc", who = S.profiles[m.created_by];
+    var when = fmtDayLong(m.measured_at) + " à " + hhmm(m.measured_at) + (who ? " · notée par " + who : "");
+    if (!canWrite) {
+      openSheet(measName(m), h("div", { class: "stack" }, h("p", { class: "meas-big" + (measHot(m) ? " hot" : ""), text: measVal(m) }),
+        m.method ? h("p", { class: "small muted", text: "Prise " + METHOD[m.method] }) : null, h("p", { class: "small muted", text: when })));
+      return;
+    }
+    var age = Date.now() - new Date(m.measured_at).getTime();
+    var inp = h("input", { class: "input", type: "text", inputmode: "decimal", autocomplete: "off" }); inp.value = measNum(m);
+    var method = temp ? selectField("Prise", { rectal: "Rectale", axillary: "Sous le bras", ear: "Auriculaire", forehead: "Frontale" }, null, m.method)
+      : selectField("Où", { home: "À la maison", doctor: "Chez le médecin" }, null, m.method);
+    var t = age < 24 * 3600000 ? timeChooser(new Date(m.measured_at)) : null;
+    var save = h("button", { class: "btn primary", text: "Enregistrer" });
+    save.onclick = async function () {
+      var v = parseFloat(String(inp.value).replace(",", "."));
+      if (temp ? !(v >= 30 && v <= 44) : !(v >= 0.3 && v <= 40)) { toast(temp ? "Température invalide." : "Poids invalide.", { error: true }); return; }
+      var patch = { value: temp ? Math.round(v * 10) : Math.round(v * 1000), method: method.value() };
+      if (t) { var w = t.value(); if (Math.abs(w.getTime() - new Date(m.measured_at).getTime()) >= 60000) patch.measured_at = w.toISOString(); }
+      save.disabled = true;
+      var r = await health.from("measurements").update(patch).eq("id", m.id).select("id, kind, value, method, measured_at, created_by").single();
+      save.disabled = false;
+      if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+      MEAS = (MEAS || []).map(function (x) { return x.id === m.id ? r.data : x; }).sort(function (a, b) { return new Date(b.measured_at) - new Date(a.measured_at); });
+      track("edit", m.kind); closeSheet(); route();
+      toast("Modifié : " + measName(r.data).toLowerCase() + " " + measVal(r.data));
+    };
+    var del = h("button", { class: "btn ghost edit-del", "aria-label": "Supprimer cette mesure" }, icon("trash", 18), h("span", { text: "Supprimer" }));
+    del.onclick = async function () {
+      var r = await health.from("measurements").update({ deleted_at: new Date().toISOString() }).eq("id", m.id);
+      if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+      MEAS = (MEAS || []).filter(function (x) { return x.id !== m.id; });
+      track("delete", m.kind); closeSheet(); route();
+      toast(measName(m) + " supprimé" + (temp ? "e" : ""), { action: { label: "Annuler", fn: async function () {
+        var u = await health.from("measurements").update({ deleted_at: null }).eq("id", m.id);
+        if (!u.error) { MEAS = null; await loadMeasures(true); route(); }
+      } } });
+    };
+    openSheet(measName(m) + " · " + hhmm(m.measured_at), h("div", { class: "stack edit-sheet" },
+      h("label", { class: "field" }, h("span", { text: temp ? "Température en °C" : "Poids en kg" }), inp), method.el,
+      t ? t.el : h("p", { class: "small muted", text: "Notée " + dayLabel(m.measured_at).toLowerCase() + " à " + hhmm(m.measured_at) + ". L'heure se modifie jusqu'à 24 h après la saisie." }),
+      h("div", { class: "edit-acts" }, del, save)));
+  }
+
+  /* ---------- Détails des tendances : listes touchables ---------- */
+  function detRow(e) {
+    var d = evDuration(e), who = S.profiles[e.created_by], canWrite = S.role === "parent" || S.role === "proche";
+    var open = e.type === "diaper" && e.data && e.data.photo && !photoExpired(e) ? function () { sheetPooRead(e); }
+      : canWrite ? function () { track("edit_open", e.type); sheetEdit(e); } : e.type === "note" ? function () { sheetNoteRead(e); } : null;
+    return h(open ? "button" : "div", { type: open ? "button" : null, class: "item det", onclick: open, "aria-label": open ? label(e) + ", " + hhmm(e.started_at) + ", ouvrir" : null },
+      h("span", { class: "when", text: hhmm(e.started_at) }),
+      h("span", { class: "badge", vars: { background: e.type === "diaper" ? DIAPER_COLOR[diaperKind(e)] : CAT_COLOR[CAT[e.type]] || "#888" } }),
+      h("span", { class: "what" }, h("b", { text: label(e) }), h("span", { text: [e.ended_at && e.ended_at !== e.started_at ? d : e.type === "sleep" || e.type === "cry" || e.type === "feed.breast" ? "en cours" : null, who ? "par " + who : null].filter(Boolean).join(" · ") || " " })),
+      open ? h("span", { class: "chev", "aria-hidden": "true", text: "›" }) : null);
+  }
+  var DIAPER_COLOR = { pipi: "#2B7262", deux: "#6E8F5E", selles: "#9A7524" };
+  function diaperKind(e) { var d = e.data || {}; return d.pee && d.poo ? "deux" : d.poo ? "selles" : "pipi"; }
+  var DIAPER_MODE = { wet: ["Mouillées", function (e) { return e.data && e.data.pee; }], poo: ["Selles", function (e) { return e.data && e.data.poo; }], all: ["Toutes", function () { return true; }] };
+  function diapersIn(a, b, mode) { return S.events.filter(function (e) { var t = new Date(e.started_at).getTime(); return e.type === "diaper" && t >= a && t < b && DIAPER_MODE[mode][1](e); }); }
+  function segPick(opts, cur, onPick, cls) {
+    return h("div", { class: "seg" + (cls ? " " + cls : ""), role: "group" }, opts.map(function (o) {
+      return h("button", { type: "button", "aria-pressed": cur === o[0] ? "true" : "false", onclick: function () { if (cur !== o[0]) onPick(o[0]); }, text: o[1] });
+    }));
+  }
+  function avgGap(list) {
+    var t = list.map(function (e) { return new Date(e.started_at || e.measured_at).getTime(); }).sort(function (a, b) { return a - b; }), g = [];
+    for (var i = 1; i < t.length; i++) { var m = (t[i] - t[i - 1]) / 60000; if (m > 0 && m < 720) g.push(m); }
+    return g.length ? g.reduce(function (a, b) { return a + b; }, 0) / g.length : 0;
+  }
+  // Fiche : un jour (d) ou les 7 jours (d = null), lignes groupées par jour, plus récentes d'abord
+  function sheetDetail(o) {
+    var days = o.day != null ? [o.day] : last7().slice().reverse();
+    var groups = days.map(function (d) {
+      var rows = o.rows(d, d + DAY_MS);
+      return { d: d, rows: rows };
+    });
+    var total = groups.reduce(function (s, g) { return s + g.rows.length; }, 0);
+    var body = h("div", { class: "stack det-sheet" },
+      o.sub ? h("p", { class: "small muted det-sub", text: o.sub(total, groups) }) : null,
+      o.top || null,
+      o.stats ? h("div", { class: "stats det-stats" }, o.stats(groups).map(function (s) { return h("div", null, h("b", { text: s[0] }), h("span", { text: s[1] })); })) : null,
+      groups.map(function (g) {
+        if (o.day == null && !g.rows.length) return null;
+        return h("div", { class: "det-g" },
+          o.day == null ? h("div", { class: "det-gh" }, h("span", { text: dayLabel(g.d) }), h("span", { text: o.count ? o.count(g.rows) : String(g.rows.length) })) : null,
+          h("div", { class: "list" }, g.rows.length ? g.rows.map(o.row || detRow) : h("span", { class: "empty", text: o.empty || "Rien de noté ce jour." })));
+      }),
+      o.day == null && !total ? h("span", { class: "empty", text: o.empty7 || "Rien de noté sur 7 jours." }) : null,
+      o.note ? h("p", { class: "small muted", text: o.note }) : null);
+    openSheet(o.title + " · " + (o.day != null ? (o.day === startOfDay(new Date()).getTime() ? "aujourd'hui" : fmtDayLong(o.day)) : "7 jours"), body);
+  }
+  function byStart(a, b) { return new Date(b.started_at) - new Date(a.started_at); }
+  // Sommeil, repas, pleurs : les saisies qui touchent la journée (un sommeil commencé la veille compte)
+  function evTouching(pred) { return function (a, b) { return S.events.filter(function (e) { var s = new Date(e.started_at).getTime(); return pred(e) && s < b && Math.max(s, evEnd(e)) >= a; }).sort(byStart); }; }
+  function minutesIn(list, a, b) { return list.reduce(function (s, e) { var x = Math.max(a, new Date(e.started_at).getTime()), y = Math.min(b, Math.max(x, evEnd(e))); return s + Math.max(0, y - x) / 60000; }, 0); }
+  var isSleep = function (e) { return e.type === "sleep"; }, isCry = function (e) { return e.type === "cry"; };
+  function sheetSleepDetail(day) {
+    var rows = evTouching(isSleep);
+    sheetDetail({ title: "Sommeil", day: day, rows: rows,
+      sub: function (n, gs) { var m = gs.reduce(function (s, g) { return s + minutesIn(g.rows, g.d, g.d + DAY_MS); }, 0); return day != null ? n + " sommeil" + (n > 1 ? "s" : "") + " · " + dur(m) + " au total" : "Repère 14 à 17 h par 24 h (0 à 3 mois)"; },
+      stats: day != null ? null : function (gs) {
+        var per = gs.filter(function (g) { return g.rows.length; }).map(function (g) { return minutesIn(g.rows, g.d, g.d + DAY_MS); });
+        var longest = 0; gs.forEach(function (g) { g.rows.forEach(function (e) { longest = Math.max(longest, (evEnd(e) - new Date(e.started_at)) / 60000); }); });
+        return [[per.length ? dur(mean(per)) : "-", "par 24 h"], [longest ? dur(longest) : "-", "plus long sommeil"], [per.length ? dec(gs.reduce(function (s, g) { return s + g.rows.length; }, 0) / per.length) : "-", "sommeils / jour"]];
+      },
+      count: function (r) { return String(r.length); } });
+  }
+  function sheetFeedDetail(day) {
+    sheetDetail({ title: "Repas", day: day, rows: evTouching(isFeed),
+      sub: function (n, gs) {
+        if (day == null) return "Repère 8 à 12 repas par 24 h (premier mois)";
+        var br = gs[0].rows.filter(function (e) { return e.type === "feed.breast" && e.ended_at; }), ml = gs[0].rows.reduce(function (s, e) { return s + (e.type === "feed.bottle" && e.data && e.data.ml || 0); }, 0);
+        return n + " repas" + (br.length ? " · " + dur(minutesIn(br, -Infinity, Infinity)) + " au sein" : "") + (ml ? " · " + ml + NB + "ml au biberon" : "");
+      },
+      stats: day != null ? null : function (gs) {
+        var all = []; gs.forEach(function (g) { all = all.concat(g.rows); });
+        var per = gs.filter(function (g) { return g.rows.length; }).map(function (g) { return g.rows.length; });
+        return [[per.length ? dec(mean(per)) : "-", "repas / jour"], [all.length > 1 ? dur(avgGap(all)) : "-", "écart moyen"], [String(all.length), "sur 7 jours"]];
+      } });
+  }
+  function sheetCryDetail(day) {
+    sheetDetail({ title: "Pleurs", day: day, rows: evTouching(isCry),
+      sub: function (n, gs) { var m = gs.reduce(function (s, g) { return s + minutesIn(g.rows, g.d, g.d + DAY_MS); }, 0); return n + " épisode" + (n > 1 ? "s" : "") + " · " + (m >= 1 ? dur(m) : "0 min") + " au total"; },
+      empty: "Aucun pleur noté ce jour.", empty7: "Aucun pleur noté sur 7 jours." });
+  }
+  var TR = { diaper: lsGet("gloups.trDiaper") || "wet", rythme: lsGet("gloups.trRythme") || "frise" };
+  function sheetDiaperDetail(day, mode) {
+    mode = mode || TR.diaper;
+    var all7 = function () { var l = []; last7().forEach(function (d) { l = l.concat(diapersIn(d, d + DAY_MS, mode)); }); return l; };
+    sheetDetail({ title: { wet: "Couches mouillées", poo: "Selles", all: "Couches" }[mode], day: day,
+      top: segPick([["wet", "Mouillées"], ["poo", "Selles"], ["all", "Toutes"]], mode, function (m) { sheetDiaperDetail(day, m); }, "det-seg"),
+      rows: function (a, b) { return diapersIn(a, b, mode).sort(byStart); },
+      sub: function (n) {
+        if (day != null) { var l = diapersIn(day, day + DAY_MS, "all"), wet = l.filter(DIAPER_MODE.wet[1]).length, poo = l.filter(DIAPER_MODE.poo[1]).length; return l.length + " couche" + (l.length > 1 ? "s" : "") + " : " + wet + " mouillée" + (wet > 1 ? "s" : "") + ", " + poo + " avec selles"; }
+        return n + " au total" + (mode === "wet" ? " · repère 6 à 8 mouillées par jour" : "");
+      },
+      stats: day != null ? null : function (gs) {
+        var per = gs.map(function (g) { return g.rows.length; }), seen = gs.map(function (g, i) { return [g.rows.length, g.d]; }).filter(function (x) { return x[0] > 0; });
+        var hi = seen.length ? seen.reduce(function (a, b) { return b[0] > a[0] ? b : a; }) : null, lo = seen.length ? seen.reduce(function (a, b) { return b[0] < a[0] ? b : a; }) : null;
+        var nm = function (d) { return d === startOfDay(new Date()).getTime() ? "auj." : DAYS[new Date(d).getDay()]; };
+        return [[hi ? String(hi[0]) : "-", hi ? "max (" + nm(hi[1]) + ")" : "max"], [lo ? String(lo[0]) : "-", lo ? "min (" + nm(lo[1]) + ")" : "min"], [all7().length > 1 ? dur(avgGap(all7())) : "-", "écart moyen"]];
+      },
+      note: mode === "wet" ? "Mouillées : toute couche avec pipi, y compris pipi et selles." : null,
+      empty: "Aucune couche de ce type ce jour.", empty7: "Aucune couche de ce type sur 7 jours." });
+  }
+  function sheetMeasList(kind) {
+    var list = (MEAS || []).filter(function (m) { return m.kind === kind; });
+    var temp = kind === "temp_dc", hot = list.filter(measHot).length;
+    openSheet(temp ? "Températures" : "Poids", h("div", { class: "stack det-sheet" },
+      h("p", { class: "small muted det-sub", text: list.length ? list.length + " mesure" + (list.length > 1 ? "s" : "") + (temp && hot ? " · " + hot + " à 38 °C ou plus" : "") : "Aucune mesure notée." }),
+      list.length ? h("div", { class: "list" }, list.slice(0, 60).map(function (m) {
+        var r = measRow(m), t = new Date(m.measured_at);
+        r.classList.add("dated"); r.querySelector(".when").textContent = t >= startOfDay(new Date()) ? hhmm(t) : t.getDate() + " " + MONTHS[t.getMonth()];
+        r.querySelector(".what span").textContent = [hhmm(m.measured_at), METHOD[m.method]].filter(Boolean).join(" · ");
+        return r;
+      })) : null,
+      temp ? h("p", { class: "small muted", text: "38 °C ou plus avant 3 mois : consultez un médecin rapidement. Urgence : 15 ou 112." }) : null));
+  }
+
+  /* ---------- Rythme : quatre façons de regarder la semaine ---------- */
+  function goDay(d) { J.view = "jour"; J.list = false; J.day = d; journalSave(); location.hash = "#/journal"; }
+  function rhythmCard(days) {
+    var body = h("div", { class: "rh-body" });
+    var card = h("section", { class: "card chart rh" },
+      h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Rythme" }), h("span", { class: "small muted", text: "7 derniers jours" })),
+      h("div", { class: "rh-seg-w" }), body);
+    function draw(view) {
+      TR.rythme = view; lsSet("gloups.trRythme", view);
+      card.querySelector(".rh-seg-w").replaceChildren(segPick([["frise", "Frise"], ["horloge", "Horloge"], ["heures", "Heures"], ["siestes", "Siestes"]], view, function (v) { track("action", "rythme_" + v); draw(v); }, "rh-seg"));
+      body.replaceChildren.apply(body, (view === "horloge" ? rhClock(days) : view === "heures" ? rhHours(days) : view === "siestes" ? rhNaps(days) : rhStrip(days)).filter(Boolean));
+    }
+    draw(TR.rythme);
+    return card;
+  }
+  function rhStrip(days) {
+    return [h("div", { class: "rhythm" }, days.map(function (d, i) {
+      return h("button", { type: "button", class: "rrow", "aria-label": "Ouvrir la journée du " + fmtDayLong(d), onclick: function () { goDay(d); } },
+        h("span", { class: "d", text: i === 6 ? "auj." : DAYS_SHORT[new Date(d).getDay()] }), dayStrip(d, { compact: true, label: dayLabel(d) }));
+    })), h("div", { class: "rhythm-x" }, hourAxis()), legend([["l-sleep", "Sommeil"], ["l-feed", "Repas"]]),
+      h("p", { class: "small muted", text: "Touchez une ligne pour ouvrir la journée." })];
+  }
+  // Horloge 24 h : un anneau par jour, aujourd'hui à l'extérieur
+  function rhClock(days) {
+    var NS = SVGNS, svg = document.createElementNS(NS, "svg"), cx = 150, cy = 150;
+    svg.setAttribute("viewBox", "0 0 300 300"); svg.setAttribute("class", "rh-clock"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Sommeil sur 24 heures, un anneau par jour");
+    var el = function (tag, at) { var x = document.createElementNS(NS, tag); Object.keys(at).forEach(function (k) { x.setAttribute(k, at[k]); }); svg.appendChild(x); return x; };
+    var A = function (t) { return t / 24 * 2 * Math.PI - Math.PI / 2; };
+    var tot = [];
+    days.forEach(function (d, k) {
+      var r = 56 + k * 12, segs = inDay(d, isSleep);
+      el("circle", { cx: cx, cy: cy, r: r, fill: "none", stroke: "#EFE8DA", "stroke-width": 9 });
+      tot.push(segs.reduce(function (s, x) { return s + x.min; }, 0));
+      segs.forEach(function (x) {
+        var a = x.a, b = Math.max(a + 0.05, x.b - 0.001);
+        if (b - a >= 23.99) { el("circle", { cx: cx, cy: cy, r: r, fill: "none", stroke: "#5A50A0", "stroke-width": 9, "stroke-opacity": (0.35 + k * 0.1).toFixed(2) }); return; }
+        var x1 = cx + r * Math.cos(A(a)), y1 = cy + r * Math.sin(A(a)), x2 = cx + r * Math.cos(A(b)), y2 = cy + r * Math.sin(A(b));
+        el("path", { d: "M" + x1.toFixed(1) + " " + y1.toFixed(1) + "A" + r + " " + r + " 0 " + (b - a > 12 ? 1 : 0) + " 1 " + x2.toFixed(1) + " " + y2.toFixed(1), fill: "none", stroke: "#5A50A0", "stroke-width": 9, "stroke-opacity": (0.35 + k * 0.1).toFixed(2) });
+      });
+    });
+    [[0, "0 h"], [6, "6 h"], [12, "12 h"], [18, "18 h"]].forEach(function (p) { var t = el("text", { x: (cx + 141 * Math.cos(A(p[0]))).toFixed(0), y: (cy + 141 * Math.sin(A(p[0])) + 4).toFixed(0), "text-anchor": "middle", "font-size": 12, "font-weight": 650, fill: "#5B655D" }); t.textContent = p[1]; });
+    var full = tot.slice(0, 6), avg = mean(full.length && full.some(function (v) { return v > 0; }) ? full : tot);
+    var t1 = el("text", { x: cx, y: cy - 2, "text-anchor": "middle", "font-size": 22, "font-weight": 700, fill: "#1E2A24" }); t1.textContent = avg ? dur(avg) : "-";
+    var t2 = el("text", { x: cx, y: cy + 17, "text-anchor": "middle", "font-size": 11.5, fill: "#5B655D" }); t2.textContent = "sommeil moyen / 24 h";
+    return [svg, h("p", { class: "small muted rh-note", text: "Anneau extérieur : aujourd'hui. Les zones foncées qui reviennent chaque jour sont ses habitudes." })];
+  }
+  // Heures : chances de dormir et de manger, heure par heure (jours complets avec des saisies)
+  function rhHours(days) {
+    var full = days.slice(0, 6).filter(function (d) { return startsIn(d, function () { return true; }).length; });
+    if (!full.length) return [h("p", { class: "small muted rh-note", text: "Il faut au moins une journée complète notée pour voir ses heures habituelles." })];
+    var sleepP = [], feedN = [];
+    for (var hh = 0; hh < 24; hh++) {
+      var n = 0; full.forEach(function (d) { var t = hh + 0.5; if (inDay(d, isSleep).some(function (x) { return x.a <= t && t < x.b; })) n++; });
+      sleepP.push(n / full.length);
+      var f = 0; full.forEach(function (d) { f += startsIn(d, isFeed).filter(function (e) { return new Date(e.started_at).getHours() === hh; }).length; });
+      feedN.push(f / full.length);
+    }
+    var fMax = Math.max(1, Math.max.apply(null, feedN));
+    var bars = function (vals, mx, cls) { return h("div", { class: "rh-hbars" + (ENTER ? " rise" : "") }, vals.map(function (v, i) { return h("span", { class: cls, title: i + " h : " + Math.round(v / mx * 100) + " %", vars: { height: Math.max(3, v / mx * 100) + "%", opacity: (0.35 + 0.65 * v / mx).toFixed(2), "--i": i } }); })); };
+    // Créneaux où il dort au moins 2 jours sur 3
+    var ranges = [], s = null;
+    for (var k = 0; k <= 24; k++) { var on = k < 24 && sleepP[k] >= 0.66; if (on && s == null) s = k; if (!on && s != null) { ranges.push([s, k]); s = null; } }
+    ranges.sort(function (a, b) { return (b[1] - b[0]) - (a[1] - a[0]); });
+    var txt = ranges.length ? "Il dort le plus souvent de " + ranges.slice(0, 3).sort(function (a, b) { return a[0] - b[0]; }).map(function (r) { return r[0] + NB + "h à " + r[1] + NB + "h"; }).join(", ") + "." : "Pas encore d'horaire régulier : c'est normal les premières semaines.";
+    return [h("div", { class: "rh-k" }, "Chances de dormir, heure par heure"), bars(sleepP, 1, "s"),
+      h("div", { class: "rh-k" }, "Repas, heure par heure"), bars(feedN, fMax, "f"),
+      h("div", { class: "axis rh-ax" }, ["0 h", "6 h", "12 h", "18 h", "24 h"].map(function (t) { return h("span", { text: t }); })),
+      h("p", { class: "small muted rh-note", text: txt + " Calcul sur " + full.length + " jour" + (full.length > 1 ? "s" : "") + " complet" + (full.length > 1 ? "s" : "") + "." })];
+  }
+  // Siestes : chaque pavé est un sommeil, le plus long de la journée est foncé
+  function rhNaps(days) {
+    var per = days.map(function (d) { return inDay(d, isSleep).filter(function (x) { return x.min >= 1; }); });
+    var withData = per.filter(function (p) { return p.length; });
+    var cnt = withData.length ? withData.reduce(function (s, p) { return s + p.length; }, 0) / withData.length : 0;
+    var longest = withData.map(function (p) { return Math.max.apply(null, p.map(function (x) { return x.min; })); });
+    var gaps = [], eps = sleepEpisodes().filter(function (e) { return e[1] >= days[0]; });
+    for (var i = 1; i < eps.length; i++) { var g = (eps[i][0] - eps[i - 1][1]) / 60000; if (g > 0 && g < 480) gaps.push(g); }
+    var PXH = 7, maxH = 0;
+    per.forEach(function (p) { maxH = Math.max(maxH, p.reduce(function (s, x) { return s + x.min; }, 0) / 60); });
+    var scale = Math.min(PXH, 118 / Math.max(1, maxH + per.reduce(function (m, p) { return Math.max(m, p.length); }, 0) * 0.3));
+    var cols = days.map(function (d, i) {
+      var p = per[i], mx = p.length ? Math.max.apply(null, p.map(function (x) { return x.min; })) : 0;
+      return h("button", { type: "button", class: "rh-ncol", "aria-label": fmtDayLong(d) + " : " + p.length + " sommeils, voir le détail", onclick: function () { sheetSleepDetail(d); } },
+        h("div", { class: "rh-nstack" }, p.map(function (x) { return h("span", { class: x.min === mx ? "on" : "", vars: { height: Math.max(3, x.min / 60 * scale) + "px" } }); })),
+        h("span", { class: "d", text: i === 6 ? "auj." : DAYS_SHORT[new Date(d).getDay()] }));
+    });
+    var stat = function (v, l) { return h("div", null, h("b", { text: v }), h("span", { text: l })); };
+    return [h("div", { class: "stats rh-stats" }, stat(cnt ? dec(cnt) : "-", "sommeils / jour"), stat(longest.length ? dur(mean(longest)) : "-", "plus long, en moy."), stat(gaps.length ? dur(gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length) : "-", "éveil moyen")),
+      h("div", { class: "rh-naps" }, cols),
+      h("p", { class: "small muted rh-note", text: "Chaque pavé est un sommeil, le plus foncé est le plus long de la journée. Touchez un jour pour la liste." })];
+  }
+
+  /* ---------- Écran : tendances ---------- */
   function screenTrends() {
     var canWrite = S.role === "parent" || S.role === "proche";
     if (!S.child) { screenHome(); return; }
-    if (weights === null) {
+    if (MEAS === null) {
       var first = !trendsWait;
-      if (first) { trendsWait = true; loadWeights(); setTimeout(function () { if (weights === null && location.hash === "#/tendances") { weights = []; ENTER = trendsEnter; trendsEnter = false; screenTrends(); if (ENTER) afterEnter("tendances", trendsPrev); ENTER = false; } }, 1500); }
+      if (first) { trendsWait = true; loadMeasures(); setTimeout(function () { if (MEAS === null && location.hash === "#/tendances") { MEAS = []; trendsWait = false; afterMeas(); } }, 1500); }
       if (ENTER && first && appEl.firstChild) { trendsEnter = true; return; }
     }
     var days = last7();
-    var sleepH = days.map(function (d) { return inDay(d, function (e) { return e.type === "sleep"; }).reduce(function (s, x) { return s + x.min; }, 0) / 60; });
+    var sleepH = days.map(function (d) { return inDay(d, isSleep).reduce(function (s, x) { return s + x.min; }, 0) / 60; });
     var feeds = days.map(function (d) { return startsIn(d, isFeed).length; });
-    var wet = days.map(function (d) { return startsIn(d, function (e) { return e.type === "diaper" && e.data && e.data.pee; }).length; });
     var breastMin = days.map(function (d) { return inDay(d, function (e) { return e.type === "feed.breast" && e.ended_at; }).reduce(function (s, x) { return s + x.min; }, 0); });
     var allFeeds = S.events.filter(isFeed).slice().sort(function (a, b) { return new Date(a.started_at) - new Date(b.started_at); });
     var gaps = []; for (var i = 1; i < allFeeds.length; i++) { var g = (new Date(allFeeds[i].started_at) - new Date(allFeeds[i - 1].started_at)) / 60000; if (g > 0 && g < 480) gaps.push(g); }
@@ -2552,69 +2836,100 @@
     S.events.forEach(function (e) { if (e.type === "feed.breast" && e.ended_at) { var m = (new Date(e.ended_at) - new Date(e.started_at)) / 60000; if (e.data.side === "left") left += m; else if (e.data.side === "right") right += m; else { left += m / 2; right += m / 2; } } });
     var stat = function (v, l) { return h("div", null, h("b", { text: v }), h("span", { text: l })); };
 
-    // Rythme
-    var rhythm = h("section", { class: "card chart" },
-      h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Rythme" }), h("span", { class: "small muted", text: "7 derniers jours" })),
-      h("div", { class: "rhythm" }, days.map(function (d, i) {
-        return h("div", { class: "rrow" }, h("span", { class: "d", text: i === 6 ? "auj." : DAYS_SHORT[new Date(d).getDay()] }), dayStrip(d, { compact: true, label: dayLabel(d) }));
-      })),
-      h("div", { class: "rhythm-x" }, hourAxis()),
-      legend([["l-sleep", "Sommeil"], ["l-feed", "Repas"]]));
+    // Couches : mouillées, selles ou toutes, au choix
+    function diaperCard() {
+      var mode = TR.diaper, vals = days.map(function (d) { return diapersIn(d, d + DAY_MS, mode).length; });
+      var stack = mode === "all" ? days.map(function (d) {
+        var l = diapersIn(d, d + DAY_MS, "all"), n = { pipi: 0, deux: 0, selles: 0 };
+        l.forEach(function (e) { n[diaperKind(e)]++; });
+        return [[n.pipi, "couche"], [n.deux, "deux"], [n.selles, "selles"]];
+      }) : null;
+      var wet = mode === "wet";
+      var card = barChart({ title: "Couches", cls: mode === "poo" ? "selles" : "couche", days: days, values: vals, stack: stack, max: wet ? Math.max(10, Math.max.apply(null, vals)) : Math.max(mode === "all" ? 8 : 5, Math.max.apply(null, vals) + 1),
+        band: wet ? [6, 8] : null, bandLabel: "repère 6 à 8", low: wet, avg: mean(vals),
+        fmt: function (x) { return dec(x) + (wet ? " mouillées" : mode === "poo" ? " selles" : " / jour"); }, fmtDay: function (x) { return x + (wet ? " mouillées" : mode === "poo" ? " avec selles" : " couches"); },
+        head: segPick([["wet", "Mouillées"], ["poo", "Selles"], ["all", "Toutes"]], mode, function (m) { TR.diaper = m; lsSet("gloups.trDiaper", m); track("action", "couches_" + m); card.replaceWith(diaperCard()); }, "tr-seg"),
+        onDay: function (i) { sheetDiaperDetail(days[i]); }, onAll: function () { sheetDiaperDetail(null); },
+        extra: mode === "all" ? legend([["l-pee", "Pipi"], ["l-both", "Pipi et selles"], ["l-poo", "Selles"]]) : wet ? h("p", { class: "small muted", text: "Mouillées : toute couche avec pipi, y compris pipi et selles." }) : null });
+      return card;
+    }
 
-    // Pleurs : carte de chaleur 7 x 24
+    // Pleurs : carte de chaleur 7 x 24, chaque ligne s'ouvre
     var cryMin = 0;
-    var heat = h("div", { class: "heat" + (ENTER ? " rise" : ""), role: "img", "aria-label": "Pleurs par heure sur 7 jours" }, days.map(function (d, i) {
+    var heat = h("div", { class: "heat" + (ENTER ? " rise" : "") }, days.map(function (d, i) {
       var cells = []; for (var hh = 0; hh < 24; hh++) cells.push(0);
-      inDay(d, function (e) { return e.type === "cry"; }).forEach(function (s) {
+      inDay(d, isCry).forEach(function (s) {
         cryMin += s.min;
         for (var hh2 = Math.floor(s.a); hh2 < Math.min(24, Math.ceil(s.b)); hh2++) cells[hh2] += Math.max(0, Math.min(s.b, hh2 + 1) - Math.max(s.a, hh2)) * 60;
       });
-      return h("div", { class: "hrow", vars: { "--i": i } }, h("span", { class: "d", text: i === 6 ? "auj." : DAYS_SHORT[new Date(d).getDay()] }),
+      return h("button", { type: "button", class: "hrow", vars: { "--i": i }, "aria-label": "Pleurs du " + fmtDayLong(d) + ", voir le détail", onclick: function () { sheetCryDetail(d); } }, h("span", { class: "d", text: i === 6 ? "auj." : DAYS_SHORT[new Date(d).getDay()] }),
         h("div", { class: "cells" }, cells.map(function (m) { return h("span", { vars: m > 0 ? { background: "rgba(176,74,58," + (0.2 + Math.min(1, m / 30) * 0.75).toFixed(2) + ")" } : null }); })));
     }));
     var cryDays = days.filter(function (d) { return S.events.some(function (e) { var t = new Date(e.started_at).getTime(); return t >= d && t < d + DAY_MS; }); }).length;
 
-    // Poids
-    var wBody;
-    var W = (weights || []).map(function (w) { return { t: new Date(w.measured_at).getTime(), kg: w.value / 1000 }; });
-    var svg = document.createElementNS(SVGNS, "svg");
-    svg.setAttribute("viewBox", "0 0 320 130"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "wsvg"); svg.setAttribute("aria-hidden", "true");
-    var base = document.createElementNS(SVGNS, "line");
-    [["x1", 0], ["y1", 112], ["x2", 320], ["y2", 112], ["stroke", "#E4DCCB"], ["vector-effect", "non-scaling-stroke"]].forEach(function (p) { base.setAttribute(p[0], p[1]); });
-    svg.appendChild(base);
-    var wWrap = h("div", { class: "wchart" + (ENTER ? " rise" : ""), role: "img", "aria-label": W.length ? "Courbe de poids" : "Courbe de poids vide" }, svg);
-    if (W.length) {
-      var t0 = W[0].t, t1 = Math.max(W[W.length - 1].t, t0 + DAY_MS);
-      var lo = Math.min.apply(null, W.map(function (w) { return w.kg; })), hi = Math.max.apply(null, W.map(function (w) { return w.kg; }));
-      var pad2 = Math.max(0.1, (hi - lo) * 0.25); lo -= pad2; hi += pad2;
-      var X = function (t) { return 16 + (t - t0) / (t1 - t0) * 288; }, Y = function (kg) { return 100 - (kg - lo) / (hi - lo) * 80; };
+    // Courbe (poids ou température) : points touchables
+    function curve(list, o) {
+      var svg = document.createElementNS(SVGNS, "svg");
+      svg.setAttribute("viewBox", "0 0 320 130"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "wsvg"); svg.setAttribute("aria-hidden", "true");
+      var line = function (y, col, dash) { var l = document.createElementNS(SVGNS, "line"); [["x1", 0], ["y1", y], ["x2", 320], ["y2", y], ["stroke", col], ["vector-effect", "non-scaling-stroke"]].concat(dash ? [["stroke-dasharray", "4 4"]] : []).forEach(function (p) { l.setAttribute(p[0], p[1]); }); svg.appendChild(l); };
+      line(112, "#E4DCCB");
+      var wrap = h("div", { class: "wchart" + (o.cls ? " " + o.cls : "") + (ENTER ? " rise" : ""), role: "img", "aria-label": o.aria });
+      wrap.append(svg);
+      if (!list.length) { wrap.append(h("span", { class: "wempty", text: o.empty })); return wrap; }
+      var P = list.map(function (m) { return { t: new Date(m.measured_at).getTime(), v: o.val(m), m: m }; }).sort(function (a, b) { return a.t - b.t; });
+      var t0 = o.t0 != null ? o.t0 : P[0].t, t1 = o.t1 != null ? o.t1 : Math.max(P[P.length - 1].t, t0 + DAY_MS);
+      var lo = Math.min.apply(null, P.map(function (p) { return p.v; })), hi = Math.max.apply(null, P.map(function (p) { return p.v; }));
+      if (o.lo != null) lo = Math.min(lo, o.lo); if (o.hi != null) hi = Math.max(hi, o.hi);
+      var pad2 = Math.max(o.pad, (hi - lo) * 0.25); lo -= pad2; hi += pad2;
+      var X = function (t) { return 16 + (t - t0) / (t1 - t0) * 288; }, Y = function (v) { return 100 - (v - lo) / (hi - lo) * 80; };
+      if (o.alert != null) {
+        var ya = Y(o.alert);
+        var zone = document.createElementNS(SVGNS, "rect"); [["x", 0], ["y", 0], ["width", 320], ["height", Math.max(0, ya)], ["fill", "rgba(176,74,58,.09)"]].forEach(function (p) { zone.setAttribute(p[0], p[1]); }); svg.appendChild(zone);
+        line(ya, "#B04A3A", true);
+        wrap.append(h("span", { class: "walert", vars: { top: (ya / 130 * 100) + "%" }, text: o.alertLabel }));
+      }
       var pl = document.createElementNS(SVGNS, "polyline");
-      pl.setAttribute("points", W.map(function (w) { return X(w.t).toFixed(1) + "," + Y(w.kg).toFixed(1); }).join(" "));
+      pl.setAttribute("points", P.map(function (p) { return X(p.t).toFixed(1) + "," + Y(p.v).toFixed(1); }).join(" "));
       [["fill", "none"], ["stroke", "#2E5D94"], ["stroke-width", "2.5"], ["stroke-linejoin", "round"], ["vector-effect", "non-scaling-stroke"]].forEach(function (p) { pl.setAttribute(p[0], p[1]); });
       svg.appendChild(pl);
-      W.forEach(function (w) { wWrap.append(h("span", { class: "wdot", vars: { left: (X(w.t) / 320 * 100) + "%", top: (Y(w.kg) / 130 * 100) + "%" } })); });
-      wBody = h("span", { class: "avg sante", text: dec(W[W.length - 1].kg).replace(/(,\d)$/, "$1") + NB + "kg le " + new Date(W[W.length - 1].t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) });
-    } else {
-      wWrap.append(h("span", { class: "wempty", text: canWrite ? "Notez un poids avec Plus, puis Poids" : "Aucun poids noté" }));
-      wBody = h("span", { class: "avg sante", text: "aucune donnée" });
+      P.forEach(function (p) {
+        wrap.append(h("button", { type: "button", class: "wdot" + (measHot(p.m) ? " hot" : ""), "aria-label": measName(p.m) + " " + measVal(p.m) + " le " + fmtDayLong(p.t) + " à " + hhmm(p.t), vars: { left: (X(p.t) / 320 * 100) + "%", top: (Y(p.v) / 130 * 100) + "%" }, onclick: function () { sheetMeas(p.m); } }));
+      });
+      if (o.axis) wrap.append(h("div", { class: "wax" }, h("span", { text: o.axis[0] }), h("span", { text: o.axis[1] })));
+      return wrap;
     }
+    var weightL = (MEAS || []).filter(function (m) { return m.kind === "weight_g"; });
+    var tempAll = (MEAS || []).filter(function (m) { return m.kind === "temp_dc"; });
+    var temp7 = tempAll.filter(function (m) { return new Date(m.measured_at).getTime() >= days[0]; });
+    var shortDate = function (t) { return new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); };
+    var lastW = weightL[0], lastT = tempAll[0];
+    var headBtn = function (cls, txt, fn) { return h("button", { type: "button", class: "avg tap " + cls, onclick: fn, text: txt + " ›" }); };
+    var hot7 = temp7.filter(measHot).length;
 
     mount(h("main", { class: "screen" },
       h("span", { class: "eyebrow", text: S.child.first_name + " · 7 derniers jours" }),
       h("h1", { class: "title-l", text: "Tendances" }),
-      rhythm,
-      barChart({ title: "Sommeil / 24 h", cls: "sommeil", days: days, values: sleepH, max: 20, band: [14, 17], bandLabel: "repère 14 à 17 h", avg: mean(sleepH), fmt: function (x) { return dur(x * 60); } }),
-      barChart({ title: "Repas / 24 h", cls: "repas", days: days, values: feeds, max: 15, band: [8, 12], bandLabel: "repère 8 à 12", avg: mean(feeds), fmt: dec,
+      rhythmCard(days),
+      barChart({ title: "Sommeil / 24 h", cls: "sommeil", days: days, values: sleepH, max: 20, band: [14, 17], bandLabel: "repère 14 à 17 h", avg: mean(sleepH), fmt: function (x) { return dur(x * 60); },
+        onDay: function (i) { sheetSleepDetail(days[i]); }, onAll: function () { sheetSleepDetail(null); } }),
+      barChart({ title: "Repas / 24 h", cls: "repas", days: days, values: feeds, max: 15, band: [8, 12], bandLabel: "repère 8 à 12", avg: mean(feeds), fmt: dec, fmtDay: function (x) { return x + " repas"; },
+        onDay: function (i) { sheetFeedDetail(days[i]); }, onAll: function () { sheetFeedDetail(null); },
         extra: h("div", { class: "stats" },
           stat(mean(breastMin) ? dur(mean(breastMin)) : "-", "au sein / jour"),
           stat(gaps.length ? dur(gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length) : "-", "écart moyen"),
           stat(left + right ? Math.round(left / (left + right) * 100) + " / " + Math.round(right / (left + right) * 100) : "-", "% gauche / droit")) }),
-      barChart({ title: "Couches mouillées", cls: "couche", days: days, values: wet, max: 10, band: [6, 8], bandLabel: "repère 6 à 8", avg: mean(wet), fmt: dec, low: true }),
+      diaperCard(),
       h("section", { class: "card chart" },
-        h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Pleurs par heure" }), h("span", { class: "avg pleurs", text: cryMin ? Math.round(cryMin / Math.max(1, cryDays)) + NB + "min / jour" : "aucune donnée" })),
+        h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Pleurs par heure" }), headBtn("pleurs", cryMin ? Math.round(cryMin / Math.max(1, cryDays)) + NB + "min / jour" : "aucune donnée", function () { sheetCryDetail(null); })),
         heat, h("div", { class: "heat-x" }, hourAxis())),
       h("section", { class: "card chart" },
-        h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Poids" }), wBody), wWrap),
+        h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Température" }), headBtn("sante", lastT ? measVal(lastT) + " le " + shortDate(lastT.measured_at) : "aucune donnée", function () { sheetMeasList("temp_dc"); })),
+        curve(temp7, { cls: "temp", aria: "Courbe de température sur 7 jours", empty: temp7.length || !tempAll.length ? (canWrite ? "Notez une température avec Plus, puis Température" : "Aucune température notée") : "Aucune température sur 7 jours",
+          val: function (m) { return m.value / 10; }, pad: 0.3, lo: 36.5, hi: 37.8, alert: 38, alertLabel: "38 °C", t0: days[0], t1: days[0] + 7 * DAY_MS, axis: [shortDate(days[0]), "auj."] }),
+        temp7.length ? h("p", { class: "small muted", text: temp7.length + " relevé" + (temp7.length > 1 ? "s" : "") + " sur 7 jours" + (hot7 ? ", " + hot7 + " à 38 °C ou plus" : "") + ". Touchez un point pour le détail." }) : null),
+      h("section", { class: "card chart" },
+        h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Poids" }), headBtn("sante", lastW ? measVal(lastW) + " le " + shortDate(lastW.measured_at) : "aucune donnée", function () { sheetMeasList("weight_g"); })),
+        curve(weightL, { aria: weightL.length ? "Courbe de poids" : "Courbe de poids vide", empty: canWrite ? "Notez un poids avec Plus, puis Poids" : "Aucun poids noté", val: function (m) { return m.value / 1000; }, pad: 0.1 })),
       h("p", { class: "small muted", text: "Repères indicatifs, à discuter avec la sage-femme ou le pédiatre. Sommeil : National Sleep Foundation (0 à 3 mois). Repas : AFPA, premier mois. Couches : Manuel MSD." })));
     appEl.append(dock("tendances", canWrite));
   }
@@ -2792,15 +3107,20 @@
   function dayView(d0, isToday, canWrite) {
     var dayEvs = S.events.filter(function (e) { var t = new Date(e.started_at).getTime(); return t >= d0 && t < d0 + DAY_MS; });
     var appts = apptsIn(d0, d0 + DAY_MS);
+    if (MEAS === null) loadMeasures();
+    var dayMeas = measIn(d0, d0 + DAY_MS);
     var mini = h("div", { class: "seg mini" }, [[false, "Frise"], [true, "Liste"]].map(function (o) {
       return h("button", { "aria-pressed": J.list === o[0] ? "true" : "false", onclick: function () { J.list = o[0]; journalSave(); screenJournal(); }, text: o[1] });
     }));
     var body;
     if (J.list) {
-      var list = dayEvs.slice().sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); });
+      // Saisies et mesures (poids, température) mêlées, plus récentes d'abord
+      var list = dayEvs.map(function (e) { return { t: new Date(e.started_at).getTime(), e: e }; })
+        .concat(dayMeas.map(function (m) { return { t: new Date(m.measured_at).getTime(), m: m }; }))
+        .sort(function (a, b) { return b.t - a.t; });
       body = h("section", { class: "card" }, h("div", { class: "row between" }, h("b", { class: "title-m", text: dayLabel(d0) }), mini),
         appts.length ? h("div", { class: "list" }, appts.map(apptRow)) : null,
-        h("div", { class: "list" }, list.length ? list.map(function (e) { return eventRow(e, canWrite); }) : h("span", { class: "empty", text: "Aucune saisie ce jour." })));
+        h("div", { class: "list" }, list.length ? list.map(function (x) { return x.m ? measRow(x.m) : eventRow(x.e, canWrite); }) : h("span", { class: "empty", text: "Aucune saisie ce jour." })));
     } else {
       var PX = 28, grid = h("div", { class: "tl-body", vars: { height: (24 * PX) + "px" } });
       for (var i = 0; i <= 24; i++) grid.append(h("div", { class: "tl-hour" + (i % 3 === 0 ? " major" : ""), vars: { top: (i * PX) + "px" } }, h("span", { text: i % 2 === 0 && i < 24 ? pad(i) + ":00" : "" })));
@@ -2831,6 +3151,14 @@
         var t = { cry: "Pleurs", bath: "Bain", note: "Note", "feed.pump": "Tire-lait" }[x.e.type];
         if (x.e.type === "cry" && x.e.ended_at && x.min >= 1) t += " " + Math.round(x.min) + "'";
         grid.append(block(3, x.a, x.b, x.e.type === "cry" ? "pleurs" : x.e.type === "note" ? "neutre" : "sante", t, 20, x.e));
+      });
+      dayMeas.forEach(function (m) {
+        var a = (new Date(m.measured_at) - d0) / 3600000;
+        var el = h("div", { class: "tl-ev tl-c3 tap " + (measHot(m) ? "pleurs" : "sante"), vars: { top: (a * PX) + "px", height: "20px" }, role: "button", tabindex: "0",
+          "aria-label": measName(m) + " " + measVal(m) + ", " + hhmm(m.measured_at) }, h("span", { text: m.kind === "temp_dc" ? measNum(m) + "°" : measNum(m) + NB + "kg" }));
+        el.addEventListener("click", function () { sheetMeas(m); });
+        el.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); sheetMeas(m); } });
+        grid.append(el);
       });
       appts.forEach(function (ap) {
         var a = (new Date(ap.starts_at) - d0) / 3600000, b = Math.min(24, (apptEnd(ap) - d0) / 3600000);
