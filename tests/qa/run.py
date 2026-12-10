@@ -740,6 +740,24 @@ def run_all(d, rv):
         S("Écran %s" % nom, lambda h=h: d.open("qa=auth", h), wait=1200)
     S("Journal : vue semaine", lambda: (d.open("qa=auth", "#/journal"), d.tap(".seg button:last-child") if d.exists(".seg button") else None), wait=900)
 
+    # 9 bis. v0.19.0 : poids et température au journal, tendances touchables, Rythme au choix
+    def jliste():
+        d.open("qa=auth", "#/journal"); d.tap(".seg button:first-child"); ready(d, ".seg.mini button:last-child"); d.tap(".seg.mini button:last-child")
+    S("Journal : poids et température en liste", jliste, lambda c: [] if js("document.querySelectorAll('main .item.meas').length") >= 2 and "4,12" in (js("__qa.text('main .item.meas[data-kind=weight_g] .mval')") or "") else "Mesures absentes du journal (%s)" % js("__qa.text('main .list')"), wait=1500)
+    S("Journal : toucher la température", lambda: d.tap('main .item.meas[data-kind="temp_dc"]'), lambda c: [] if d.exists(".sheet input") and "Température" in (js("__qa.text('.sheet h2')") or "") else "La fiche Température ne s'ouvre pas", wait=900)
+    S("Température : corriger et enregistrer", lambda: (js("(function(){var i=document.querySelector('.sheet input'); i.value='37,8'; i.dispatchEvent(new Event('input')); return 1;})()"), press(d, ".sheet .edit-acts .btn.primary")),
+      lambda c: [] if "37,8" in (js("__qa.text('main .item.meas[data-kind=temp_dc] .mval')") or "") else "La température n'a pas été modifiée (%s)" % js("__qa.text('.toast')"), wait=1200)
+    S("Journal : frise avec les mesures", lambda: d.tap(".seg.mini button:first-child"), lambda c: [] if d.exists(".tl-ev.tl-c3.sante") else "Mesures absentes de la frise", wait=900)
+    S("Tendances : courbe de température", lambda: d.open("qa=auth", "#/tendances"), lambda c: [] if d.exists(".wchart.temp .wdot") and d.exists(".wchart.temp .wdot.hot") else "Courbe de température absente ou sans relevé à 38 °C", wait=1500)
+    S("Tendances : toucher un jour (couches)", lambda: d.tap(".chart:has(.tr-seg) .bars .col:nth-child(6)"), lambda c: [] if "Couches" in (js("__qa.text('.sheet h2')") or "") else "Le détail du jour ne s'ouvre pas (%s)" % js("__qa.text('.sheet h2')"), wait=900)
+    S("Détail : passer à « Toutes »", lambda: d.tap(".sheet .det-seg button:last-child"), lambda c: [] if "Couches ·" in (js("__qa.text('.sheet h2')") or "") else "Le filtre ne change pas la liste (%s)" % js("__qa.text('.sheet h2')"), wait=700)
+    S("Tendances : total du sommeil", lambda: (press(d, ".sheet .row .btn.ghost"), ready(d, ".chart .avg.sommeil"), d.tap(".chart .avg.sommeil")), lambda c: [] if "7 jours" in (js("__qa.text('.sheet h2')") or "") and d.exists(".sheet .det-stats") else "Le détail des 7 jours ne s'ouvre pas", wait=900, ignore=("La fiche défile",))
+    S("Couches : vue « Toutes »", lambda: (press(d, ".sheet .row .btn.ghost"), ready(d, ".tr-seg button:last-child"), d.tap(".tr-seg button:last-child")), lambda c: [] if d.exists(".bars .fill.deux") and d.exists(".bars .fill.couche") else "Barres empilées absentes", wait=900)
+    for v, sel, nom in (("horloge", ".rh-clock", "Horloge"), ("heures", ".rh-hbars", "Heures"), ("siestes", ".rh-naps", "Siestes"), ("frise", ".rhythm .rrow", "Frise")):
+        S("Rythme : vue %s" % nom, lambda v=v: d.tap(".rh-seg button:nth-child(%d)" % (["frise", "horloge", "heures", "siestes"].index(v) + 1)),
+          lambda c, sel=sel, nom=nom: [] if d.exists(sel) else "La vue %s ne s'affiche pas" % nom, wait=900)
+    S("Rythme : toucher un jour ouvre le journal", lambda: d.tap(".rhythm .rrow:nth-child(5)"), lambda c: [] if c.get("hash") == "#/journal" else "Le journal ne s'ouvre pas (%s)" % c.get("hash"), wait=1200)
+
     # 10. Invitation à donner son avis après une saisie
     def avis():
         d.open("qa=auth&fx=avis,nosleep")

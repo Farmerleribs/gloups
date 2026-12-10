@@ -44,6 +44,12 @@
   if (has("nosleep")) events = events.filter(function (e) { return e.id !== "e1"; });
   if (has("longbreast")) events.push(ev("e9", "feed.breast", 100, null, { side: "right" }));   // minuteur de tétée oublié (plus de 1 h 20)
   if (has("empty")) events = [];
+  // Mesures : poids et températures (une à 38,2 °C il y a 2 jours, une ce matin)
+  var mz = function (id, kind, value, m, method, by) { return { id: id, family_id: F, child_id: CH, kind: kind, value: value, method: method, measured_at: iso(m), created_by: by || U }; };
+  var MEAS = has("empty") ? [] : [
+    mz("w1", "weight_g", 3420, 30000, "doctor"), mz("w2", "weight_g", 3610, 15000, "home"), mz("w3", "weight_g", 3900, 1000, "home", C2), mz("w4", "weight_g", 4120, 80, "home"),
+    mz("t1", "temp_dc", 371, 60 * 24 * 4, "axillary"), mz("t2", "temp_dc", 382, 60 * 24 * 2 + 30, "rectal", C2), mz("t3", "temp_dc", 379, 60 * 24 * 2 - 120, "rectal"), mz("t4", "temp_dc", 374, 40, "rectal", C2)
+  ];
   var APPTS = [
     { id: "ap1", family_id: F, child_id: CH, title: "Pédiatre", kind: "pediatre", starts_at: fut(60 * 26), ends_at: fut(60 * 26 + 30), location: "Cabinet du Dr Martin", notes: "Carnet de santé", reminders: ["veille", "1h"] },
     { id: "ap3", family_id: F, child_id: null, title: "Vaccins 2 mois", kind: "vaccin", starts_at: fut(60 * 24 * 12), ends_at: null, location: "PMI", notes: null, reminders: [] }
@@ -148,7 +154,13 @@
       return ok(APPTS);
     }
     if (has_("/rest/v1/calendar_feeds")) return ok([]);
-    if (has_("/rest/v1/measurements")) return ok(method === "POST" ? [Object.assign({ id: "m-" + (++nid) }, body)] : [{ value: 3420, measured_at: iso(30000) }, { value: 3610, measured_at: iso(15000) }, { value: 3900, measured_at: iso(1000) }]);
+    if (has_("/rest/v1/measurements")) {
+      if (method === "POST") { var mr = Object.assign({ id: "m-" + (++nid), created_by: U }, Array.isArray(body) ? body[0] : body); MEAS.unshift(mr); return ok([mr]); }
+      if (method === "PATCH") { var mid = eqParam(path, "id"); var mh = MEAS.filter(function (x) { return x.id === mid; }); mh.forEach(function (x) { Object.assign(x, body); }); return ok(mh); }
+      var ml = MEAS.filter(function (x) { return !x.deleted_at; });
+      if (has_("kind=eq.weight_g")) ml = ml.filter(function (x) { return x.kind === "weight_g"; });
+      return ok(ml.slice().sort(function (a, b) { return a.measured_at < b.measured_at ? 1 : -1; }));
+    }
     if (has_("/rest/v1/profiles")) return ok([{ id: U, first_name: "Axel" }]);
     if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: { twins: true } } }]);
     if (has_("/rest/v1/family_members")) return ok([{ user_id: U, role: "parent", status: "active", profiles: { first_name: "Axel" } }, { user_id: C2, role: "parent", status: "active", profiles: { first_name: "Capucine" } }]);
