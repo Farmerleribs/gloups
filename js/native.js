@@ -11,7 +11,7 @@
   var Social = plugin("SocialLogin"), Haptics = plugin("Haptics"), StatusBar = plugin("StatusBar"), Splash = plugin("SplashScreen"), App = plugin("App");
 
   // Identifiants Google : client iOS (propre à l'app) et client web (celui du site, accepté par Supabase)
-  N.GOOGLE_IOS_CLIENT_ID = "";
+  N.GOOGLE_IOS_CLIENT_ID = "173413659711-tk3nlcj2t8g78av5l5gs9s6kemj5s0ca.apps.googleusercontent.com";
   N.GOOGLE_WEB_CLIENT_ID = "173413659711-9o3rmks12srae5plp79usag0d496e5kf.apps.googleusercontent.com";
 
   var ready = null;

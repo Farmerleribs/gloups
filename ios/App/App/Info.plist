@@ -12,6 +12,19 @@
 	<false/>
 	<key>CFBundleDisplayName</key>
         <string>Gloups</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>google</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.173413659711-tk3nlcj2t8g78av5l5gs9s6kemj5s0ca</string>
+			</array>
+		</dict>
+	</array>
+	<key>GIDClientID</key>
+	<string>173413659711-tk3nlcj2t8g78av5l5gs9s6kemj5s0ca.apps.googleusercontent.com</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
