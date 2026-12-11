@@ -1,0 +1,3346 @@
+{
+ "label": "chromium-15",
+ "steps": [
+  {
+   "n": 1,
+   "name": "Accueil sans compte (Safari)",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": null,
+    "pills": null,
+    "fab": null,
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "",
+   "sheet": null,
+   "shot": "001.png"
+  },
+  {
+   "n": 2,
+   "name": "Arrivée depuis Instagram (iPhone)",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": null,
+    "pills": null,
+    "fab": null,
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "",
+   "sheet": null,
+   "shot": "002.png"
+  },
+  {
+   "n": 3,
+   "name": "Instagram : « Continuer dans Instagram quand même »",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": null,
+    "pills": null,
+    "fab": null,
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "",
+   "sheet": null,
+   "shot": "003.png"
+  },
+  {
+   "n": 4,
+   "name": "Arrivée depuis Instagram (Android)",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": null,
+    "pills": null,
+    "fab": null,
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "",
+   "sheet": null,
+   "shot": "004.png"
+  },
+  {
+   "n": 5,
+   "name": "Compte sans famille",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": null,
+    "pills": null,
+    "fab": null,
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "",
+   "sheet": null,
+   "shot": "005.png"
+  },
+  {
+   "n": 6,
+   "name": "Accueil connecté, sommeil en cours",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "",
+   "sheet": null,
+   "shot": "006.png"
+  },
+  {
+   "n": 7,
+   "name": "Dernier repas : heures et minutes",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "",
+   "sheet": null
+  },
+  {
+   "n": 8,
+   "name": "Onglet Journal (minuteur en cours)",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 12,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/journal",
+   "sheet": null,
+   "shot": "008.png"
+  },
+  {
+   "n": 9,
+   "name": "Onglet Tendances (minuteur en cours)",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/tendances",
+   "sheet": null,
+   "shot": "009.png"
+  },
+  {
+   "n": 10,
+   "name": "Onglet Famille (minuteur en cours)",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/famille",
+   "sheet": null,
+   "shot": "010.png"
+  },
+  {
+   "n": 11,
+   "name": "Onglet Aujourd'hui (minuteur en cours)",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "011.png"
+  },
+  {
+   "n": 12,
+   "name": "Défiler la page d'accueil jusqu'en bas",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 660,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "012.png"
+  },
+  {
+   "n": 13,
+   "name": "Changer d'onglet après avoir défilé",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 12,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/journal",
+   "sheet": null,
+   "shot": "013.png"
+  },
+  {
+   "n": 14,
+   "name": "Glisser vers la gauche : onglet suivant",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/tendances",
+   "sheet": null,
+   "shot": "014.png"
+  },
+  {
+   "n": 15,
+   "name": "Glisser vers la droite : onglet précédent",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/journal",
+   "sheet": null,
+   "shot": "015.png"
+  },
+  {
+   "n": 16,
+   "name": "Retour à l'accueil",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "016.png"
+  },
+  {
+   "n": 17,
+   "name": "Toucher le minuteur sans glisser",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "017.png"
+  },
+  {
+   "n": 18,
+   "name": "Glisser le minuteur pour décaler le début",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "018.png"
+  },
+  {
+   "n": 19,
+   "name": "Glisser le minuteur ne change pas d'onglet",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "019.png"
+  },
+  {
+   "n": 20,
+   "name": "Rafraîchissement de l'écran : le minuteur ne bouge pas",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "020.png"
+  },
+  {
+   "n": 21,
+   "name": "Menu + ouvert pendant un rafraîchissement : il reste ouvert",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "021.png"
+  },
+  {
+   "n": 22,
+   "name": "Menu + : refermer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "022.png"
+  },
+  {
+   "n": 23,
+   "name": "Fiche Biberon",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 659,
+    "scroll": 0
+   },
+   "shot": "023.png"
+  },
+  {
+   "n": 24,
+   "name": "Fiche Biberon : fermer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "024.png"
+  },
+  {
+   "n": 25,
+   "name": "Fiche Tire-lait",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 492,
+    "scroll": 0
+   },
+   "shot": "025.png"
+  },
+  {
+   "n": 26,
+   "name": "Fiche Tire-lait : fermer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "026.png"
+  },
+  {
+   "n": 27,
+   "name": "Fiche Selles",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 673,
+    "scroll": 0
+   },
+   "shot": "027.png"
+  },
+  {
+   "n": 28,
+   "name": "Fiche Selles : fermer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "028.png"
+  },
+  {
+   "n": 29,
+   "name": "Fiche Pipi et selles",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 673,
+    "scroll": 0
+   },
+   "shot": "029.png"
+  },
+  {
+   "n": 30,
+   "name": "Fiche Pipi et selles : fermer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "030.png"
+  },
+  {
+   "n": 31,
+   "name": "Fiche Température",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 325,
+    "scroll": 0
+   },
+   "shot": "031.png"
+  },
+  {
+   "n": 32,
+   "name": "Fiche Température : fermer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "032.png"
+  },
+  {
+   "n": 33,
+   "name": "Fiche Poids",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 241,
+    "scroll": 0
+   },
+   "shot": "033.png"
+  },
+  {
+   "n": 34,
+   "name": "Fiche Poids : fermer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "034.png"
+  },
+  {
+   "n": 35,
+   "name": "Fiche Note",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 339,
+    "scroll": 0
+   },
+   "shot": "035.png"
+  },
+  {
+   "n": 36,
+   "name": "Fiche Note : fermer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "036.png"
+  },
+  {
+   "n": 37,
+   "name": "Bain : noté en un toucher",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "037.png"
+  },
+  {
+   "n": 38,
+   "name": "Fiche Sons apaisants",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 750,
+    "scroll": 97
+   },
+   "shot": "038.png"
+  },
+  {
+   "n": 39,
+   "name": "Fiche Sons apaisants : fermer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "039.png"
+  },
+  {
+   "n": 40,
+   "name": "Note : ouvrir la fiche",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 339,
+    "scroll": 0
+   },
+   "shot": "040.png"
+  },
+  {
+   "n": 41,
+   "name": "Note : taper au clavier",
+   "problems": [],
+   "notes": [
+    "Saisie : clic puis clavier"
+   ],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 339,
+    "scroll": 0
+   },
+   "shot": "041.png"
+  },
+  {
+   "n": 42,
+   "name": "Note : enregistrer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "042.png"
+  },
+  {
+   "n": 43,
+   "name": "Après le clavier : position du minuteur et de la barre",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "043.png"
+  },
+  {
+   "n": 44,
+   "name": "Après le clavier : onglet Journal",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 12,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/journal",
+   "sheet": null,
+   "shot": "044.png"
+  },
+  {
+   "n": 45,
+   "name": "Après le clavier : onglet Aujourd'hui",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "045.png"
+  },
+  {
+   "n": 46,
+   "name": "Note : la toucher pour la lire en entier",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 156,
+    "scroll": 0
+   },
+   "shot": "046.png"
+  },
+  {
+   "n": 47,
+   "name": "Note : fermer la lecture",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "047.png"
+  },
+  {
+   "n": 48,
+   "name": "Toucher une autre ligne ne modifie rien",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "048.png"
+  },
+  {
+   "n": 49,
+   "name": "Température : ouvrir",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 325,
+    "scroll": 0
+   },
+   "shot": "049.png"
+  },
+  {
+   "n": 50,
+   "name": "Température : taper 37,2 au clavier",
+   "problems": [],
+   "notes": [
+    "Saisie : clic puis clavier"
+   ],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 325,
+    "scroll": 0
+   },
+   "shot": "050.png"
+  },
+  {
+   "n": 51,
+   "name": "Température : enregistrer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "051.png"
+  },
+  {
+   "n": 52,
+   "name": "Après le clavier : onglet Famille",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/famille",
+   "sheet": null,
+   "shot": "052.png"
+  },
+  {
+   "n": 53,
+   "name": "Retour accueil",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "053.png"
+  },
+  {
+   "n": 54,
+   "name": "Poids : ouvrir",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 241,
+    "scroll": 0
+   },
+   "shot": "054.png"
+  },
+  {
+   "n": 55,
+   "name": "Poids : taper 4,1 au clavier",
+   "problems": [],
+   "notes": [
+    "Saisie : clic puis clavier"
+   ],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 241,
+    "scroll": 0
+   },
+   "shot": "055.png"
+  },
+  {
+   "n": 56,
+   "name": "Poids : fermer sans enregistrer, clavier ouvert",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "056.png"
+  },
+  {
+   "n": 57,
+   "name": "Après le clavier : onglet Journal",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 12,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/journal",
+   "sheet": null,
+   "shot": "057.png"
+  },
+  {
+   "n": 58,
+   "name": "Retour accueil",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "058.png"
+  },
+  {
+   "n": 59,
+   "name": "Selles : ouvrir",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 673,
+    "scroll": 0
+   },
+   "shot": "059.png"
+  },
+  {
+   "n": 60,
+   "name": "Selles : glisser les puces en diagonale (la fiche reste)",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 673,
+    "scroll": 0
+   },
+   "shot": "060.png"
+  },
+  {
+   "n": 61,
+   "name": "Selles : tirer la poignée vers le bas (la fiche se ferme)",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "061.png"
+  },
+  {
+   "n": 62,
+   "name": "Biberon : ouvrir",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 659,
+    "scroll": 0
+   },
+   "shot": "062.png"
+  },
+  {
+   "n": 63,
+   "name": "Biberon : glisser vers le haut",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 659,
+    "scroll": 0
+   },
+   "shot": "063.png"
+  },
+  {
+   "n": 64,
+   "name": "Biberon : la fiche n'a pas bougé",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 659,
+    "scroll": 0
+   },
+   "shot": "064.png"
+  },
+  {
+   "n": 65,
+   "name": "Biberon : régler l'heure à la règle",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 659,
+    "scroll": 0
+   },
+   "shot": "065.png"
+  },
+  {
+   "n": 66,
+   "name": "Biberon : fermer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "066.png"
+  },
+  {
+   "n": 67,
+   "name": "Appui long sur « Pleurs » : noter après coup",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 547,
+    "scroll": 0
+   },
+   "shot": "067.png"
+  },
+  {
+   "n": 68,
+   "name": "Arc : toucher le centre (rien ne bouge)",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 547,
+    "scroll": 0
+   },
+   "shot": "068.png"
+  },
+  {
+   "n": 69,
+   "name": "Arc : glisser une poignée",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 547,
+    "scroll": 0
+   },
+   "shot": "069.png"
+  },
+  {
+   "n": 70,
+   "name": "Arc : fermer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "070.png"
+  },
+  {
+   "n": 71,
+   "name": "Appui long sur un biberon : la fiche de modification s'ouvre",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 528,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 569,
+    "scroll": 0
+   },
+   "shot": "071.png"
+  },
+  {
+   "n": 72,
+   "name": "Modifier : glisser le biberon",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 528,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 569,
+    "scroll": 0
+   },
+   "shot": "072.png"
+  },
+  {
+   "n": 73,
+   "name": "Modifier : enregistrer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 528,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "073.png"
+  },
+  {
+   "n": 74,
+   "name": "Modifier : Annuler rétablit l'ancienne valeur",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 528,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "074.png"
+  },
+  {
+   "n": 75,
+   "name": "Appui long sur une note : modifier le texte",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 183,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 341,
+    "scroll": 0
+   },
+   "shot": "075.png"
+  },
+  {
+   "n": 76,
+   "name": "Modifier la note : fermer sans enregistrer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 183,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "076.png"
+  },
+  {
+   "n": 77,
+   "name": "Appui long sur un sommeil : début et fin sur l'arc",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 183,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": {
+    "h": 485,
+    "scroll": 0
+   },
+   "shot": "077.png"
+  },
+  {
+   "n": 78,
+   "name": "Modifier le sommeil : fermer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 183,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "078.png"
+  },
+  {
+   "n": 79,
+   "name": "Appui court puis glissé : pas de modification",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 528,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "079.png"
+  },
+  {
+   "n": 80,
+   "name": "Glisser une ligne à moitié (elle revient)",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 183,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "080.png"
+  },
+  {
+   "n": 81,
+   "name": "Glisser une ligne pour la supprimer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 183,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "081.png"
+  },
+  {
+   "n": 82,
+   "name": "Rétablir la ligne",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 183,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/",
+   "sheet": null,
+   "shot": "082.png"
+  },
+  {
+   "n": 83,
+   "name": "Écran Journal",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 431,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/journal",
+   "sheet": null,
+   "shot": "083.png"
+  },
+  {
+   "n": 84,
+   "name": "Écran Tendances",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/tendances",
+   "sheet": null,
+   "shot": "084.png"
+  },
+  {
+   "n": 85,
+   "name": "Écran Famille",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/famille",
+   "sheet": null,
+   "shot": "085.png"
+  },
+  {
+   "n": 86,
+   "name": "Écran Réglages et aide",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/reglages",
+   "sheet": null,
+   "shot": "086.png"
+  },
+  {
+   "n": 87,
+   "name": "Écran Tableau de bord",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/admin",
+   "sheet": null,
+   "shot": "087.png"
+  },
+  {
+   "n": 88,
+   "name": "Écran Installer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": null,
+    "pills": null,
+    "fab": null,
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/installer",
+   "sheet": null,
+   "shot": "088.png"
+  },
+  {
+   "n": 89,
+   "name": "Journal : vue semaine",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/journal",
+   "sheet": null,
+   "shot": "089.png"
+  },
+  {
+   "n": 90,
+   "name": "Journal : poids et température en liste",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/journal",
+   "sheet": null,
+   "shot": "090.png"
+  },
+  {
+   "n": 91,
+   "name": "Journal : toucher la température",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/journal",
+   "sheet": {
+    "h": 409,
+    "scroll": 0
+   },
+   "shot": "091.png"
+  },
+  {
+   "n": 92,
+   "name": "Température : corriger et enregistrer",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/journal",
+   "sheet": null,
+   "shot": "092.png"
+  },
+  {
+   "n": 93,
+   "name": "Journal : frise avec les mesures",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/journal",
+   "sheet": null,
+   "shot": "093.png"
+  },
+  {
+   "n": 94,
+   "name": "Tendances : courbe de température",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/tendances",
+   "sheet": null,
+   "shot": "094.png"
+  },
+  {
+   "n": 95,
+   "name": "Tendances : toucher un jour (couches)",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 759,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/tendances",
+   "sheet": {
+    "h": 399,
+    "scroll": 0
+   },
+   "shot": "095.png"
+  },
+  {
+   "n": 96,
+   "name": "Détail : passer à « Toutes »",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 759,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/tendances",
+   "sheet": {
+    "h": 366,
+    "scroll": 0
+   },
+   "shot": "096.png"
+  },
+  {
+   "n": 97,
+   "name": "Tendances : total du sommeil",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 159,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/tendances",
+   "sheet": {
+    "h": 750,
+    "scroll": 1518
+   },
+   "shot": "097.png"
+  },
+  {
+   "n": 98,
+   "name": "Couches : vue « Toutes »",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 711,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/tendances",
+   "sheet": null,
+   "shot": "098.png"
+  },
+  {
+   "n": 99,
+   "name": "Rythme : vue Horloge",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/tendances",
+   "sheet": null,
+   "shot": "099.png"
+  },
+  {
+   "n": 100,
+   "name": "Rythme : vue Heures",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/tendances",
+   "sheet": null,
+   "shot": "100.png"
+  },
+  {
+   "n": 101,
+   "name": "Rythme : vue Siestes",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/tendances",
+   "sheet": null,
+   "shot": "101.png"
+  },
+  {
+   "n": 102,
+   "name": "Rythme : vue Frise",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/tendances",
+   "sheet": null,
+   "shot": "102.png"
+  },
+  {
+   "n": 103,
+   "name": "Rythme : toucher un jour ouvre le journal",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     692,
+     393,
+     64
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "#/journal",
+   "sheet": null,
+   "shot": "103.png"
+  },
+  {
+   "n": 104,
+   "name": "Avis : saisie puis attente de l'invitation",
+   "problems": [],
+   "notes": [],
+   "pos": {
+    "dock": [
+     0,
+     787,
+     393,
+     65
+    ],
+    "pills": [
+     0,
+     756,
+     393,
+     0
+    ],
+    "fab": [
+     167,
+     766,
+     60,
+     60
+    ],
+    "scrollY": 0,
+    "vvTop": 0,
+    "H": 852
+   },
+   "hash": "",
+   "sheet": null,
+   "shot": "104.png"
+  }
+ ],
+ "problems": 0,
+ "date": "2026-12-11 16:53"
+}

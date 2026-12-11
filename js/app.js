@@ -182,7 +182,9 @@
     return x.slice(0, 8) + "-" + x.slice(8, 12) + "-" + x.slice(12, 16) + "-" + x.slice(16, 20) + "-" + x.slice(20);
   }
   function pad16(v) { return (v < 16 ? "0" : "") + v.toString(16); }
-  function isStandalone() { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; }
+  var NATIVE = window.GloupsNative || { isNative: false };
+  function vib(ms) { if (NATIVE.isNative) { NATIVE.tap(ms > 8 ? "medium" : "light"); return; } if (navigator.vibrate) try { navigator.vibrate(ms); } catch (x) { /* rien */ } }
+  function isStandalone() { return NATIVE.isNative || window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; }
   function errMsg(e) {
     if (!e) return "Erreur inconnue";
     var m = e.message || String(e);
@@ -327,6 +329,14 @@
   async function loadProfile() {
     var r = await sb.from("profiles").select("id, first_name").eq("id", S.user.id).maybeSingle();
     S.profile = r.data || { id: S.user.id, first_name: "" };
+    var pending = lsGet("gloups.pendingName");
+    if (pending) {
+      lsSet("gloups.pendingName", null);
+      if (!S.profile.first_name) {
+        var up = await sb.from("profiles").update({ first_name: pending.slice(0, 40) }).eq("id", S.user.id);
+        if (!up.error) S.profile.first_name = pending.slice(0, 40);
+      }
+    }
   }
   async function loadMemberships() {
     var r = await sb.from("family_members").select("family_id, role, status, families(id, name, timezone, settings)").eq("user_id", S.user.id).eq("status", "active");
@@ -611,7 +621,24 @@
     var b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
     return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("");
   }
+  // App iPhone : Se connecter avec Apple (exigé par l'App Store) et Google natif
+  function nativeButtons() {
+    var busy = false;
+    var go = async function (provider, b) {
+      if (busy) return; busy = true; b.classList.add("busy");
+      var r = await NATIVE.signIn(sb, provider);
+      busy = false; b.classList.remove("busy");
+      if (r.cancelled) return;
+      if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+      if (r.firstName) lsSet("gloups.pendingName", r.firstName);
+      track("action", "connexion_" + provider + "_app");
+    };
+    var apple = h("button", { class: "btn wl-apple full", type: "button", onclick: function () { go("apple", apple); } }, h("span", { class: "wl-alogo", "aria-hidden": "true", text: "\uF8FF" }), "Continuer avec Apple");
+    var google = NATIVE.hasGoogle() ? h("button", { class: "btn wl-gfb full", type: "button", onclick: function () { go("google", google); }, text: "Continuer avec Google" }) : null;
+    return h("div", { class: "wl-gbox stack" }, apple, google);
+  }
   function googleButton() {
+    if (NATIVE.isNative) return nativeButtons();
     var slot = h("div", { class: "wl-gslot" });
     var fallback = h("button", { class: "btn wl-gfb full", type: "button", onclick: signIn, text: "Continuer avec Google" });
     var help = h("button", { class: "wl-alt", type: "button", onclick: signIn, text: "Le bouton ne s'affiche pas ? Autre méthode" });
@@ -1059,7 +1086,7 @@
       lpCancel(); item.classList.add("press");
       lp = setTimeout(function () {
         lp = null; lpDone = true; item.classList.remove("press");
-        if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { /* rien */ }
+        vib(12);
         track("edit_open", e.type); sheetEdit(e);
       }, 500);
     });
@@ -1199,7 +1226,7 @@
         var lx = 0, ly = 0;
         btn.addEventListener("pointermove", function (e) { if (lp && Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly) > 12) cancel(); });
         btn.addEventListener("pointerdown", function (e) { lx = e.clientX; ly = e.clientY; lpDone = false; cancel(); lp = setTimeout(function () {
-          lpDone = true; lp = null; if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { /* rien */ }
+          lpDone = true; lp = null; vib(12);
           lsSet("gloups.lpUsed", "1"); track("fab", "apres_" + id); fabLevel(null); sheetAfter(id);
         }, 450); });
         ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) { btn.addEventListener(n, cancel); });
@@ -2062,7 +2089,7 @@
         else if (end < we) stopEdge();
       }
       var hh = Math.floor((drag === "start" ? start : end) / 3600000);
-      if (hh !== lastH) { lastH = hh; if (navigator.vibrate) try { navigator.vibrate(6); } catch (x) { /* rien */ } }
+      if (hh !== lastH) { lastH = hh; vib(6); }
       draw();
     }
     svg.addEventListener("pointerdown", function (e) {
@@ -3639,6 +3666,7 @@
         h("a", { href: "confidentialite.html", class: "btn full", text: "Confidentialité" }),
         h("a", { href: "conditions.html", class: "btn full", text: "Conditions d'utilisation" })),
       h("button", { class: "btn full", onclick: signOut, text: "Se déconnecter" }),
+      h("button", { class: "btn ghost full danger", onclick: sheetDeleteAccount, text: "Supprimer mon compte" }),
       h("span", { class: "small muted center", text: "Gloups " + CFG.version + " · données hébergées dans l'UE" })));
     appEl.append(dock("famille", S.role !== "lecture"));
   }
@@ -3718,7 +3746,7 @@
   function ping() {
     lastPing = Date.now();
     var ua = navigator.userAgent, plat = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(ua) ? "android" : "ordinateur";
-    sb.rpc("api_v1_ping", { p_platform: plat, p_standalone: isStandalone(), p_version: (window.GLOUPS_CONFIG && GLOUPS_CONFIG.version) || "" }).then(function () {}, function () {});
+    sb.rpc("api_v1_ping", { p_platform: plat, p_standalone: isStandalone(), p_version: ((window.GLOUPS_CONFIG && GLOUPS_CONFIG.version) || "") + (NATIVE.isNative ? "-app" : "") }).then(function () {}, function () {});
   }
   // Compteurs d'usage (écrans vus, boutons utilisés) : jamais de contenu ; détail par compte
   var USE = {};
@@ -4374,13 +4402,32 @@
     S.loading = false;
     route();
   }
+  // Suppression définitive du compte (exigence App Store) : export proposé avant
+  function sheetDeleteAccount() {
+    var alone = S.members && S.members.length <= 1;
+    openSheet("Supprimer mon compte", h("div", { class: "stack" },
+      h("p", { text: "Votre compte Gloups sera supprimé définitivement. Vous ne pourrez plus vous connecter avec." }),
+      h("p", { class: "small muted", text: alone
+        ? "Vous êtes le seul membre de « " + S.family.name + " » : la famille, les enfants et toutes les saisies seront effacés."
+        : "Les autres membres de « " + S.family.name + " » gardent la famille et les saisies. Les vôtres y restent, sans votre prénom." }),
+      armBtn("Supprimer définitivement", "Touchez encore pour confirmer", async function (b) {
+        b.disabled = true;
+        var r = await sb.rpc("api_v1_delete_account");
+        if (r.error) { b.disabled = false; toast(errMsg(r.error), { error: true }); return; }
+        closeSheet();
+        await signOut();
+        toast("Votre compte a été supprimé.");
+      })));
+  }
   async function signOut() {
+    if (NATIVE.isNative) NATIVE.signOut();
     if (S.channel) sb.removeChannel(S.channel);
     await sb.auth.signOut();
     ["gloups.family", "gloups.child"].forEach(function (k) { lsSet(k, null); });
     S.user = null; S.family = null; route();
   }
 
+  window.addEventListener("gloups:invite", function () { if (!S.user) route(); });
   sb.auth.onAuthStateChange(function (event, session) {
     if (event === "SIGNED_IN" && (!S.user || S.user.id !== session.user.id)) { S.session = session; S.user = session.user; boot(true); }
     if (event === "SIGNED_OUT") { S.user = null; }

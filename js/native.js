@@ -1,0 +1,81 @@
+// Pont vers l'app iPhone (Capacitor). Sur le site, ce fichier ne fait rien.
+// Les extensions natives sont appelées par leur nom, sans outil de compilation.
+(function () {
+  var C = window.Capacitor;
+  var native = !!(C && C.isNativePlatform && C.isNativePlatform());
+  var N = { isNative: native, platform: native ? C.getPlatform() : "web" };
+  window.GloupsNative = N;
+  if (!native) return;
+
+  function plugin(name) { return C.Plugins[name] || C.registerPlugin(name); }
+  var Social = plugin("SocialLogin"), Haptics = plugin("Haptics"), StatusBar = plugin("StatusBar"), Splash = plugin("SplashScreen"), App = plugin("App");
+
+  // Identifiants Google : client iOS (propre à l'app) et client web (celui du site, accepté par Supabase)
+  N.GOOGLE_IOS_CLIENT_ID = "";
+  N.GOOGLE_WEB_CLIENT_ID = "173413659711-9o3rmks12srae5plp79usag0d496e5kf.apps.googleusercontent.com";
+
+  var ready = null;
+  function init() {
+    if (!ready) {
+      var opts = { apple: {} };
+      if (N.GOOGLE_IOS_CLIENT_ID) opts.google = { iOSClientId: N.GOOGLE_IOS_CLIENT_ID, iOSServerClientId: N.GOOGLE_WEB_CLIENT_ID, mode: "online" };
+      ready = Social.initialize(opts);
+    }
+    return ready;
+  }
+  N.hasGoogle = function () { return !!N.GOOGLE_IOS_CLIENT_ID; };
+
+  function rnd() { return Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }
+  async function sha256hex(t) {
+    var b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+    return Array.from(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+  }
+  function cancelled(e) { return /cancel|annul|1001|-5/i.test((e && (e.code || e.message)) || ""); }
+
+  // Connexion native : le jeton d'identité est remis à Supabase, qui retrouve ou crée le même compte qu'en ligne.
+  // provider : "apple" ou "google". Renvoie { error } comme supabase-js, ou { cancelled: true }.
+  N.signIn = async function (sb, provider) {
+    try {
+      await init();
+      var raw = rnd(), hashed = await sha256hex(raw);
+      var options = provider === "apple" ? { scopes: ["email", "name"], nonce: hashed } : { scopes: ["email", "profile"], nonce: hashed };
+      var res = await Social.login({ provider: provider, options: options });
+      var r = res && res.result;
+      if (!r || !r.idToken) return { error: new Error("Pas de jeton d'identité reçu.") };
+      var out = await sb.auth.signInWithIdToken({ provider: provider, token: r.idToken, nonce: raw });
+      // Apple ne donne le prénom qu'à la première connexion : on le garde s'il manque au profil.
+      var given = provider === "apple" && r.profile && r.profile.givenName;
+      if (!out.error && given) out.firstName = given;
+      return out;
+    } catch (e) {
+      if (cancelled(e)) return { cancelled: true };
+      return { error: e };
+    }
+  };
+  N.signOut = function () { return init().then(function () { return Social.logout({ provider: "apple" }).catch(function () {}); }).catch(function () {}); };
+
+  // Petit retour haptique sur les saisies (léger, jamais insistant)
+  N.tap = function (kind) {
+    try {
+      if (kind === "success" || kind === "warning" || kind === "error") Haptics.notification({ type: kind.toUpperCase() });
+      else Haptics.impact({ style: kind === "medium" ? "MEDIUM" : "LIGHT" });
+    } catch (e) {}
+  };
+
+  // Liens gloups.info/?invite=CODE ouverts dans l'app
+  App.addListener("appUrlOpen", function (ev) {
+    try {
+      var u = new URL(ev.url), inv = u.searchParams.get("invite");
+      if (inv && /^[A-Za-z0-9-]{7,9}$/.test(inv)) {
+        localStorage.setItem("gloups.invite", inv.toUpperCase());
+        window.dispatchEvent(new CustomEvent("gloups:invite"));
+      }
+    } catch (e) {}
+  });
+
+  document.documentElement.classList.add("native");
+  document.addEventListener("DOMContentLoaded", function () {
+    try { StatusBar.setStyle({ style: "LIGHT" }); } catch (e) {}
+    setTimeout(function () { try { Splash.hide(); } catch (e) {} }, 300);
+  });
+})();
