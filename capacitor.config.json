@@ -1,0 +1,30 @@
+{
+  "appId": "info.gloups.app",
+  "appName": "Gloups",
+  "webDir": "www",
+  "backgroundColor": "#F4EFE4",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Gloups",
+    "limitsNavigationsToAppBoundDomains": false,
+    "preferredContentMode": "mobile"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "backgroundColor": "#1F4A3A",
+      "showSpinner": false
+    },
+    "LocalNotifications": {
+      "iconColor": "#1F4A3A"
+    },
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "apple": true,
+        "facebook": false,
+        "twitter": false
+      }
+    }
+  }
+}

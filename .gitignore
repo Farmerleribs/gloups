@@ -3,3 +3,6 @@ js/supabase.js
 fonts/*.woff2
 icons/*.png
 .DS_Store
+node_modules/
+www/
+tests/qa/out/

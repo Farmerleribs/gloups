@@ -182,7 +182,9 @@
     return x.slice(0, 8) + "-" + x.slice(8, 12) + "-" + x.slice(12, 16) + "-" + x.slice(16, 20) + "-" + x.slice(20);
   }
   function pad16(v) { return (v < 16 ? "0" : "") + v.toString(16); }
-  function isStandalone() { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; }
+  var NATIVE = window.GloupsNative || { isNative: false };
+  function vib(ms) { if (NATIVE.isNative) { NATIVE.tap(ms > 8 ? "medium" : "light"); return; } if (navigator.vibrate) try { navigator.vibrate(ms); } catch (x) { /* rien */ } }
+  function isStandalone() { return NATIVE.isNative || window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; }
   function errMsg(e) {
     if (!e) return "Erreur inconnue";
     var m = e.message || String(e);
@@ -327,6 +329,14 @@
   async function loadProfile() {
     var r = await sb.from("profiles").select("id, first_name").eq("id", S.user.id).maybeSingle();
     S.profile = r.data || { id: S.user.id, first_name: "" };
+    var pending = lsGet("gloups.pendingName");
+    if (pending) {
+      lsSet("gloups.pendingName", null);
+      if (!S.profile.first_name) {
+        var up = await sb.from("profiles").update({ first_name: pending.slice(0, 40) }).eq("id", S.user.id);
+        if (!up.error) S.profile.first_name = pending.slice(0, 40);
+      }
+    }
   }
   async function loadMemberships() {
     var r = await sb.from("family_members").select("family_id, role, status, families(id, name, timezone, settings)").eq("user_id", S.user.id).eq("status", "active");
@@ -611,7 +621,30 @@
     var b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
     return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("");
   }
+  function appleLogo() {
+    var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+    svg.setAttribute("viewBox", "0 0 814 1000"); svg.setAttribute("aria-hidden", "true");
+    p.setAttribute("d", "M788 341c-6 4-108 62-108 190 0 148 130 200 134 201-1 3-21 72-69 142-43 62-88 123-156 123s-86-40-164-40c-77 0-104 41-167 41s-106-57-156-128C44 788 0 667 0 553c0-184 120-282 238-282 63 0 115 41 155 41 38 0 97-44 168-44 27 0 124 3 188 73zM554 169c29-35 50-83 50-131 0-7-1-14-2-20-48 2-104 32-138 71-27 30-51 78-51 127 0 7 1 15 2 17 3 1 8 1 13 1 43 0 97-29 126-65z");
+    svg.appendChild(p); return svg;
+  }
+  // App iPhone : Se connecter avec Apple (exigé par l'App Store) et Google natif
+  function nativeButtons() {
+    var busy = false;
+    var go = async function (provider, b) {
+      if (busy) return; busy = true; b.classList.add("busy");
+      var r = await NATIVE.signIn(sb, provider);
+      busy = false; b.classList.remove("busy");
+      if (r.cancelled) return;
+      if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+      if (r.firstName) lsSet("gloups.pendingName", r.firstName);
+      track("action", "connexion_" + provider + "_app");
+    };
+    var apple = h("button", { class: "btn wl-apple full", type: "button", onclick: function () { go("apple", apple); } }, appleLogo(), "Continuer avec Apple");
+    var google = NATIVE.hasGoogle() ? h("button", { class: "btn wl-gfb full", type: "button", onclick: function () { go("google", google); }, text: "Continuer avec Google" }) : null;
+    return h("div", { class: "wl-gbox stack" }, apple, google);
+  }
   function googleButton() {
+    if (NATIVE.isNative) return nativeButtons();
     var slot = h("div", { class: "wl-gslot" });
     var fallback = h("button", { class: "btn wl-gfb full", type: "button", onclick: signIn, text: "Continuer avec Google" });
     var help = h("button", { class: "wl-alt", type: "button", onclick: signIn, text: "Le bouton ne s'affiche pas ? Autre méthode" });
@@ -858,9 +891,11 @@
         var others = CHILD_COLORS.map(function (c) { return c[0]; }).filter(function (c) { return c !== vals.color; });
         var add = await sb.from("children").insert(vals.more.map(function (n, i) { return { family_id: r.data, first_name: n, birth_date: vals.born ? vals.date : null, due_date: vals.born ? null : vals.date, color: others[i % others.length] }; }));
         if (add.error) toast(errMsg(add.error), { error: true });
-        await sb.from("families").update({ settings: { twins: true } }).eq("id", r.data);
         track("action", "inscription_multiples_" + (vals.more.length + 1));
       }
+      var st0 = { health_consent: { at: new Date().toISOString(), by: S.user.id } };
+      if (vals.more && vals.more.length) st0.twins = true;
+      await sb.from("families").update({ settings: st0 }).eq("id", r.data);
       lsSet("gloups.family", r.data);
       await boot(true);
       if (!isStandalone()) location.hash = "#/installer";
@@ -902,10 +937,16 @@
     }
     drawColors();
     var submit = h("button", { class: "btn primary full", type: "submit", text: opts.childOnly ? "Ajouter l'enfant" : "Créer la famille" });
+    // Consentement explicite aux données de santé (RGPD, article 9) : demandé une fois, à la création de la famille
+    var consent = opts.childOnly ? null : h("input", { type: "checkbox", class: "consent-box" });
+    var consentRow = consent ? h("label", { class: "consent" }, consent,
+      h("span", null, "J'accepte que Gloups enregistre les informations de santé de mon enfant (poids, température, médicaments, photos) pour les partager avec ma famille. ",
+        h("a", { href: "confidentialite.html", text: "En savoir plus" }))) : null;
     var form = h("form", { class: "stack", onsubmit: async function (e) {
       e.preventDefault();
       var more = opts.childOnly ? [] : extras.slice(0, mult - 1).map(function (x) { return x.value.trim(); });
       if (!child.value.trim() || !date.value || (!opts.childOnly && !fam.value.trim()) || more.some(function (x) { return !x; })) { toast("Complétez les champs.", { error: true }); return; }
+      if (consent && !consent.checked) { toast("Cochez la case d'accord pour créer le carnet.", { error: true }); consentRow.classList.add("shake-off"); return; }
       submit.disabled = true;
       await onSubmit({ family: fam.value.trim(), child: child.value.trim(), born: born, date: date.value, color: color, more: more });
       submit.disabled = false;
@@ -917,6 +958,7 @@
       bornSeg,
       h("label", { class: "field" }, dateLbl, date),
       h("div", { class: "field" }, h("span", { text: opts.childOnly ? "Couleur de l'enfant" : "Couleur (en cas de jumeaux, les autres en reçoivent une différente)" }), colors),
+      consentRow,
       submit);
     return form;
   }
@@ -954,7 +996,25 @@
   }
 
   /* ---------- Écran : accueil ---------- */
+  var consentAsked = false;
+  function askHealthConsent() {
+    if (consentAsked || S.role !== "parent" || !S.family || (S.family.settings && S.family.settings.health_consent)) return;
+    if ((typeof TOUR !== "undefined" && TOUR.on) || document.documentElement.classList.contains("sheet-open") || location.hash.replace(/^#\/?/, "")) return;
+    consentAsked = true;
+    var ok = h("button", { class: "btn primary full", onclick: async function () {
+      ok.disabled = true;
+      var st = Object.assign({}, S.family.settings || {}, { health_consent: { at: new Date().toISOString(), by: S.user.id } });
+      var u = await sb.from("families").update({ settings: st }).eq("id", S.family.id);
+      if (u.error) { ok.disabled = false; toast(errMsg(u.error), { error: true }); return; }
+      S.family.settings = st; closeSheet(); toast("Merci, c'est noté.");
+    }, text: "J'accepte" });
+    openSheet("Vos données de santé", h("div", { class: "stack" },
+      h("p", { text: "Gloups enregistre des informations de santé de votre enfant : poids, température, médicaments, photos de couches. Elles restent réservées à votre famille, hébergées dans l'Union européenne, et ne sont jamais revendues." }),
+      h("p", { class: "small muted" }, "Pour continuer à les enregistrer, nous avons besoin de votre accord explicite. Vous pouvez le retirer à tout moment en supprimant votre compte. ", h("a", { href: "confidentialite.html", text: "En savoir plus" })),
+      ok));
+  }
   function screenHome() {
+    setTimeout(askHealthConsent, 1500);
     var c = S.child;
     if (!c) { mount(h("main", { class: "screen plain" }, h("h1", { class: "title-l", text: "Aucun enfant" }), S.role === "parent" ? familyForm(addChild, { childOnly: true }) : h("p", { text: "Demandez à un parent d'ajouter l'enfant." }))); return; }
     var today = startOfDay(new Date()).getTime();
@@ -1059,7 +1119,7 @@
       lpCancel(); item.classList.add("press");
       lp = setTimeout(function () {
         lp = null; lpDone = true; item.classList.remove("press");
-        if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { /* rien */ }
+        vib(12);
         track("edit_open", e.type); sheetEdit(e);
       }, 500);
     });
@@ -1199,7 +1259,7 @@
         var lx = 0, ly = 0;
         btn.addEventListener("pointermove", function (e) { if (lp && Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly) > 12) cancel(); });
         btn.addEventListener("pointerdown", function (e) { lx = e.clientX; ly = e.clientY; lpDone = false; cancel(); lp = setTimeout(function () {
-          lpDone = true; lp = null; if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { /* rien */ }
+          lpDone = true; lp = null; vib(12);
           lsSet("gloups.lpUsed", "1"); track("fab", "apres_" + id); fabLevel(null); sheetAfter(id);
         }, 450); });
         ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) { btn.addEventListener(n, cancel); });
@@ -2062,7 +2122,7 @@
         else if (end < we) stopEdge();
       }
       var hh = Math.floor((drag === "start" ? start : end) / 3600000);
-      if (hh !== lastH) { lastH = hh; if (navigator.vibrate) try { navigator.vibrate(6); } catch (x) { /* rien */ } }
+      if (hh !== lastH) { lastH = hh; vib(6); }
       draw();
     }
     svg.addEventListener("pointerdown", function (e) {
@@ -2895,6 +2955,25 @@
       P.forEach(function (p) {
         wrap.append(h("button", { type: "button", class: "wdot" + (measHot(p.m) ? " hot" : ""), "aria-label": measName(p.m) + " " + measVal(p.m) + " le " + fmtDayLong(p.t) + " à " + hhmm(p.t), vars: { left: (X(p.t) / 320 * 100) + "%", top: (Y(p.v) / 130 * 100) + "%" }, onclick: function () { sheetMeas(p.m); } }));
       });
+      // Valeur écrite à côté de chaque point, sans chevauchement
+      if (o.lbl) {
+        // Fièvres d'abord, puis du plus récent au plus ancien : au-dessus du point, sinon en dessous si la place est libre
+        // (ni autre valeur ni autre point). En dernier recours seulement, le point reste sans étiquette (le toucher l'affiche).
+        var order = P.slice().reverse(), boxes = [];
+        order = order.filter(function (p) { return measHot(p.m); }).concat(order.filter(function (p) { return !measHot(p.m); }));
+        var dots = P.map(function (p) { return { x: X(p.t) / 320 * 100, y: Y(p.v) / 130 * 100 }; });
+        var free = function (x, y, self) {
+          return !boxes.some(function (b) { return Math.abs(b.x - x) < 13 && Math.abs(b.y - y) < 11; }) &&
+            !dots.some(function (d) { return d !== self && Math.abs(d.x - x) < 8.5 && Math.abs(d.y - y) < 9; }) && y > 3 && y < 97;
+        };
+        order.forEach(function (p) {
+          var i = P.indexOf(p), px = dots[i].x, py = dots[i].y, up = py - 11.5, dn = py + 12.3;
+          var side = free(px, up, dots[i]) ? "above" : free(px, dn, dots[i]) ? "below" : null;
+          if (!side) return;
+          boxes.push({ x: px, y: side === "above" ? up : dn });
+          wrap.append(h("span", { class: "wlbl" + (side === "below" ? " below" : "") + (measHot(p.m) ? " hot" : ""), "aria-hidden": "true", vars: { left: Math.min(94, Math.max(6, px)) + "%", top: py + "%" }, text: o.lbl(p.m) }));
+        });
+      }
       if (o.axis) wrap.append(h("div", { class: "wax" }, h("span", { text: o.axis[0] }), h("span", { text: o.axis[1] })));
       return wrap;
     }
@@ -2925,13 +3004,53 @@
       h("section", { class: "card chart" },
         h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Température" }), headBtn("sante", lastT ? measVal(lastT) + " le " + shortDate(lastT.measured_at) : "aucune donnée", function () { sheetMeasList("temp_dc"); })),
         curve(temp7, { cls: "temp", aria: "Courbe de température sur 7 jours", empty: temp7.length || !tempAll.length ? (canWrite ? "Notez une température avec Plus, puis Température" : "Aucune température notée") : "Aucune température sur 7 jours",
-          val: function (m) { return m.value / 10; }, pad: 0.3, lo: 36.5, hi: 37.8, alert: 38, alertLabel: "38 °C", t0: days[0], t1: days[0] + 7 * DAY_MS, axis: [shortDate(days[0]), "auj."] }),
+          val: function (m) { return m.value / 10; }, lbl: function (m) { return measNum(m) + "°"; }, pad: 0.3, lo: 36.5, hi: 37.8, alert: 38, alertLabel: "38 °C", t0: days[0], t1: days[0] + 7 * DAY_MS, axis: [shortDate(days[0]), "auj."] }),
         temp7.length ? h("p", { class: "small muted", text: temp7.length + " relevé" + (temp7.length > 1 ? "s" : "") + " sur 7 jours" + (hot7 ? ", " + hot7 + " à 38 °C ou plus" : "") + ". Touchez un point pour le détail." }) : null),
       h("section", { class: "card chart" },
         h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Poids" }), headBtn("sante", lastW ? measVal(lastW) + " le " + shortDate(lastW.measured_at) : "aucune donnée", function () { sheetMeasList("weight_g"); })),
-        curve(weightL, { aria: weightL.length ? "Courbe de poids" : "Courbe de poids vide", empty: canWrite ? "Notez un poids avec Plus, puis Poids" : "Aucun poids noté", val: function (m) { return m.value / 1000; }, pad: 0.1 })),
+        curve(weightL, { aria: weightL.length ? "Courbe de poids" : "Courbe de poids vide", empty: canWrite ? "Notez un poids avec Plus, puis Poids" : "Aucun poids noté", val: function (m) { return m.value / 1000; }, lbl: function (m) { return (m.value / 1000).toFixed(2).replace(".", ","); }, pad: 0.1 }),
+        weightL.length ? h("p", { class: "small muted", text: "En kilos. Touchez un point pour le détail." }) : null),
+      notesCard(canWrite),
       h("p", { class: "small muted", text: "Repères indicatifs, à discuter avec la sage-femme ou le pédiatre. Sommeil : National Sleep Foundation (0 à 3 mois). Repas : AFPA, premier mois. Couches : Manuel MSD." })));
     appEl.append(dock("tendances", canWrite));
+  }
+
+  /* ---------- Notes : les retrouver ---------- */
+  function noteRow(e, canWrite) {
+    var who = S.profiles[e.created_by], t = new Date(e.started_at);
+    return h("button", { type: "button", class: "item note-row", "data-type": "note", "aria-label": "Lire la note du " + fmtDayLong(t) + " à " + hhmm(t), onclick: function () { if (canWrite) { track("edit_open", "note"); sheetEdit(e); } else sheetNoteRead(e); } },
+      h("span", { class: "when", text: t >= startOfDay(new Date()) ? "auj." : t >= startOfDay(new Date()).getTime() - DAY_MS ? "hier" : t.getDate() + NB + MONTHS[t.getMonth()] }),
+      h("span", { class: "badge", vars: { background: CAT_COLOR.neutre || "#8A8F87" } }),
+      h("span", { class: "what" }, h("b", { class: "note-txt", text: (e.data && e.data.text) || "" }), h("span", { text: [hhmm(t), who ? "par " + who : null].filter(Boolean).join(" · ") })));
+  }
+  function notesCard(canWrite) {
+    var list = S.events.filter(function (e) { return e.type === "note"; }).sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); });
+    return h("section", { class: "card chart notes-card" },
+      h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Notes" }), h("button", { type: "button", class: "avg tap neutre", onclick: function () { track("action", "notes_all"); sheetNotes(canWrite); }, text: "Toutes les notes ›" })),
+      list.length ? h("div", { class: "list" }, list.slice(0, 3).map(function (e) { return noteRow(e, canWrite); }))
+        : h("p", { class: "small muted", text: canWrite ? "Aucune note ces 7 derniers jours. Pour en écrire une : Plus, puis Note." : "Aucune note ces 7 derniers jours." }));
+  }
+  async function sheetNotes(canWrite) {
+    var q = h("input", { class: "input", type: "search", placeholder: "Chercher dans les notes", "aria-label": "Chercher dans les notes" });
+    var body = h("div", { class: "notes-all" }, h("p", { class: "small muted", text: "Chargement..." }));
+    var all = [];
+    function draw() {
+      var w = q.value.trim().toLowerCase();
+      var list = all.filter(function (e) { return !w || ((e.data && e.data.text) || "").toLowerCase().indexOf(w) >= 0; });
+      if (!list.length) { body.replaceChildren(h("p", { class: "small muted", text: all.length ? "Aucune note ne contient ce mot." : "Aucune note pour l'instant." })); return; }
+      var out = [], cur = null, grp = null;
+      list.forEach(function (e) {
+        var d = new Date(e.started_at), key = d.getFullYear() + "-" + d.getMonth();
+        if (key !== cur) { cur = key; grp = h("div", { class: "list" }); out.push(h("h3", { class: "notes-month", text: (function (m) { return m.charAt(0).toUpperCase() + m.slice(1); })(d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })) }), grp); }
+        grp.append(noteRow(e, canWrite));
+      });
+      body.replaceChildren.apply(body, out);
+    }
+    q.addEventListener("input", draw);
+    openSheet("Notes de " + S.child.first_name, h("div", { class: "stack det-sheet" }, q, body));
+    var r = await sb.from("events").select("id, type, started_at, ended_at, created_by, data, child_id, family_id").eq("child_id", S.child.id).eq("type", "note").is("deleted_at", null).order("started_at", { ascending: false }).limit(1000);
+    all = (r.error ? S.events.filter(function (e) { return e.type === "note"; }) : (r.data || [])).slice().sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); });
+    draw();
   }
 
   /* ---------- Rendez-vous ---------- */
@@ -3639,6 +3758,7 @@
         h("a", { href: "confidentialite.html", class: "btn full", text: "Confidentialité" }),
         h("a", { href: "conditions.html", class: "btn full", text: "Conditions d'utilisation" })),
       h("button", { class: "btn full", onclick: signOut, text: "Se déconnecter" }),
+      h("button", { class: "btn ghost full danger", onclick: sheetDeleteAccount, text: "Supprimer mon compte" }),
       h("span", { class: "small muted center", text: "Gloups " + CFG.version + " · données hébergées dans l'UE" })));
     appEl.append(dock("famille", S.role !== "lecture"));
   }
@@ -3718,7 +3838,7 @@
   function ping() {
     lastPing = Date.now();
     var ua = navigator.userAgent, plat = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(ua) ? "android" : "ordinateur";
-    sb.rpc("api_v1_ping", { p_platform: plat, p_standalone: isStandalone(), p_version: (window.GLOUPS_CONFIG && GLOUPS_CONFIG.version) || "" }).then(function () {}, function () {});
+    sb.rpc("api_v1_ping", { p_platform: plat, p_standalone: isStandalone(), p_version: ((window.GLOUPS_CONFIG && GLOUPS_CONFIG.version) || "") + (NATIVE.isNative ? "-app" : "") }).then(function () {}, function () {});
   }
   // Compteurs d'usage (écrans vus, boutons utilisés) : jamais de contenu ; détail par compte
   var USE = {};
@@ -4161,8 +4281,56 @@
   }
   window.addEventListener("keydown", function (e) { if (TOUR.on && e.key === "Escape") endTour(false); });
   var routeLater = 0;
+  // App iPhone : résumé pour le widget d'écran d'accueil et minuteur sur l'écran verrouillé
+  var nativeSyncT = null;
+  function nativeSync() {
+    if (!NATIVE.isNative || !NATIVE.widget) return;
+    clearTimeout(nativeSyncT);
+    nativeSyncT = setTimeout(function () {
+      try {
+        if (!S.child || !S.events) { NATIVE.widget(null); return; }
+        var t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        var mine = S.events.filter(function (e) { return e.child_id === S.child.id; });
+        var lastIn = function (pred) { return mine.find(function (e) { return pred(e) && e.ended_at; }) || mine.find(pred) || null; };
+        var feed = lastIn(function (e) { return CAT[e.type] === "repas"; });
+        var sleep = lastIn(function (e) { return e.type === "sleep"; });
+        var diaper = lastIn(function (e) { return e.type === "diaper"; });
+        var run = mine.filter(function (e) { return !e.ended_at && (e.type === "sleep" || e.type === "feed.breast" || e.type === "cry"); })[0] || null;
+        var runSleep = mine.find(function (e) { return !e.ended_at && e.type === "sleep"; });
+        var runBreast = mine.find(function (e) { return !e.ended_at && e.type === "feed.breast"; });
+        var runTitle = run ? (run.type === "sleep" ? "Sommeil" : run.type === "cry" ? "Pleurs" : label(run)) : null;
+        NATIVE.widget({
+          child: S.child.first_name, color: S.child.color || "",
+          feedAt: feed ? (feed.ended_at || feed.started_at) : null, feedLabel: feed ? label(feed).replace("Tétée ", "Sein ") : null,
+          sleepRunning: !!(sleep && !sleep.ended_at), sleepAt: sleep ? (sleep.ended_at || sleep.started_at) : null,
+          diapers: mine.filter(function (e) { return e.type === "diaper" && new Date(e.started_at) >= t0; }).length,
+          diaperAt: diaper ? diaper.started_at : null,
+          runSleepId: runSleep ? runSleep.id : null, runBreastId: runBreast ? runBreast.id : null,
+          runBreastSide: runBreast && runBreast.data ? (runBreast.data.side === "left" || runBreast.data.side === "right" ? runBreast.data.side : "both") : null,
+          timer: run ? { id: run.id, kind: run.type, title: runTitle, child: S.child.first_name, startedAt: run.started_at } : null
+        });
+        // Boutons du widget : session partagée (jeton valable ~1 h) et saisies faites hors ligne à envoyer
+        if (NATIVE.widgetAuth && S.family && fab.canWrite) sb.auth.getSession().then(function (r) {
+          var se = r.data && r.data.session;
+          NATIVE.widgetAuth(se ? { url: CFG.supabaseUrl, key: CFG.supabaseKey, token: se.access_token, exp: se.expires_at || 0,
+            family: S.family.id, child: S.child.id, childName: S.child.first_name } : null);
+        });
+        if (NATIVE.widgetQueue && S.family) NATIVE.widgetQueue().then(flushWidgetQueue);
+      } catch (x) { /* le widget ne doit jamais gêner l'app */ }
+    }, 400);
+  }
+  async function flushWidgetQueue(ops) {
+    if (!ops || !ops.length) return;
+    for (var i = 0; i < ops.length; i++) {
+      var o = ops[i];
+      if (o.op === "start") await sb.from("events").upsert([{ id: o.id, family_id: o.family_id, child_id: o.child_id, type: o.type, data: o.data || {}, started_at: o.started_at, source: "shortcut" }], { onConflict: "id", ignoreDuplicates: true });
+      else if (o.op === "stop") await sb.from("events").update({ ended_at: o.ended_at }).eq("id", o.id).is("ended_at", null);
+    }
+    refresh();
+  }
   function route() {
     if (S.loading) return;
+    nativeSync();
     // Un geste est en cours (glisser une ligne, décaler un minuteur) : on redessine juste après, pas sous le doigt
     if (document.querySelector(".swipe.moving, .pill.drag")) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
     // Menu + ouvert : un rafraîchissement (chaque minute, saisie de l'autre parent, choix de l'enfant) ne doit pas le refermer
@@ -4374,13 +4542,32 @@
     S.loading = false;
     route();
   }
+  // Suppression définitive du compte (exigence App Store) : export proposé avant
+  function sheetDeleteAccount() {
+    var alone = S.members && S.members.length <= 1;
+    openSheet("Supprimer mon compte", h("div", { class: "stack" },
+      h("p", { text: "Votre compte Gloups sera supprimé définitivement. Vous ne pourrez plus vous connecter avec." }),
+      h("p", { class: "small muted", text: alone
+        ? "Vous êtes le seul membre de « " + S.family.name + " » : la famille, les enfants et toutes les saisies seront effacés."
+        : "Les autres membres de « " + S.family.name + " » gardent la famille et les saisies. Les vôtres y restent, sans votre prénom." }),
+      armBtn("Supprimer définitivement", "Touchez encore pour confirmer", async function (b) {
+        b.disabled = true;
+        var r = await sb.rpc("api_v1_delete_account");
+        if (r.error) { b.disabled = false; toast(r.error.code === "23503" ? "Votre famille a un achat enregistré : écrivez à contact@gloups.info et nous supprimerons le compte pour vous." : errMsg(r.error), { error: true }); return; }
+        closeSheet();
+        await signOut();
+        toast("Votre compte a été supprimé.");
+      })));
+  }
   async function signOut() {
+    if (NATIVE.isNative) { NATIVE.signOut(); if (NATIVE.widget) NATIVE.widget(null); if (NATIVE.widgetAuth) NATIVE.widgetAuth(null); }
     if (S.channel) sb.removeChannel(S.channel);
     await sb.auth.signOut();
     ["gloups.family", "gloups.child"].forEach(function (k) { lsSet(k, null); });
     S.user = null; S.family = null; route();
   }
 
+  window.addEventListener("gloups:invite", function () { if (!S.user) route(); });
   sb.auth.onAuthStateChange(function (event, session) {
     if (event === "SIGNED_IN" && (!S.user || S.user.id !== session.user.id)) { S.session = session; S.user = session.user; boot(true); }
     if (event === "SIGNED_OUT") { S.user = null; }
