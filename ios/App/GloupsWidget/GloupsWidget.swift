@@ -63,35 +63,59 @@ struct Stat: View {
     }
 }
 
+// Bouton du widget : lance ou arrête un minuteur sans ouvrir l'app (iOS 17)
+struct QuickButton: View {
+    let action: String
+    let label: String
+    let icon: String
+    let active: Bool
+    let compact: Bool
+    var body: some View {
+        let content = VStack(spacing: 3) {
+            Image(systemName: active ? "stop.fill" : icon).font(compact ? .caption : .subheadline.weight(.semibold))
+            Text(active ? "Arrêter" : label).font(.system(size: compact ? 10 : 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, minHeight: compact ? 40 : 44)
+        .foregroundStyle(active ? cream : green)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(active ? green : green.opacity(0.10)))
+        if #available(iOS 17.0, *) {
+            Button(intent: GloupsQuickIntent(action: action)) { content }.buttonStyle(.plain)
+        } else {
+            Link(destination: URL(string: "gloups://minuteur?action=" + action)!) { content }
+        }
+    }
+}
+
 struct GloupsHomeView: View {
     @Environment(\.widgetFamily) var family
     let entry: GloupsEntry
     var body: some View {
         if let s = entry.summary {
+            let compact = family == .systemSmall
+            let buttons = HStack(spacing: compact ? 5 : 8) {
+                QuickButton(action: "g", label: "Sein G", icon: "drop.fill", active: s.runBreastSide == "left", compact: compact)
+                QuickButton(action: "d", label: "Sein D", icon: "drop.fill", active: s.runBreastSide == "right", compact: compact)
+                QuickButton(action: "sommeil", label: "Sieste", icon: "moon.zzz.fill", active: s.sleepRunning == true, compact: compact)
+            }
             let feed = Stat(title: "Dernier repas", color: Color(red: 0.66, green: 0.42, blue: 0.13),
-                            since: GloupsShared.date(s.feedAt), detail: s.feedLabel ?? "aucun")
-            let sleepDate = GloupsShared.date(s.sleepAt)
+                            since: GloupsShared.date(s.feedAt), detail: s.runBreastId != nil ? "tétée en cours" : (s.feedLabel ?? "aucun"))
             let sleep = Stat(title: s.sleepRunning == true ? "Dort depuis" : "Éveillé depuis", color: night,
-                             since: sleepDate, detail: s.sleepRunning == true ? "sieste en cours" : "dernier sommeil")
-            VStack(alignment: .leading, spacing: 8) {
+                             since: GloupsShared.date(s.sleepAt), detail: s.sleepRunning == true ? "sieste en cours" : "dernier sommeil")
+            VStack(alignment: .leading, spacing: compact ? 6 : 8) {
                 HStack {
                     Text(s.child ?? "Gloups").font(.subheadline.weight(.bold)).foregroundStyle(green)
                     Spacer()
-                    Image(systemName: "moon.stars.fill").font(.caption).foregroundStyle(amber)
-                }
-                if family == .systemSmall {
-                    feed
-                    Spacer(minLength: 0)
-                    Text("\(s.diapers ?? 0) couche\((s.diapers ?? 0) > 1 ? "s" : "") aujourd'hui").font(.caption2).foregroundStyle(ink.opacity(0.7))
-                } else {
-                    HStack(alignment: .top, spacing: 10) {
-                        feed
-                        sleep
-                        Stat(title: "Couches", color: green, since: GloupsShared.date(s.diaperAt),
-                             detail: "\(s.diapers ?? 0) aujourd'hui")
+                    if !compact {
+                        Text("\(s.diapers ?? 0) couche\((s.diapers ?? 0) > 1 ? "s" : "") aujourd'hui").font(.caption2).foregroundStyle(ink.opacity(0.6))
                     }
-                    Spacer(minLength: 0)
                 }
+                if compact {
+                    feed
+                } else {
+                    HStack(alignment: .top, spacing: 10) { feed; sleep }
+                }
+                Spacer(minLength: 0)
+                buttons
             }
         } else {
             VStack(alignment: .leading, spacing: 6) {
@@ -112,7 +136,7 @@ struct GloupsHomeWidget: Widget {
             }
         }
         .configurationDisplayName("Gloups")
-        .description("Dernier repas, sommeil et couches d'un coup d'œil.")
+        .description("Dernier repas et sommeil, et un minuteur lancé d'un tap.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

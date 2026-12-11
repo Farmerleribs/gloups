@@ -18,6 +18,40 @@ enum GloupsShared {
         var diapers: Int?
         var diaperAt: String?
         var updatedAt: String?
+        // Minuteurs en cours (pour que les boutons du widget sachent arrêter ou changer de sein)
+        var runSleepId: String?
+        var runBreastId: String?
+        var runBreastSide: String?
+    }
+
+    // Accès à la base pour les boutons du widget (jeton de session de l'app, valable environ 1 h)
+    struct Auth: Codable {
+        var url: String
+        var key: String
+        var token: String
+        var exp: Double        // expiration du jeton, en secondes depuis 1970
+        var family: String
+        var child: String
+        var childName: String?
+    }
+    static let authKey = "gloups.widget.auth"
+    static let queueKey = "gloups.widget.queue"
+
+    static var store: UserDefaults? { UserDefaults(suiteName: appGroup) }
+
+    static func loadAuth() -> Auth? {
+        guard let raw = store?.string(forKey: authKey), let data = raw.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(Auth.self, from: data)
+    }
+
+    static func saveSummary(_ s: Summary) {
+        if let d = try? JSONEncoder().encode(s), let t = String(data: d, encoding: .utf8) { store?.set(t, forKey: summaryKey) }
+    }
+
+    static func iso(_ d: Date) -> String {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.string(from: d)
     }
 
     static func date(_ s: String?) -> Date? {

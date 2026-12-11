@@ -1,0 +1,117 @@
+import Foundation
+import WidgetKit
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
+#if canImport(AppIntents)
+import AppIntents
+#endif
+
+// Boutons du widget : lancer ou arrêter un minuteur sans ouvrir l'app.
+// La saisie part directement dans la base ; sans réseau ou si la session a expiré,
+// elle est gardée en attente et envoyée à la prochaine ouverture de l'app.
+enum GloupsQuick {
+    static func run(_ action: String) async {
+        guard var s = GloupsShared.loadSummary(), let auth = GloupsShared.loadAuth() else { return }
+        let now = Date(), at = GloupsShared.iso(now)
+        var ops: [[String: Any]] = []
+        func newId() -> String { UUID().uuidString.lowercased() }
+        func start(_ id: String, _ type: String, _ data: [String: Any]) -> [String: Any] {
+            ["op": "start", "id": id, "type": type, "data": data, "started_at": at, "family_id": auth.family, "child_id": auth.child]
+        }
+        func stop(_ id: String) -> [String: Any] { ["op": "stop", "id": id, "ended_at": at] }
+
+        switch action {
+        case "sommeil":
+            if let rid = s.runSleepId {
+                ops.append(stop(rid)); s.runSleepId = nil; s.sleepRunning = false
+            } else {
+                let id = newId(); ops.append(start(id, "sleep", [:])); s.runSleepId = id; s.sleepRunning = true
+            }
+            s.sleepAt = at
+        case "g", "d":
+            let side = action == "g" ? "left" : "right"
+            var sameSide = false
+            if let rid = s.runBreastId {
+                ops.append(stop(rid)); sameSide = s.runBreastSide == side
+                s.runBreastId = nil; s.runBreastSide = nil; s.feedAt = at
+            }
+            if !sameSide {
+                let id = newId(); ops.append(start(id, "feed.breast", ["side": side]))
+                s.runBreastId = id; s.runBreastSide = side; s.feedAt = at
+                s.feedLabel = side == "left" ? "Sein gauche" : "Sein droit"
+            }
+        default: return
+        }
+        GloupsShared.saveSummary(s)
+        for op in ops { if !(await send(op, auth)) { enqueue(op) } }
+        await syncActivity(s, child: auth.childName ?? s.child ?? "")
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    static func send(_ op: [String: Any], _ auth: GloupsShared.Auth) async -> Bool {
+        guard Date().timeIntervalSince1970 < auth.exp - 30 else { return false }
+        var req: URLRequest
+        var body: Any
+        if op["op"] as? String == "start" {
+            guard let u = URL(string: auth.url + "/rest/v1/events") else { return false }
+            req = URLRequest(url: u); req.httpMethod = "POST"
+            body = [["id": op["id"]!, "family_id": op["family_id"]!, "child_id": op["child_id"]!, "type": op["type"]!,
+                     "data": op["data"]!, "started_at": op["started_at"]!, "source": "shortcut"]]
+        } else {
+            guard let id = op["id"] as? String, let u = URL(string: auth.url + "/rest/v1/events?id=eq." + id) else { return false }
+            req = URLRequest(url: u); req.httpMethod = "PATCH"
+            body = ["ended_at": op["ended_at"]!]
+        }
+        req.setValue(auth.key, forHTTPHeaderField: "apikey")
+        req.setValue("Bearer " + auth.token, forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("return=minimal", forHTTPHeaderField: "Prefer")
+        req.timeoutInterval = 8
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        guard let (_, resp) = try? await URLSession.shared.data(for: req), let h = resp as? HTTPURLResponse else { return false }
+        return (200..<300).contains(h.statusCode)
+    }
+
+    static func enqueue(_ op: [String: Any]) {
+        let st = GloupsShared.store
+        var q = (st?.string(forKey: GloupsShared.queueKey)).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [[String: Any]] } ?? []
+        q.append(op)
+        if let d = try? JSONSerialization.data(withJSONObject: q), let t = String(data: d, encoding: .utf8) { st?.set(t, forKey: GloupsShared.queueKey) }
+    }
+
+    static func syncActivity(_ s: GloupsShared.Summary, child: String) async {
+        #if canImport(ActivityKit)
+        if #available(iOS 16.2, *) {
+            var id: String? = nil, kind = "", title = "", startedAt = Date()
+            if let b = s.runBreastId { id = b; kind = "feed.breast"; title = s.runBreastSide == "left" ? "Sein gauche" : "Sein droit"; startedAt = GloupsShared.date(s.feedAt) ?? Date() }
+            else if let z = s.runSleepId { id = z; kind = "sleep"; title = "Sommeil"; startedAt = GloupsShared.date(s.sleepAt) ?? Date() }
+            for a in Activity<GloupsTimerAttributes>.activities where a.attributes.eventId != id { await a.end(nil, dismissalPolicy: .immediate) }
+            guard let eid = id, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+            let state = GloupsTimerAttributes.ContentState(title: title, startedAt: startedAt)
+            if let a = Activity<GloupsTimerAttributes>.activities.first(where: { $0.attributes.eventId == eid }) {
+                await a.update(ActivityContent(state: state, staleDate: nil))
+            } else {
+                _ = try? Activity.request(attributes: GloupsTimerAttributes(eventId: eid, kind: kind, child: child),
+                                          content: ActivityContent(state: state, staleDate: nil), pushType: nil)
+            }
+        }
+        #endif
+    }
+}
+
+#if canImport(AppIntents)
+// Exécuté dans l'app, en arrière-plan, pour pouvoir démarrer l'Activité en direct
+@available(iOS 17.0, *)
+struct GloupsQuickIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Minuteur Gloups"
+    static var openAppWhenRun: Bool = false
+    @Parameter(title: "Action") var action: String
+    init() { action = "" }
+    init(action: String) { self.action = action }
+    func perform() async throws -> some IntentResult {
+        await GloupsQuick.run(action)
+        return .result()
+    }
+}
+#endif

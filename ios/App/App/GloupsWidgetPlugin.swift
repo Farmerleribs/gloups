@@ -13,8 +13,25 @@ public class GloupsWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startTimer", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "stopTimer", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "stopTimer", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setAuth", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takeQueue", returnType: CAPPluginReturnPromise)
     ]
+
+    // Session partagée avec les boutons du widget (vide = déconnecté)
+    @objc func setAuth(_ call: CAPPluginCall) {
+        let json = call.getString("json") ?? ""
+        if json.isEmpty { GloupsShared.store?.removeObject(forKey: GloupsShared.authKey) } else { GloupsShared.store?.set(json, forKey: GloupsShared.authKey) }
+        call.resolve()
+    }
+
+    // Saisies faites depuis le widget sans réseau : l'app les envoie puis vide la file
+    @objc func takeQueue(_ call: CAPPluginCall) {
+        let st = GloupsShared.store
+        let q = st?.string(forKey: GloupsShared.queueKey) ?? "[]"
+        st?.removeObject(forKey: GloupsShared.queueKey)
+        call.resolve(["json": q])
+    }
 
     @objc func update(_ call: CAPPluginCall) {
         let json = call.getString("json") ?? ""

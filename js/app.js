@@ -4237,6 +4237,8 @@
         var sleep = lastIn(function (e) { return e.type === "sleep"; });
         var diaper = lastIn(function (e) { return e.type === "diaper"; });
         var run = mine.filter(function (e) { return !e.ended_at && (e.type === "sleep" || e.type === "feed.breast" || e.type === "cry"); })[0] || null;
+        var runSleep = mine.find(function (e) { return !e.ended_at && e.type === "sleep"; });
+        var runBreast = mine.find(function (e) { return !e.ended_at && e.type === "feed.breast"; });
         var runTitle = run ? (run.type === "sleep" ? "Sommeil" : run.type === "cry" ? "Pleurs" : label(run)) : null;
         NATIVE.widget({
           child: S.child.first_name, color: S.child.color || "",
@@ -4244,10 +4246,28 @@
           sleepRunning: !!(sleep && !sleep.ended_at), sleepAt: sleep ? (sleep.ended_at || sleep.started_at) : null,
           diapers: mine.filter(function (e) { return e.type === "diaper" && new Date(e.started_at) >= t0; }).length,
           diaperAt: diaper ? diaper.started_at : null,
+          runSleepId: runSleep ? runSleep.id : null, runBreastId: runBreast ? runBreast.id : null,
+          runBreastSide: runBreast && runBreast.data ? (runBreast.data.side === "left" || runBreast.data.side === "right" ? runBreast.data.side : "both") : null,
           timer: run ? { id: run.id, kind: run.type, title: runTitle, child: S.child.first_name, startedAt: run.started_at } : null
         });
+        // Boutons du widget : session partagée (jeton valable ~1 h) et saisies faites hors ligne à envoyer
+        if (NATIVE.widgetAuth && S.family && fab.canWrite) sb.auth.getSession().then(function (r) {
+          var se = r.data && r.data.session;
+          NATIVE.widgetAuth(se ? { url: CFG.supabaseUrl, key: CFG.supabaseKey, token: se.access_token, exp: se.expires_at || 0,
+            family: S.family.id, child: S.child.id, childName: S.child.first_name } : null);
+        });
+        if (NATIVE.widgetQueue && S.family) NATIVE.widgetQueue().then(flushWidgetQueue);
       } catch (x) { /* le widget ne doit jamais gêner l'app */ }
     }, 400);
+  }
+  async function flushWidgetQueue(ops) {
+    if (!ops || !ops.length) return;
+    for (var i = 0; i < ops.length; i++) {
+      var o = ops[i];
+      if (o.op === "start") await sb.from("events").upsert([{ id: o.id, family_id: o.family_id, child_id: o.child_id, type: o.type, data: o.data || {}, started_at: o.started_at, source: "shortcut" }], { onConflict: "id", ignoreDuplicates: true });
+      else if (o.op === "stop") await sb.from("events").update({ ended_at: o.ended_at }).eq("id", o.id).is("ended_at", null);
+    }
+    refresh();
   }
   function route() {
     if (S.loading) return;
@@ -4481,7 +4501,7 @@
       })));
   }
   async function signOut() {
-    if (NATIVE.isNative) { NATIVE.signOut(); if (NATIVE.widget) NATIVE.widget(null); }
+    if (NATIVE.isNative) { NATIVE.signOut(); if (NATIVE.widget) NATIVE.widget(null); if (NATIVE.widgetAuth) NATIVE.widgetAuth(null); }
     if (S.channel) sb.removeChannel(S.channel);
     await sb.auth.signOut();
     ["gloups.family", "gloups.child"].forEach(function (k) { lsSet(k, null); });

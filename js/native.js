@@ -36,6 +36,10 @@
       if (timer) Widget.startTimer(timer).catch(function () {}); else Widget.stopTimer().catch(function () {});
     }
   };
+  N.widgetAuth = function (a) { Widget.setAuth({ json: a ? JSON.stringify(a) : "" }).catch(function () {}); };
+  N.widgetQueue = function () {
+    return Widget.takeQueue().then(function (r) { try { return JSON.parse((r && r.json) || "[]"); } catch (e) { return []; } }, function () { return []; });
+  };
   N.hasGoogle = function () { return !!N.GOOGLE_IOS_CLIENT_ID; };
 
   function rnd() { return Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }
