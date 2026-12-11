@@ -4195,8 +4195,36 @@
   }
   window.addEventListener("keydown", function (e) { if (TOUR.on && e.key === "Escape") endTour(false); });
   var routeLater = 0;
+  // App iPhone : résumé pour le widget d'écran d'accueil et minuteur sur l'écran verrouillé
+  var nativeSyncT = null;
+  function nativeSync() {
+    if (!NATIVE.isNative || !NATIVE.widget) return;
+    clearTimeout(nativeSyncT);
+    nativeSyncT = setTimeout(function () {
+      try {
+        if (!S.child || !S.events) { NATIVE.widget(null); return; }
+        var t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        var mine = S.events.filter(function (e) { return e.child_id === S.child.id; });
+        var lastIn = function (pred) { return mine.find(function (e) { return pred(e) && e.ended_at; }) || mine.find(pred) || null; };
+        var feed = lastIn(function (e) { return CAT[e.type] === "repas"; });
+        var sleep = lastIn(function (e) { return e.type === "sleep"; });
+        var diaper = lastIn(function (e) { return e.type === "diaper"; });
+        var run = mine.filter(function (e) { return !e.ended_at && (e.type === "sleep" || e.type === "feed.breast" || e.type === "cry"); })[0] || null;
+        var runTitle = run ? (run.type === "sleep" ? "Sommeil" : run.type === "cry" ? "Pleurs" : label(run)) : null;
+        NATIVE.widget({
+          child: S.child.first_name, color: S.child.color || "",
+          feedAt: feed ? (feed.ended_at || feed.started_at) : null, feedLabel: feed ? label(feed).replace("Tétée ", "Sein ") : null,
+          sleepRunning: !!(sleep && !sleep.ended_at), sleepAt: sleep ? (sleep.ended_at || sleep.started_at) : null,
+          diapers: mine.filter(function (e) { return e.type === "diaper" && new Date(e.started_at) >= t0; }).length,
+          diaperAt: diaper ? diaper.started_at : null,
+          timer: run ? { id: run.id, kind: run.type, title: runTitle, child: S.child.first_name, startedAt: run.started_at } : null
+        });
+      } catch (x) { /* le widget ne doit jamais gêner l'app */ }
+    }, 400);
+  }
   function route() {
     if (S.loading) return;
+    nativeSync();
     // Un geste est en cours (glisser une ligne, décaler un minuteur) : on redessine juste après, pas sous le doigt
     if (document.querySelector(".swipe.moving, .pill.drag")) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
     // Menu + ouvert : un rafraîchissement (chaque minute, saisie de l'autre parent, choix de l'enfant) ne doit pas le refermer
@@ -4426,7 +4454,7 @@
       })));
   }
   async function signOut() {
-    if (NATIVE.isNative) NATIVE.signOut();
+    if (NATIVE.isNative) { NATIVE.signOut(); if (NATIVE.widget) NATIVE.widget(null); }
     if (S.channel) sb.removeChannel(S.channel);
     await sb.auth.signOut();
     ["gloups.family", "gloups.child"].forEach(function (k) { lsSet(k, null); });

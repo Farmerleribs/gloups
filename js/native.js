@@ -23,6 +23,19 @@
     }
     return ready;
   }
+  // Widget d'écran d'accueil et Activité en direct (extension native GloupsWidget, dans le projet Xcode)
+  var Widget = plugin("GloupsWidget"), lastWidget = "", lastTimer = "";
+  N.widget = function (sum) {
+    var timer = sum && sum.timer ? sum.timer : null;
+    var w = sum ? Object.assign({}, sum, { timer: undefined, updatedAt: new Date().toISOString() }) : null;
+    var key = JSON.stringify(w && Object.assign({}, w, { updatedAt: 0 }));
+    if (key !== lastWidget) { lastWidget = key; Widget.update({ json: w ? JSON.stringify(w) : "" }).catch(function () {}); }
+    var tk = timer ? timer.id + "|" + timer.startedAt + "|" + timer.title : "";
+    if (tk !== lastTimer) {
+      lastTimer = tk;
+      if (timer) Widget.startTimer(timer).catch(function () {}); else Widget.stopTimer().catch(function () {});
+    }
+  };
   N.hasGoogle = function () { return !!N.GOOGLE_IOS_CLIENT_ID; };
 
   function rnd() { return Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }

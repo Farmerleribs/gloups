@@ -1,0 +1,173 @@
+import WidgetKit
+import SwiftUI
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
+
+private let green = Color(red: 0x1F / 255, green: 0x4A / 255, blue: 0x3A / 255)
+private let cream = Color(red: 0xF4 / 255, green: 0xEF / 255, blue: 0xE4 / 255)
+private let amber = Color(red: 0xE9 / 255, green: 0xB9 / 255, blue: 0x7A / 255)
+private let ink = Color(red: 0x1E / 255, green: 0x2A / 255, blue: 0x24 / 255)
+private let night = Color(red: 0x5B / 255, green: 0x55 / 255, blue: 0xA6 / 255)
+
+@main
+struct GloupsWidgetBundle: WidgetBundle {
+    var body: some Widget {
+        GloupsHomeWidget()
+        #if canImport(ActivityKit)
+        GloupsTimerLiveActivity()
+        #endif
+    }
+}
+
+// MARK: - Widget d'écran d'accueil
+
+struct GloupsEntry: TimelineEntry {
+    let date: Date
+    let summary: GloupsShared.Summary?
+}
+
+struct GloupsProvider: TimelineProvider {
+    func placeholder(in context: Context) -> GloupsEntry { GloupsEntry(date: Date(), summary: sample) }
+    func getSnapshot(in context: Context, completion: @escaping (GloupsEntry) -> Void) {
+        completion(GloupsEntry(date: Date(), summary: context.isPreview ? sample : (GloupsShared.loadSummary() ?? sample)))
+    }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<GloupsEntry>) -> Void) {
+        let e = GloupsEntry(date: Date(), summary: GloupsShared.loadSummary())
+        completion(Timeline(entries: [e], policy: .after(Date().addingTimeInterval(30 * 60))))
+    }
+    private var sample: GloupsShared.Summary {
+        let f = ISO8601DateFormatter()
+        return GloupsShared.Summary(child: "Léa", color: nil, feedAt: f.string(from: Date().addingTimeInterval(-95 * 60)), feedLabel: "Sein gauche",
+                                    sleepRunning: false, sleepAt: f.string(from: Date().addingTimeInterval(-40 * 60)), diapers: 4,
+                                    diaperAt: f.string(from: Date().addingTimeInterval(-60 * 60)), updatedAt: nil)
+    }
+}
+
+struct Stat: View {
+    let title: String
+    let color: Color
+    let since: Date?
+    let detail: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(color)
+            if let d = since {
+                Text(d, style: .relative).font(.headline).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7)
+            } else {
+                Text("-").font(.headline).foregroundStyle(ink)
+            }
+            Text(detail).font(.caption2).foregroundStyle(ink.opacity(0.6)).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct GloupsHomeView: View {
+    @Environment(\.widgetFamily) var family
+    let entry: GloupsEntry
+    var body: some View {
+        if let s = entry.summary {
+            let feed = Stat(title: "Dernier repas", color: Color(red: 0.66, green: 0.42, blue: 0.13),
+                            since: GloupsShared.date(s.feedAt), detail: s.feedLabel ?? "aucun")
+            let sleepDate = GloupsShared.date(s.sleepAt)
+            let sleep = Stat(title: s.sleepRunning == true ? "Dort depuis" : "Éveillé depuis", color: night,
+                             since: sleepDate, detail: s.sleepRunning == true ? "sieste en cours" : "dernier sommeil")
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(s.child ?? "Gloups").font(.subheadline.weight(.bold)).foregroundStyle(green)
+                    Spacer()
+                    Image(systemName: "moon.stars.fill").font(.caption).foregroundStyle(amber)
+                }
+                if family == .systemSmall {
+                    feed
+                    Spacer(minLength: 0)
+                    Text("\(s.diapers ?? 0) couche\((s.diapers ?? 0) > 1 ? "s" : "") aujourd'hui").font(.caption2).foregroundStyle(ink.opacity(0.7))
+                } else {
+                    HStack(alignment: .top, spacing: 10) {
+                        feed
+                        sleep
+                        Stat(title: "Couches", color: green, since: GloupsShared.date(s.diaperAt),
+                             detail: "\(s.diapers ?? 0) aujourd'hui")
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Gloups").font(.headline).foregroundStyle(green)
+                Text("Ouvrez l'app pour afficher le carnet de bébé.").font(.caption).foregroundStyle(ink.opacity(0.7))
+            }
+        }
+    }
+}
+
+struct GloupsHomeWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "GloupsHome", provider: GloupsProvider()) { entry in
+            if #available(iOS 17.0, *) {
+                GloupsHomeView(entry: entry).containerBackground(cream, for: .widget)
+            } else {
+                GloupsHomeView(entry: entry).padding().background(cream)
+            }
+        }
+        .configurationDisplayName("Gloups")
+        .description("Dernier repas, sommeil et couches d'un coup d'œil.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+// MARK: - Activité en direct : minuteur en cours sur l'écran verrouillé et dans la Dynamic Island
+
+#if canImport(ActivityKit)
+private func icon(_ kind: String) -> String {
+    switch kind {
+    case "sleep": return "moon.zzz.fill"
+    case "cry": return "waveform"
+    default: return "drop.fill"
+    }
+}
+
+struct GloupsTimerLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: GloupsTimerAttributes.self) { ctx in
+            HStack(spacing: 14) {
+                Image(systemName: icon(ctx.attributes.kind)).font(.title2).foregroundStyle(amber)
+                    .frame(width: 44, height: 44).background(Circle().fill(Color.white.opacity(0.12)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(ctx.state.title).font(.headline).foregroundStyle(cream)
+                    Text(ctx.attributes.child).font(.subheadline).foregroundStyle(cream.opacity(0.7))
+                }
+                Spacer()
+                Text(timerInterval: ctx.state.startedAt...Date.distantFuture, countsDown: false)
+                    .font(.title2.monospacedDigit().weight(.semibold)).foregroundStyle(cream)
+                    .multilineTextAlignment(.trailing).frame(maxWidth: 110)
+            }
+            .padding(16)
+            .activityBackgroundTint(green)
+            .activitySystemActionForegroundColor(cream)
+        } dynamicIsland: { ctx in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Label(ctx.state.title, systemImage: icon(ctx.attributes.kind)).font(.subheadline).foregroundStyle(amber)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    Text(timerInterval: ctx.state.startedAt...Date.distantFuture, countsDown: false)
+                        .font(.title3.monospacedDigit()).multilineTextAlignment(.trailing).frame(maxWidth: 90)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    Text(ctx.attributes.child).font(.caption).foregroundStyle(.secondary)
+                }
+            } compactLeading: {
+                Image(systemName: icon(ctx.attributes.kind)).foregroundStyle(amber)
+            } compactTrailing: {
+                Text(timerInterval: ctx.state.startedAt...Date.distantFuture, countsDown: false)
+                    .monospacedDigit().frame(maxWidth: 52)
+            } minimal: {
+                Image(systemName: icon(ctx.attributes.kind)).foregroundStyle(amber)
+            }
+            .keylineTint(amber)
+        }
+    }
+}
+#endif
