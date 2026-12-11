@@ -75,7 +75,16 @@
 
   document.documentElement.classList.add("native");
   document.addEventListener("DOMContentLoaded", function () {
-    try { StatusBar.setStyle({ style: "LIGHT" }); } catch (e) {}
+    // Barre d'état : texte clair sur le vert de l'accueil, foncé sur le crème du reste de l'app
+    var last = null;
+    function bar() {
+      var dark = !!document.querySelector("main.wl:not(.hello)");
+      var style = dark ? "DARK" : "LIGHT";
+      if (style !== last) { last = style; try { StatusBar.setStyle({ style: style }); } catch (e) {} }
+    }
+    bar();
+    var app = document.getElementById("app");
+    if (app) new MutationObserver(bar).observe(app, { childList: true });
     setTimeout(function () { try { Splash.hide(); } catch (e) {} }, 300);
   });
 })();

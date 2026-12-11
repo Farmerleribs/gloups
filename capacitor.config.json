@@ -10,7 +10,21 @@
     "preferredContentMode": "mobile"
   },
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 600, "backgroundColor": "#1F4A3A", "showSpinner": false },
-    "LocalNotifications": { "iconColor": "#1F4A3A" }
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "backgroundColor": "#1F4A3A",
+      "showSpinner": false
+    },
+    "LocalNotifications": {
+      "iconColor": "#1F4A3A"
+    },
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "apple": true,
+        "facebook": false,
+        "twitter": false
+      }
+    }
   }
 }
