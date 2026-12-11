@@ -67,6 +67,10 @@
 	<string>UIStatusBarStyleDarkContent</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Gloups utilise l'appareil photo pour prendre en photo une couche ou votre bébé, si vous le souhaitez.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Gloups vous laisse choisir une photo de votre bibliothèque pour l'ajouter au carnet.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 </dict>
