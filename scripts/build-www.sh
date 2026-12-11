@@ -18,6 +18,6 @@ if command -v rsvg-convert >/dev/null; then
   rsvg-convert -w 32 -h 32 icons/icon.svg -o icons/favicon-32.png
 fi
 rm -rf www && mkdir www
-cp -r index.html conditions.html confidentialite.html css js fonts icons audio www/
+cp -r index.html conditions.html confidentialite.html support.html css js fonts icons audio www/
 # Pas de service worker ni de manifeste dans l'app : iOS sert déjà les fichiers depuis l'app.
 echo "www prêt : $(du -sh www | cut -f1)"

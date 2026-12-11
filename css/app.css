@@ -1156,3 +1156,12 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .wl-apple .wl-alogo { font-family: -apple-system, "SF Pro Text", system-ui; font-size: 20px; line-height: 1; margin-top: -2px; }
 .wl-apple.busy, .wl-gfb.busy { opacity: .6; pointer-events: none; }
 .wl-gbox.stack { gap: 10px; }
+/* App iPhone : la page passe sous la barre d'état ; l'accueil est resserré pour tenir sur un écran */
+.native .wl-hero { height: calc(clamp(390px, 54dvh, 460px) + var(--safe-top) - 56px); }
+.native .wl-hero.inv { height: calc(clamp(380px, 51dvh, 430px) + var(--safe-top) - 40px); }
+.native .wl-hero.hello { height: calc(clamp(400px, 56dvh, 470px) + var(--safe-top) - 40px); }
+.native .wl-center { top: calc(56px + var(--safe-top)); }
+.native .wl-hero.inv .wl-center { top: calc(28px + var(--safe-top)); }
+.native .wl-foot { padding: 14px 20px calc(12px + var(--safe-bottom)); gap: 10px; }
+@media (max-height: 780px) { .native .wl-center { top: calc(24px + var(--safe-top)); } .native .wl-hero { height: calc(clamp(390px, 54dvh, 460px) + var(--safe-top) - 40px); } }
+.wl-apple svg { width: 18px; height: 22px; margin-top: -3px; fill: currentColor; }

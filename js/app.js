@@ -621,6 +621,12 @@
     var b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
     return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("");
   }
+  function appleLogo() {
+    var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+    svg.setAttribute("viewBox", "0 0 814 1000"); svg.setAttribute("aria-hidden", "true");
+    p.setAttribute("d", "M788 341c-6 4-108 62-108 190 0 148 130 200 134 201-1 3-21 72-69 142-43 62-88 123-156 123s-86-40-164-40c-77 0-104 41-167 41s-106-57-156-128C44 788 0 667 0 553c0-184 120-282 238-282 63 0 115 41 155 41 38 0 97-44 168-44 27 0 124 3 188 73zM554 169c29-35 50-83 50-131 0-7-1-14-2-20-48 2-104 32-138 71-27 30-51 78-51 127 0 7 1 15 2 17 3 1 8 1 13 1 43 0 97-29 126-65z");
+    svg.appendChild(p); return svg;
+  }
   // App iPhone : Se connecter avec Apple (exigé par l'App Store) et Google natif
   function nativeButtons() {
     var busy = false;
@@ -633,7 +639,7 @@
       if (r.firstName) lsSet("gloups.pendingName", r.firstName);
       track("action", "connexion_" + provider + "_app");
     };
-    var apple = h("button", { class: "btn wl-apple full", type: "button", onclick: function () { go("apple", apple); } }, h("span", { class: "wl-alogo", "aria-hidden": "true", text: "\uF8FF" }), "Continuer avec Apple");
+    var apple = h("button", { class: "btn wl-apple full", type: "button", onclick: function () { go("apple", apple); } }, appleLogo(), "Continuer avec Apple");
     var google = NATIVE.hasGoogle() ? h("button", { class: "btn wl-gfb full", type: "button", onclick: function () { go("google", google); }, text: "Continuer avec Google" }) : null;
     return h("div", { class: "wl-gbox stack" }, apple, google);
   }

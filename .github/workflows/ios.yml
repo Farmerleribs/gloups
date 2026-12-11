@@ -47,7 +47,10 @@ jobs:
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in d for x in d[k] if 'iPhone' in x['name']))")
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID"
-          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/App.app
+          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          echo "Icône dans l'app :"; ls "$APP" | grep -i appicon || echo "AUCUN fichier AppIcon"
+          xcrun assetutil --info "$APP/Assets.car" | grep -i '"Name" : "AppIcon' | sort -u || true
+          xcrun simctl install "$UDID" "$APP"
           xcrun simctl launch "$UDID" info.gloups.app
           sleep 12
           mkdir -p out && xcrun simctl io "$UDID" screenshot out/accueil.png
