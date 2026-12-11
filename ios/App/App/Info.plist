@@ -71,6 +71,8 @@
 	<string>Gloups utilise l'appareil photo pour prendre en photo une couche ou votre bébé, si vous le souhaitez.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Gloups vous laisse choisir une photo de votre bibliothèque pour l'ajouter au carnet.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Gloups enregistre une photo du carnet dans votre bibliothèque quand vous le demandez.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 </dict>
