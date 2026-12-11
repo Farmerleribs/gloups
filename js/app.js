@@ -2955,6 +2955,25 @@
       P.forEach(function (p) {
         wrap.append(h("button", { type: "button", class: "wdot" + (measHot(p.m) ? " hot" : ""), "aria-label": measName(p.m) + " " + measVal(p.m) + " le " + fmtDayLong(p.t) + " à " + hhmm(p.t), vars: { left: (X(p.t) / 320 * 100) + "%", top: (Y(p.v) / 130 * 100) + "%" }, onclick: function () { sheetMeas(p.m); } }));
       });
+      // Valeur écrite à côté de chaque point, sans chevauchement
+      if (o.lbl) {
+        // Fièvres d'abord, puis du plus récent au plus ancien : au-dessus du point, sinon en dessous si la place est libre
+        // (ni autre valeur ni autre point). En dernier recours seulement, le point reste sans étiquette (le toucher l'affiche).
+        var order = P.slice().reverse(), boxes = [];
+        order = order.filter(function (p) { return measHot(p.m); }).concat(order.filter(function (p) { return !measHot(p.m); }));
+        var dots = P.map(function (p) { return { x: X(p.t) / 320 * 100, y: Y(p.v) / 130 * 100 }; });
+        var free = function (x, y, self) {
+          return !boxes.some(function (b) { return Math.abs(b.x - x) < 13 && Math.abs(b.y - y) < 11; }) &&
+            !dots.some(function (d) { return d !== self && Math.abs(d.x - x) < 8.5 && Math.abs(d.y - y) < 9; }) && y > 3 && y < 97;
+        };
+        order.forEach(function (p) {
+          var i = P.indexOf(p), px = dots[i].x, py = dots[i].y, up = py - 11.5, dn = py + 12.3;
+          var side = free(px, up, dots[i]) ? "above" : free(px, dn, dots[i]) ? "below" : null;
+          if (!side) return;
+          boxes.push({ x: px, y: side === "above" ? up : dn });
+          wrap.append(h("span", { class: "wlbl" + (side === "below" ? " below" : "") + (measHot(p.m) ? " hot" : ""), "aria-hidden": "true", vars: { left: Math.min(94, Math.max(6, px)) + "%", top: py + "%" }, text: o.lbl(p.m) }));
+        });
+      }
       if (o.axis) wrap.append(h("div", { class: "wax" }, h("span", { text: o.axis[0] }), h("span", { text: o.axis[1] })));
       return wrap;
     }
@@ -2985,13 +3004,53 @@
       h("section", { class: "card chart" },
         h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Température" }), headBtn("sante", lastT ? measVal(lastT) + " le " + shortDate(lastT.measured_at) : "aucune donnée", function () { sheetMeasList("temp_dc"); })),
         curve(temp7, { cls: "temp", aria: "Courbe de température sur 7 jours", empty: temp7.length || !tempAll.length ? (canWrite ? "Notez une température avec Plus, puis Température" : "Aucune température notée") : "Aucune température sur 7 jours",
-          val: function (m) { return m.value / 10; }, pad: 0.3, lo: 36.5, hi: 37.8, alert: 38, alertLabel: "38 °C", t0: days[0], t1: days[0] + 7 * DAY_MS, axis: [shortDate(days[0]), "auj."] }),
+          val: function (m) { return m.value / 10; }, lbl: function (m) { return measNum(m) + "°"; }, pad: 0.3, lo: 36.5, hi: 37.8, alert: 38, alertLabel: "38 °C", t0: days[0], t1: days[0] + 7 * DAY_MS, axis: [shortDate(days[0]), "auj."] }),
         temp7.length ? h("p", { class: "small muted", text: temp7.length + " relevé" + (temp7.length > 1 ? "s" : "") + " sur 7 jours" + (hot7 ? ", " + hot7 + " à 38 °C ou plus" : "") + ". Touchez un point pour le détail." }) : null),
       h("section", { class: "card chart" },
         h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Poids" }), headBtn("sante", lastW ? measVal(lastW) + " le " + shortDate(lastW.measured_at) : "aucune donnée", function () { sheetMeasList("weight_g"); })),
-        curve(weightL, { aria: weightL.length ? "Courbe de poids" : "Courbe de poids vide", empty: canWrite ? "Notez un poids avec Plus, puis Poids" : "Aucun poids noté", val: function (m) { return m.value / 1000; }, pad: 0.1 })),
+        curve(weightL, { aria: weightL.length ? "Courbe de poids" : "Courbe de poids vide", empty: canWrite ? "Notez un poids avec Plus, puis Poids" : "Aucun poids noté", val: function (m) { return m.value / 1000; }, lbl: function (m) { return (m.value / 1000).toFixed(2).replace(".", ","); }, pad: 0.1 }),
+        weightL.length ? h("p", { class: "small muted", text: "En kilos. Touchez un point pour le détail." }) : null),
+      notesCard(canWrite),
       h("p", { class: "small muted", text: "Repères indicatifs, à discuter avec la sage-femme ou le pédiatre. Sommeil : National Sleep Foundation (0 à 3 mois). Repas : AFPA, premier mois. Couches : Manuel MSD." })));
     appEl.append(dock("tendances", canWrite));
+  }
+
+  /* ---------- Notes : les retrouver ---------- */
+  function noteRow(e, canWrite) {
+    var who = S.profiles[e.created_by], t = new Date(e.started_at);
+    return h("button", { type: "button", class: "item note-row", "data-type": "note", "aria-label": "Lire la note du " + fmtDayLong(t) + " à " + hhmm(t), onclick: function () { if (canWrite) { track("edit_open", "note"); sheetEdit(e); } else sheetNoteRead(e); } },
+      h("span", { class: "when", text: t >= startOfDay(new Date()) ? "auj." : t >= startOfDay(new Date()).getTime() - DAY_MS ? "hier" : t.getDate() + NB + MONTHS[t.getMonth()] }),
+      h("span", { class: "badge", vars: { background: CAT_COLOR.neutre || "#8A8F87" } }),
+      h("span", { class: "what" }, h("b", { class: "note-txt", text: (e.data && e.data.text) || "" }), h("span", { text: [hhmm(t), who ? "par " + who : null].filter(Boolean).join(" · ") })));
+  }
+  function notesCard(canWrite) {
+    var list = S.events.filter(function (e) { return e.type === "note"; }).sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); });
+    return h("section", { class: "card chart notes-card" },
+      h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Notes" }), h("button", { type: "button", class: "avg tap neutre", onclick: function () { track("action", "notes_all"); sheetNotes(canWrite); }, text: "Toutes les notes ›" })),
+      list.length ? h("div", { class: "list" }, list.slice(0, 3).map(function (e) { return noteRow(e, canWrite); }))
+        : h("p", { class: "small muted", text: canWrite ? "Aucune note ces 7 derniers jours. Pour en écrire une : Plus, puis Note." : "Aucune note ces 7 derniers jours." }));
+  }
+  async function sheetNotes(canWrite) {
+    var q = h("input", { class: "input", type: "search", placeholder: "Chercher dans les notes", "aria-label": "Chercher dans les notes" });
+    var body = h("div", { class: "notes-all" }, h("p", { class: "small muted", text: "Chargement..." }));
+    var all = [];
+    function draw() {
+      var w = q.value.trim().toLowerCase();
+      var list = all.filter(function (e) { return !w || ((e.data && e.data.text) || "").toLowerCase().indexOf(w) >= 0; });
+      if (!list.length) { body.replaceChildren(h("p", { class: "small muted", text: all.length ? "Aucune note ne contient ce mot." : "Aucune note pour l'instant." })); return; }
+      var out = [], cur = null, grp = null;
+      list.forEach(function (e) {
+        var d = new Date(e.started_at), key = d.getFullYear() + "-" + d.getMonth();
+        if (key !== cur) { cur = key; grp = h("div", { class: "list" }); out.push(h("h3", { class: "notes-month", text: (function (m) { return m.charAt(0).toUpperCase() + m.slice(1); })(d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })) }), grp); }
+        grp.append(noteRow(e, canWrite));
+      });
+      body.replaceChildren.apply(body, out);
+    }
+    q.addEventListener("input", draw);
+    openSheet("Notes de " + S.child.first_name, h("div", { class: "stack det-sheet" }, q, body));
+    var r = await sb.from("events").select("id, type, started_at, ended_at, created_by, data, child_id, family_id").eq("child_id", S.child.id).eq("type", "note").is("deleted_at", null).order("started_at", { ascending: false }).limit(1000);
+    all = (r.error ? S.events.filter(function (e) { return e.type === "note"; }) : (r.data || [])).slice().sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); });
+    draw();
   }
 
   /* ---------- Rendez-vous ---------- */

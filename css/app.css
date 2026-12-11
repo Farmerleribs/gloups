@@ -1171,3 +1171,16 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .consent input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:#1F4A3A}
 .consent a{color:inherit;text-decoration:underline}
 .consent.shake-off{outline:2px solid #B04A3A;outline-offset:2px}
+/* Valeurs écrites sur les courbes poids et température */
+.wlbl { position: absolute; transform: translate(-50%, -22px); font-size: 11px; font-weight: 700; color: #2E5D94; background: var(--card); padding: 0 3px; border-radius: 4px; white-space: nowrap; pointer-events: none; z-index: 1; font-variant-numeric: tabular-nums; line-height: 14px; }
+.wlbl.below { transform: translate(-50%, 9px); }
+.wlbl.hot { color: var(--pleurs); }
+.wchart.rise .wlbl { animation: gl-dot-pop .45s cubic-bezier(.34,1.56,.64,1) 1s both; }
+/* Notes */
+.avg.neutre { color: #3C463F; }
+.note-row { width: 100%; border-left: 0; border-right: 0; border-top: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.note-row .what b.note-txt { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-weight: 550; font-size: 14.5px; line-height: 1.35; }
+.note-row .badge { background: #8A8F87; }
+.notes-month { font-size: 13px; font-weight: 700; color: var(--muted); margin: 14px 0 2px; }
+.notes-all .notes-month:first-child { margin-top: 4px; }
+.note-row .when { width: 58px; white-space: nowrap; font-size: 13.5px; }

@@ -30,6 +30,9 @@
     ev("e4", "feed.bottle", 300, 300, { ml: 90, milk: "breastmilk" }),
     ev("e5", "sleep", 400, 310),
     ev("e6", "note", 1600, 1600, { text: "Rendez-vous pédiatre jeudi <b>test</b>" }),
+    ev("e7", "note", 75, 75, { text: "Petits boutons rouges sur les joues ce matin, à montrer au pédiatre jeudi." }, C2),
+    ev("e8", "note", 60 * 24 * 3 + 200, 60 * 24 * 3 + 200, { text: "Gros rot après le biberon de 18 h, puis il s'est endormi tout de suite." }),
+    ev("e9", "note", 60 * 24 * 12, 60 * 24 * 12, { text: "Premier vrai sourire en réponse !" }, C2),
     ev("j1", "feed.bottle", 200, 200, { ml: 120, milk: "formula" }, U, CH2),
     ev("j2", "sleep", 260, 205, {}, U, CH2)
   ];
@@ -186,6 +189,7 @@
       }
       if (method === "DELETE") { var xid = eqParam(path, "id"); events = events.filter(function (x) { return x.id !== xid; }); return json(null, 204); }
       var list = events.filter(function (x) { return !x.deleted_at; });
+      var ty = /[?&]type=eq\.([^&]+)/.exec(path); if (ty) list = list.filter(function (x) { return x.type === decodeURIComponent(ty[1]); });
       var gte = /started_at=gte\.([^&]+)/.exec(path), lt = /started_at=lt\.([^&]+)/.exec(path);
       if (gte) list = list.filter(function (x) { return x.started_at >= decodeURIComponent(gte[1]); });
       if (lt) list = list.filter(function (x) { return x.started_at < decodeURIComponent(lt[1]); });
