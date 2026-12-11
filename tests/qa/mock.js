@@ -162,7 +162,7 @@
       return ok(ml.slice().sort(function (a, b) { return a.measured_at < b.measured_at ? 1 : -1; }));
     }
     if (has_("/rest/v1/profiles")) return ok([{ id: U, first_name: "Axel" }]);
-    if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: { twins: true } } }]);
+    if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: has("noconsent") ? { twins: true } : { twins: true, health_consent: { at: "2026-12-01T10:00:00Z", by: "u1" } } } }]);
     if (has_("/rest/v1/family_members")) return ok([{ user_id: U, role: "parent", status: "active", profiles: { first_name: "Axel" } }, { user_id: C2, role: "parent", status: "active", profiles: { first_name: "Capucine" } }]);
     if (has_("/rest/v1/event_photos")) {
       window.__qaPhotos = window.__qaPhotos || {};

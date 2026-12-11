@@ -891,9 +891,11 @@
         var others = CHILD_COLORS.map(function (c) { return c[0]; }).filter(function (c) { return c !== vals.color; });
         var add = await sb.from("children").insert(vals.more.map(function (n, i) { return { family_id: r.data, first_name: n, birth_date: vals.born ? vals.date : null, due_date: vals.born ? null : vals.date, color: others[i % others.length] }; }));
         if (add.error) toast(errMsg(add.error), { error: true });
-        await sb.from("families").update({ settings: { twins: true } }).eq("id", r.data);
         track("action", "inscription_multiples_" + (vals.more.length + 1));
       }
+      var st0 = { health_consent: { at: new Date().toISOString(), by: S.user.id } };
+      if (vals.more && vals.more.length) st0.twins = true;
+      await sb.from("families").update({ settings: st0 }).eq("id", r.data);
       lsSet("gloups.family", r.data);
       await boot(true);
       if (!isStandalone()) location.hash = "#/installer";
@@ -935,10 +937,16 @@
     }
     drawColors();
     var submit = h("button", { class: "btn primary full", type: "submit", text: opts.childOnly ? "Ajouter l'enfant" : "Créer la famille" });
+    // Consentement explicite aux données de santé (RGPD, article 9) : demandé une fois, à la création de la famille
+    var consent = opts.childOnly ? null : h("input", { type: "checkbox", class: "consent-box" });
+    var consentRow = consent ? h("label", { class: "consent" }, consent,
+      h("span", null, "J'accepte que Gloups enregistre les informations de santé de mon enfant (poids, température, médicaments, photos) pour les partager avec ma famille. ",
+        h("a", { href: "confidentialite.html", text: "En savoir plus" }))) : null;
     var form = h("form", { class: "stack", onsubmit: async function (e) {
       e.preventDefault();
       var more = opts.childOnly ? [] : extras.slice(0, mult - 1).map(function (x) { return x.value.trim(); });
       if (!child.value.trim() || !date.value || (!opts.childOnly && !fam.value.trim()) || more.some(function (x) { return !x; })) { toast("Complétez les champs.", { error: true }); return; }
+      if (consent && !consent.checked) { toast("Cochez la case d'accord pour créer le carnet.", { error: true }); consentRow.classList.add("shake-off"); return; }
       submit.disabled = true;
       await onSubmit({ family: fam.value.trim(), child: child.value.trim(), born: born, date: date.value, color: color, more: more });
       submit.disabled = false;
@@ -950,6 +958,7 @@
       bornSeg,
       h("label", { class: "field" }, dateLbl, date),
       h("div", { class: "field" }, h("span", { text: opts.childOnly ? "Couleur de l'enfant" : "Couleur (en cas de jumeaux, les autres en reçoivent une différente)" }), colors),
+      consentRow,
       submit);
     return form;
   }
@@ -987,7 +996,25 @@
   }
 
   /* ---------- Écran : accueil ---------- */
+  var consentAsked = false;
+  function askHealthConsent() {
+    if (consentAsked || S.role !== "parent" || !S.family || (S.family.settings && S.family.settings.health_consent)) return;
+    if ((typeof TOUR !== "undefined" && TOUR.on) || document.documentElement.classList.contains("sheet-open") || location.hash.replace(/^#\/?/, "")) return;
+    consentAsked = true;
+    var ok = h("button", { class: "btn primary full", onclick: async function () {
+      ok.disabled = true;
+      var st = Object.assign({}, S.family.settings || {}, { health_consent: { at: new Date().toISOString(), by: S.user.id } });
+      var u = await sb.from("families").update({ settings: st }).eq("id", S.family.id);
+      if (u.error) { ok.disabled = false; toast(errMsg(u.error), { error: true }); return; }
+      S.family.settings = st; closeSheet(); toast("Merci, c'est noté.");
+    }, text: "J'accepte" });
+    openSheet("Vos données de santé", h("div", { class: "stack" },
+      h("p", { text: "Gloups enregistre des informations de santé de votre enfant : poids, température, médicaments, photos de couches. Elles restent réservées à votre famille, hébergées dans l'Union européenne, et ne sont jamais revendues." }),
+      h("p", { class: "small muted" }, "Pour continuer à les enregistrer, nous avons besoin de votre accord explicite. Vous pouvez le retirer à tout moment en supprimant votre compte. ", h("a", { href: "confidentialite.html", text: "En savoir plus" })),
+      ok));
+  }
   function screenHome() {
+    setTimeout(askHealthConsent, 1500);
     var c = S.child;
     if (!c) { mount(h("main", { class: "screen plain" }, h("h1", { class: "title-l", text: "Aucun enfant" }), S.role === "parent" ? familyForm(addChild, { childOnly: true }) : h("p", { text: "Demandez à un parent d'ajouter l'enfant." }))); return; }
     var today = startOfDay(new Date()).getTime();

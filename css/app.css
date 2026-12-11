@@ -1165,3 +1165,9 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .native .wl-foot { padding: 14px 20px calc(12px + var(--safe-bottom)); gap: 10px; }
 @media (max-height: 780px) { .native .wl-center { top: calc(24px + var(--safe-top)); } .native .wl-hero { height: calc(clamp(390px, 54dvh, 460px) + var(--safe-top) - 40px); } }
 .wl-apple svg { width: 18px; height: 22px; margin-top: -3px; fill: currentColor; }
+
+/* Consentement explicite aux données de santé (création de la famille) */
+.consent{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4;color:var(--ink,#1E2A24);padding:12px 14px;border-radius:14px;background:rgba(31,74,58,.06)}
+.consent input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:#1F4A3A}
+.consent a{color:inherit;text-decoration:underline}
+.consent.shake-off{outline:2px solid #B04A3A;outline-offset:2px}
