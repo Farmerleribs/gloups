@@ -49,7 +49,10 @@
       return out;
     } catch (e) {
       if (cancelled(e)) return { cancelled: true };
-      return { error: e };
+      var m = (e && (e.message || e.code)) || "";
+      if (/AuthorizationError.*1000|error 1000/i.test(m)) return { error: new Error("Connexion Apple impossible. Vérifiez que vous êtes connecté à votre compte Apple dans Réglages, puis réessayez.") };
+      if (/network|réseau|offline/i.test(m)) return { error: new Error("Pas de connexion. Réessayez dans un instant.") };
+      return { error: new Error(provider === "apple" ? "La connexion avec Apple n'a pas abouti. Réessayez." : "La connexion avec Google n'a pas abouti. Réessayez.") };
     }
   };
   N.signOut = function () { return init().then(function () { return Social.logout({ provider: "apple" }).catch(function () {}); }).catch(function () {}); };
