@@ -17,7 +17,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -54,6 +54,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: app-simulateur, path: out, retention-days: 7 }
+      - name: Publier la capture sur la branche rapport-ios
+        if: always()
+        run: |
+          [ -f out/accueil.png ] || exit 0
+          SHA=$(git rev-parse --short HEAD)
+          cd out && git init -q && git checkout -q -b rapport-ios
+          echo "$SHA" > COMMIT
+          git add . && git -c user.name=gloups-ci -c user.email=ci@gloups.info commit -q -m "Capture simulateur $SHA"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" rapport-ios
 
   testflight:
     name: Archive signée et envoi vers TestFlight
