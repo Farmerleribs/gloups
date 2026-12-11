@@ -24,6 +24,8 @@
 		6A0C0000000000000000000B /* GloupsWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6A0C0000000000000000000A /* GloupsWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6A0C0000000000000000001A /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6A0C00000000000000000018 /* WidgetKit.framework */; };
 		6A0C0000000000000000001B /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6A0C00000000000000000019 /* SwiftUI.framework */; };
+		6A0C000000000000000000A2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6A0C000000000000000000A1 /* PrivacyInfo.xcprivacy */; };
+		6A0C000000000000000000A4 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6A0C000000000000000000A3 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,6 +72,8 @@
 		6A0C0000000000000000000A /* GloupsWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GloupsWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		6A0C00000000000000000018 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		6A0C00000000000000000019 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		6A0C000000000000000000A1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		6A0C000000000000000000A3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +129,7 @@
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				6A0C000000000000000000A1 /* PrivacyInfo.xcprivacy */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
@@ -145,6 +150,7 @@
 				6A0C00000000000000000006 /* GloupsWidget.swift */,
 				6A0C00000000000000000008 /* Info.plist */,
 				6A0C00000000000000000009 /* GloupsWidget.entitlements */,
+				6A0C000000000000000000A3 /* PrivacyInfo.xcprivacy */,
 			);
 			path = GloupsWidget;
 			sourceTree = "<group>";
@@ -252,6 +258,7 @@
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				6A0C000000000000000000A2 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -259,6 +266,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6A0C000000000000000000A4 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

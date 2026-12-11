@@ -4447,7 +4447,7 @@
       armBtn("Supprimer définitivement", "Touchez encore pour confirmer", async function (b) {
         b.disabled = true;
         var r = await sb.rpc("api_v1_delete_account");
-        if (r.error) { b.disabled = false; toast(errMsg(r.error), { error: true }); return; }
+        if (r.error) { b.disabled = false; toast(r.error.code === "23503" ? "Votre famille a un achat enregistré : écrivez à contact@gloups.info et nous supprimerons le compte pour vous." : errMsg(r.error), { error: true }); return; }
         closeSheet();
         await signOut();
         toast("Votre compte a été supprimé.");
