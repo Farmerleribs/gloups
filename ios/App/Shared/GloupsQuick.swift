@@ -21,7 +21,18 @@ enum GloupsQuick {
         }
         func stop(_ id: String) -> [String: Any] { ["op": "stop", "id": id, "ended_at": at] }
 
+        var action = action
+        // Depuis l'écran verrouillé : « switch » change de sein, « stop:<id> » arrête ce minuteur-là
+        if action == "switch" { action = s.runBreastSide == "left" ? "d" : "g" }
+        if action.hasPrefix("stop:") {
+            let id = String(action.dropFirst(5))
+            ops.append(stop(id))
+            if s.runBreastId == id { s.runBreastId = nil; s.runBreastSide = nil; s.feedAt = at }
+            if s.runSleepId == id { s.runSleepId = nil; s.sleepRunning = false; s.sleepAt = at }
+            action = "done"
+        }
         switch action {
+        case "done": break
         case "sommeil":
             if let rid = s.runSleepId {
                 ops.append(stop(rid)); s.runSleepId = nil; s.sleepRunning = false
@@ -45,6 +56,8 @@ enum GloupsQuick {
         }
         GloupsShared.saveSummary(s)
         for op in ops { if !(await send(op, auth)) { enqueue(op) } }
+        // Pleurs arrêtés depuis l'écran verrouillé : leur minuteur n'est pas suivi dans le résumé, on le ferme directement
+        if let stopped = ops.first(where: { $0["op"] as? String == "stop" })?["id"] as? String { await endActivity(stopped) }
         await syncActivity(s, child: auth.childName ?? s.child ?? "")
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -80,13 +93,21 @@ enum GloupsQuick {
         if let d = try? JSONSerialization.data(withJSONObject: q), let t = String(data: d, encoding: .utf8) { st?.set(t, forKey: GloupsShared.queueKey) }
     }
 
+    static func endActivity(_ id: String) async {
+        #if canImport(ActivityKit)
+        if #available(iOS 16.2, *) {
+            for a in Activity<GloupsTimerAttributes>.activities where a.attributes.eventId == id { await a.end(nil, dismissalPolicy: .immediate) }
+        }
+        #endif
+    }
+
     static func syncActivity(_ s: GloupsShared.Summary, child: String) async {
         #if canImport(ActivityKit)
         if #available(iOS 16.2, *) {
             var id: String? = nil, kind = "", title = "", startedAt = Date()
             if let b = s.runBreastId { id = b; kind = "feed.breast"; title = s.runBreastSide == "left" ? "Sein gauche" : "Sein droit"; startedAt = GloupsShared.date(s.feedAt) ?? Date() }
             else if let z = s.runSleepId { id = z; kind = "sleep"; title = "Sommeil"; startedAt = GloupsShared.date(s.sleepAt) ?? Date() }
-            for a in Activity<GloupsTimerAttributes>.activities where a.attributes.eventId != id { await a.end(nil, dismissalPolicy: .immediate) }
+            for a in Activity<GloupsTimerAttributes>.activities where a.attributes.eventId != id && a.attributes.kind != "cry" { await a.end(nil, dismissalPolicy: .immediate) }
             guard let eid = id, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
             let state = GloupsTimerAttributes.ContentState(title: title, startedAt: startedAt)
             if let a = Activity<GloupsTimerAttributes>.activities.first(where: { $0.attributes.eventId == eid }) {

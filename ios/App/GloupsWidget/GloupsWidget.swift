@@ -152,9 +152,33 @@ private func icon(_ kind: String) -> String {
     }
 }
 
+// Boutons du minuteur sur l'écran verrouillé et dans la Dynamic Island (iOS 17)
+struct TimerActions: View {
+    let ctx: ActivityViewContext<GloupsTimerAttributes>
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            HStack(spacing: 8) {
+                if ctx.attributes.kind == "feed.breast" {
+                    Button(intent: GloupsQuickIntent(action: "switch")) { pill("Changer de sein", "arrow.left.arrow.right", filled: false) }.buttonStyle(.plain)
+                }
+                Button(intent: GloupsQuickIntent(action: "stop:" + ctx.attributes.eventId)) {
+                    pill(ctx.attributes.kind == "sleep" ? "Réveil" : "Arrêter", ctx.attributes.kind == "sleep" ? "sun.max.fill" : "stop.fill", filled: true)
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+    func pill(_ t: String, _ icon: String, filled: Bool) -> some View {
+        Label(t, systemImage: icon).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, minHeight: 38)
+            .foregroundStyle(filled ? green : cream)
+            .background(Capsule().fill(filled ? amber : Color.white.opacity(0.14)))
+    }
+}
+
 struct GloupsTimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: GloupsTimerAttributes.self) { ctx in
+            VStack(spacing: 12) {
             HStack(spacing: 14) {
                 Image(systemName: icon(ctx.attributes.kind)).font(.title2).foregroundStyle(amber)
                     .frame(width: 44, height: 44).background(Circle().fill(Color.white.opacity(0.12)))
@@ -166,6 +190,8 @@ struct GloupsTimerLiveActivity: Widget {
                 Text(timerInterval: ctx.state.startedAt...Date.distantFuture, countsDown: false)
                     .font(.title2.monospacedDigit().weight(.semibold)).foregroundStyle(cream)
                     .multilineTextAlignment(.trailing).frame(maxWidth: 110)
+            }
+            TimerActions(ctx: ctx)
             }
             .padding(16)
             .activityBackgroundTint(green)
@@ -180,7 +206,7 @@ struct GloupsTimerLiveActivity: Widget {
                         .font(.title3.monospacedDigit()).multilineTextAlignment(.trailing).frame(maxWidth: 90)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text(ctx.attributes.child).font(.caption).foregroundStyle(.secondary)
+                    TimerActions(ctx: ctx)
                 }
             } compactLeading: {
                 Image(systemName: icon(ctx.attributes.kind)).foregroundStyle(amber)
