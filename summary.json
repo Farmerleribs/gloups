@@ -1,0 +1,411 @@
+{
+ "total": 95,
+ "runs": [
+  {
+   "label": "ios-clavier-iphone-air",
+   "problems": 0,
+   "steps": 20,
+   "failed": [],
+   "notes": [
+    {
+     "n": 1,
+     "name": "Accueil connecté, sommeil en cours",
+     "notes": [
+      "Décalage page / écran mesuré sur le bouton + : (0.0, 68.0)"
+     ]
+    },
+    {
+     "n": 3,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « test du clavier »"
+     ]
+    },
+    {
+     "n": 12,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « 37,2 »"
+     ]
+    },
+    {
+     "n": 17,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « 4,1 »"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "ios-iphone-air",
+   "problems": 4,
+   "steps": 86,
+   "failed": [
+    {
+     "n": 27,
+     "name": "Fiche Selles",
+     "problems": [
+      "La fiche défile (9 px de trop)"
+     ]
+    },
+    {
+     "n": 29,
+     "name": "Fiche Pipi et selles",
+     "problems": [
+      "La fiche défile (9 px de trop)"
+     ]
+    },
+    {
+     "n": 41,
+     "name": "Selles : ouvrir",
+     "problems": [
+      "La fiche défile (9 px de trop)"
+     ]
+    },
+    {
+     "n": 42,
+     "name": "Selles : glisser les puces en diagonale (la fiche reste)",
+     "problems": [
+      "La fiche défile (9 px de trop)"
+     ]
+    }
+   ],
+   "notes": []
+  },
+  {
+   "label": "webkit-15",
+   "problems": 1,
+   "steps": 104,
+   "failed": [
+    {
+     "n": 90,
+     "name": "Journal : poids et température en liste",
+     "problems": [
+      "Mesures absentes du journal (00:05Températurerectale · par Capucine37,4 °C)"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-max",
+   "problems": 1,
+   "steps": 104,
+   "failed": [
+    {
+     "n": 90,
+     "name": "Journal : poids et température en liste",
+     "problems": [
+      "Mesures absentes du journal (00:08Températurerectale · par Capucine37,4 °C)"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 6,
+     "name": "Accueil connecté, sommeil en cours",
+     "notes": [
+      "Rendu figé pendant l'étape (aucune image affichée par Safari)"
+     ]
+    },
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-mini",
+   "problems": 88,
+   "steps": 104,
+   "failed": [
+    {
+     "n": 9,
+     "name": "Onglet Tendances (minuteur en cours)",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 6 décembre : 11 h 20, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 7 décembre : 11 h 20, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 8 décembre : 11 h 20, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 9 décembre : 11 h 20, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 10 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 11 décembre : 14 h 04 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 38 min, voir le  »"
+     ]
+    },
+    {
+     "n": 14,
+     "name": "Glisser vers la gauche : onglet suivant",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 6 décembre : 11 h 20, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 7 décembre : 11 h 20, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 8 décembre : 11 h 20, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 9 décembre : 11 h 20, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 10 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 11 décembre : 14 h 04 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 38 min, voir le  »"
+     ]
+    },
+    {
+     "n": 84,
+     "name": "Écran Tendances",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 6 décembre : 11 h 20, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 7 décembre : 11 h 20, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 8 décembre : 11 h 20, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 9 décembre : 11 h 20, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 10 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 11 décembre : 13 h 57 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 40 min, voir le  »"
+     ]
+    },
+    {
+     "n": 90,
+     "name": "Journal : poids et température en liste",
+     "problems": [
+      "Mesures absentes du journal (Aucune saisie ce jour.)"
+     ]
+    },
+    {
+     "n": 91,
+     "name": "Journal : toucher la température",
+     "problems": [
+      "Étape impossible : Locator.click: Timeout 8000ms exceeded."
+     ]
+    },
+    {
+     "n": 92,
+     "name": "Température : corriger et enregistrer",
+     "problems": [
+      "Étape impossible : Page.evaluate: TypeError: null is not an object (evaluating 'i.value='37,8'')"
+     ]
+    },
+    {
+     "n": 93,
+     "name": "Journal : frise avec les mesures",
+     "problems": [
+      "Mesures absentes de la frise"
+     ]
+    },
+    {
+     "n": 94,
+     "name": "Tendances : courbe de température",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 6 décembre : 11 h 20, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 7 décembre : 11 h 20, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 8 décembre : 11 h 20, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 9 décembre : 11 h 20, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 10 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 11 décembre : 14 h 02 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 40 min, voir le  »"
+     ]
+    },
+    {
+     "n": 95,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 6 décembre : 3 mouill »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 7 décembre : 3 mouillées »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 8 décembre : 3 mouillées »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 9 décembre : 3 mouill »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 10 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 11 décembre : 4 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : aucune donnée, v »"
+     ]
+    },
+    {
+     "n": 96,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 6 décembre : 3 mouill »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 7 décembre : 3 mouillées »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 8 décembre : 3 mouillées »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 9 décembre : 3 mouill »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 10 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 11 décembre : 4 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : aucune donnée, v »"
+     ]
+    },
+    {
+     "n": 97,
+     "name": "Tendances : total du sommeil",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 6 décembre : 11 h 20, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 7 décembre : 11 h 20, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 8 décembre : 11 h 20, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 9 décembre : 11 h 20, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 10 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 11 décembre : 14 h 02 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 40 min, voir le  »",
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 6 décembre : 5 repas, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 7 décembre : 5 repas, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 8 décembre : 5 repas, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 9 décembre : 5 repas, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 10 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 11 décembre : 8 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : aucune donnée, v »"
+     ]
+    },
+    {
+     "n": 98,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 6 décembre : 5 repas, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 7 décembre : 5 repas, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 8 décembre : 5 repas, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 9 décembre : 5 repas, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 10 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 11 décembre : 8 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : aucune donnée, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 6 décembre : 3 couche »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 7 décembre : 3 couches,  »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 8 décembre : 3 couches,  »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 9 décembre : 3 couche »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 10 décembre : 3 couches, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 11 décembre : 4 couch »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : aucune donnée, v »"
+     ]
+    },
+    {
+     "n": 101,
+     "name": "Rythme : vue Siestes",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 150) : « Dim »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Lun »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Mar »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Mer »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Jeu »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Ven »",
+      "Bouton trop petit pour le doigt (29 × 150) : « auj. »"
+     ]
+    },
+    {
+     "n": 102,
+     "name": "Rythme : vue Frise",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 6 décembre : 11 h 20, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 7 décembre : 11 h 20, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 8 décembre : 11 h 20, vo »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 9 décembre : 11 h 20, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 10 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 11 décembre : 14 h 02 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 40 min, voir le  »"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-se",
+   "problems": 1,
+   "steps": 104,
+   "failed": [
+    {
+     "n": 90,
+     "name": "Journal : poids et température en liste",
+     "problems": [
+      "Mesures absentes du journal (00:02Températurerectale · par Capucine37,4 °C)"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 6,
+     "name": "Accueil connecté, sommeil en cours",
+     "notes": [
+      "Rendu figé pendant l'étape (aucune image affichée par Safari)"
+     ]
+    },
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  }
+ ],
+ "logs": {
+  "safari/run-safari.log": "oup\n  OK 068 Arc : toucher le centre (rien ne bouge)\n  OK 069 Arc : glisser une poignée\n  OK 070 Arc : fermer\n  OK 071 Appui long sur un biberon : la fiche de modification s'ouvre\n  OK 072 Modifier : glisser le biberon\n  OK 073 Modifier : enregistrer\n  OK 074 Modifier : Annuler rétablit l'ancienne valeur\n  OK 075 Appui long sur une note : modifier le texte\n  OK 076 Modifier la note : fermer sans enregistrer\n  OK 077 Appui long sur un sommeil : début et fin sur l'arc\n  OK 078 Modifier le sommeil : fermer\n  OK 079 Appui court puis glissé : pas de modification\n  OK 080 Glisser une ligne à moitié (elle revient)\n  OK 081 Glisser une ligne pour la supprimer\n  OK 082 Rétablir la ligne\n  OK 083 Écran Journal\n  OK 084 Écran Tendances\n  OK 085 Écran Famille\n  OK 086 Écran Réglages et aide\n  OK 087 Écran Tableau de bord\n  OK 088 Écran Installer\n  OK 089 Journal : vue semaine\n  PB 090 Journal : poids et température en liste\n       - Mesures absentes du journal (00:05Températurerectale · par Capucine37,4 °C)\n  OK 091 Journal : toucher la température\n  OK 092 Température : corriger et enregistrer\n  OK 093 Journal : frise avec les mesures\n  OK 094 Tendances : courbe de température\n  OK 095 Tendances : toucher un jour (couches)\n  OK 096 Détail : passer à « Toutes »\n  OK 097 Tendances : total du sommeil\n  OK 098 Couches : vue « Toutes »\n  OK 099 Rythme : vue Horloge\n  OK 100 Rythme : vue Heures\n  OK 101 Rythme : vue Siestes\n  OK 102 Rythme : vue Frise\n  OK 103 Rythme : toucher un jour ouvre le journal\n  OK 104 Avis : saisie puis attente de l'invitation\n== webkit, écran 430 × 932\n  OK 001 Accueil sans compte (Safari)\n  OK 002 Arrivée depuis Instagram (iPhone)\n  OK 003 Instagram : « Continuer dans Instagram quand même »\n  OK 004 Arrivée depuis Instagram (Android)\n  OK 005 Compte sans famille\n  OK 006 Accueil connecté, sommeil en cours\n       . Rendu figé pendant l'étape (aucune image affichée par Safari)\n  OK 007 Dernier repas : heures et minutes\n  OK 008 Onglet Journal (minuteur en cours)\n  OK 009 Onglet Tendances (minuteur en cours)\n  OK 010 Onglet Famille (minuteur en cours)\n  OK 011 Onglet Aujourd'hui (minuteur en cours)\n  OK 012 Défiler la page d'accueil jusqu'en bas\n  OK 013 Changer d'onglet après avoir défilé\n  OK 014 Glisser vers la gauche : onglet suivant\n  OK 015 Glisser vers la droite : onglet précédent\n  OK 016 Retour à l'accueil\n  OK 017 Toucher le minuteur sans glisser\n  OK 018 Glisser le minuteur pour décaler le début\n  OK 019 Glisser le minuteur ne change pas d'onglet\n  OK 020 Rafraîchissement de l'écran : le minuteur ne bouge pas\n  OK 021 Menu + ouvert pendant un rafraîchissement : il reste ouvert\n  OK 022 Menu + : refermer\n  OK 023 Fiche Biberon\n  OK 024 Fiche Biberon : fermer\n  OK 025 Fiche Tire-lait\n  OK 026 Fiche Tire-lait : fermer\n  OK 027 Fiche Selles\n  OK 028 Fiche Selles : fermer\n  OK 029 Fiche Pipi et selles\n  OK 030 Fiche Pipi et selles : fermer\n  OK 031 Fiche Température\n  OK 032 Fiche Température : fermer\n  OK 033 Fiche Poids\n  OK 034 Fiche Poids : fermer\n  OK 035 Fiche Note\n  OK 036 Fiche Note : fermer\n  OK 037 Bain : noté en un toucher\n  OK 038 Fiche Sons apaisants\n  OK 039 Fiche Sons apaisants : fermer\n  OK 040 Note : ouvrir la fiche\n  OK 041 Note : taper au clavier\n       . Saisie : clic puis clavier\n  OK 042 Note : enregistrer\n  OK 043 Après le clavier : position du minuteur et de la barre\n  OK 044 Après le clavier : onglet Journal\n  OK 045 Après le clavier : onglet Aujourd'hui\n  OK 046 Note : la toucher pour la lire en entier\n  OK 047 Note : fermer la lecture\n  OK 048 Toucher une autre ligne ne modifie rien\n  OK 049 Température : ouvrir\n  OK 050 Température : taper 37,2 au clavier\n       . Saisie : clic puis clavier\n  OK 051 Température : enregistrer\n  OK 052 Après le clavier : onglet Famille\n  OK 053 Retour accueil\n  OK 054 Poids : ouvrir\n  OK 055 Poids : taper 4,1 au clavier\n       . Saisie : clic puis clavier\n  OK 056 Poids : fermer sans enregistrer, clavier ouvert\n  OK 057 Après le clavier : onglet Journal\n  OK 058 Retour accueil\n  OK 059 Selles : ouvrir\n  OK 060 Selles : glisser les puces en diagonale (la fiche reste)\n  OK 061 Selles : tirer la poignée vers le bas (la fiche se ferme)\n  OK 062 Biberon : ouvrir\n  OK 063 Biberon : glisser vers le haut\n  OK 064 Biberon : la fiche n'a pas bougé\n  OK 065 Biberon : régler l'heure à la règle\n  OK 066 Biberon : fermer\n  OK 067 Appui long sur « Pleurs » : noter après coup\n  OK 068 Arc : toucher le centre (rien ne bouge)\n  OK 069 Arc : glisser une poignée\n  OK 070 Arc : fermer\n  OK 071 Appui long sur un biberon : la fiche de modification s'ouvre\n  OK 072 Modifier : glisser le biberon\n  OK 073 Modifier : enregistrer\n  OK 074 Modifier : Annuler rétablit l'ancienne valeur\n  OK 075 Appui long sur une note : modifier le texte\n  OK 076 Modifier la note : fermer sans enregistrer\n  OK 077 Appui long sur un sommeil : début et fin sur l'arc\n  OK 078 Modifier le sommeil : fermer\n  OK 079 Appui court puis glissé : pas de modification\n  OK 080 Glisser une ligne à moitié (elle revient)\n  OK 081 Glisser une ligne pour la supprimer\n  OK 082 Rétablir la ligne\n  OK 083 Écran Journal\n  OK 084 Écran Tendances\n  OK 085 Écran Famille\n  OK 086 Écran Réglages et aide\n  OK 087 Écran Tableau de bord\n  OK 088 Écran Installer\n  OK 089 Journal : vue semaine\n  PB 090 Journal : poids et température en liste\n       - Mesures absentes du journal (00:08Températurerectale · par Capucine37,4 °C)\n  OK 091 Journal : toucher la température\n  OK 092 Température : corriger et enregistrer\n  OK 093 Journal : frise avec les mesures\n  OK 094 Tendances : courbe de température\n  OK 095 Tendances : toucher un jour (couches)\n  OK 096 Détail : passer à « Toutes »\n  OK 097 Tendances : total du sommeil\n  OK 098 Couches : vue « Toutes »\n  OK 099 Rythme : vue Horloge\n  OK 100 Rythme : vue Heures\n  OK 101 Rythme : vue Siestes\n  OK 102 Rythme : vue Frise\n  OK 103 Rythme : toucher un jour ouvre le journal\n  OK 104 Avis : saisie puis attente de l'invitation\n== 91 problème(s) au total\n",
+  "iphone/run-ios.log": "== Safari iOS, simulateur iPhone Air 26.2\n  OK 001 Accueil sans compte (Safari)\n  OK 002 Arrivée depuis Instagram (iPhone)\n  OK 003 Instagram : « Continuer dans Instagram quand même »\n  OK 004 Arrivée depuis Instagram (Android)\n  OK 005 Compte sans famille\n  OK 006 Accueil connecté, sommeil en cours\n  OK 007 Dernier repas : heures et minutes\n  OK 008 Onglet Journal (minuteur en cours)\n  OK 009 Onglet Tendances (minuteur en cours)\n  OK 010 Onglet Famille (minuteur en cours)\n  OK 011 Onglet Aujourd'hui (minuteur en cours)\n  OK 012 Défiler la page d'accueil jusqu'en bas\n  OK 013 Changer d'onglet après avoir défilé\n  OK 014 Glisser vers la gauche : onglet suivant\n  OK 015 Glisser vers la droite : onglet précédent\n  OK 016 Retour à l'accueil\n  OK 017 Toucher le minuteur sans glisser\n  OK 018 Glisser le minuteur pour décaler le début\n  OK 019 Glisser le minuteur ne change pas d'onglet\n  OK 020 Rafraîchissement de l'écran : le minuteur ne bouge pas\n  OK 021 Menu + ouvert pendant un rafraîchissement : il reste ouvert\n  OK 022 Menu + : refermer\n  OK 023 Fiche Biberon\n  OK 024 Fiche Biberon : fermer\n  OK 025 Fiche Tire-lait\n  OK 026 Fiche Tire-lait : fermer\n  PB 027 Fiche Selles\n       - La fiche défile (9 px de trop)\n  OK 028 Fiche Selles : fermer\n  PB 029 Fiche Pipi et selles\n       - La fiche défile (9 px de trop)\n  OK 030 Fiche Pipi et selles : fermer\n  OK 031 Fiche Température\n  OK 032 Fiche Température : fermer\n  OK 033 Fiche Poids\n  OK 034 Fiche Poids : fermer\n  OK 035 Fiche Note\n  OK 036 Fiche Note : fermer\n  OK 037 Bain : noté en un toucher\n  OK 038 Fiche Sons apaisants\n  OK 039 Fiche Sons apaisants : fermer\n  OK 040 Saisies au clavier : vérifiées par l'étage « clavier iPhone » (Appium)\n  PB 041 Selles : ouvrir\n       - La fiche défile (9 px de trop)\n  PB 042 Selles : glisser les puces en diagonale (la fiche reste)\n       - La fiche défile (9 px de trop)\n  OK 043 Selles : tirer la poignée vers le bas (la fiche se ferme)\n  OK 044 Biberon : ouvrir\n  OK 045 Biberon : glisser vers le haut\n  OK 046 Biberon : la fiche n'a pas bougé\n  OK 047 Biberon : régler l'heure à la règle\n  OK 048 Biberon : fermer\n  OK 049 Appui long sur « Pleurs » : noter après coup\n  OK 050 Arc : toucher le centre (rien ne bouge)\n  OK 051 Arc : glisser une poignée\n  OK 052 Arc : fermer\n  OK 053 Appui long sur un biberon : la fiche de modification s'ouvre\n  OK 054 Modifier : glisser le biberon\n  OK 055 Modifier : enregistrer\n  OK 056 Modifier : Annuler rétablit l'ancienne valeur\n  OK 057 Appui long sur une note : modifier le texte\n  OK 058 Modifier la note : fermer sans enregistrer\n  OK 059 Appui long sur un sommeil : début et fin sur l'arc\n  OK 060 Modifier le sommeil : fermer\n  OK 061 Appui court puis glissé : pas de modification\n  OK 062 Glisser une ligne à moitié (elle revient)\n  OK 063 Glisser une ligne pour la supprimer\n  OK 064 Rétablir la ligne\n  OK 065 Écran Journal\n  OK 066 Écran Tendances\n  OK 067 Écran Famille\n  OK 068 Écran Réglages et aide\n  OK 069 Écran Tableau de bord\n  OK 070 Écran Installer\n  OK 071 Journal : vue semaine\n  OK 072 Journal : poids et température en liste\n  OK 073 Journal : toucher la température\n  OK 074 Température : corriger et enregistrer\n  OK 075 Journal : frise avec les mesures\n  OK 076 Tendances : courbe de température\n  OK 077 Tendances : toucher un jour (couches)\n  OK 078 Détail : passer à « Toutes »\n  OK 079 Tendances : total du sommeil\n  OK 080 Couches : vue « Toutes »\n  OK 081 Rythme : vue Horloge\n  OK 082 Rythme : vue Heures\n  OK 083 Rythme : vue Siestes\n  OK 084 Rythme : vue Frise\n  OK 085 Rythme : toucher un jour ouvre le journal\n  OK 086 Avis : saisie puis attente de l'invitation\n== 4 problème(s) au total\n",
+  "iphone/safaridriver.log": "",
+  "clavier/run-clavier.log": "== Safari iOS, simulateur iPhone Air 26.2\n  OK 001 Accueil connecté, sommeil en cours\n       . Décalage page / écran mesuré sur le bouton + : (0.0, 68.0)\n  OK 002 Note : ouvrir la fiche\n  OK 003 Note : taper au clavier\n       . Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « test du clavier »\n  OK 004 Note : enregistrer\n  OK 005 Après le clavier : position du minuteur et de la barre\n  OK 006 Après le clavier : onglet Journal\n  OK 007 Après le clavier : onglet Aujourd'hui\n  OK 008 Note : la toucher pour la lire en entier\n  OK 009 Note : fermer la lecture\n  OK 010 Toucher une autre ligne ne modifie rien\n  OK 011 Température : ouvrir\n  OK 012 Température : taper 37,2 au clavier\n       . Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « 37,2 »\n  OK 013 Température : enregistrer\n  OK 014 Après le clavier : onglet Famille\n  OK 015 Retour accueil\n  OK 016 Poids : ouvrir\n  OK 017 Poids : taper 4,1 au clavier\n       . Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « 4,1 »\n  OK 018 Poids : fermer sans enregistrer, clavier ouvert\n  OK 019 Après le clavier : onglet Journal\n  OK 020 Retour accueil\n== 0 problème(s) au total\n",
+  "clavier/appium.log": "4eb4-bf8c-47c3-8541-f6cf81f7630d/context \n2026-12-11 23:56:33:603 [87504eb4][HTTP] <-- GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context 200 1 ms - 27\n2026-12-11 23:56:33:607 [87504eb4][HTTP] --> POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/execute/sync {\"script\":\"var arguments_ = arguments; return (__qa.frames);\",\"args\":[]}\n2026-12-11 23:56:33:615 [87504eb4][HTTP] <-- POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/execute/sync 200 8 ms - 15\n2026-12-11 23:56:33:616 [87504eb4][HTTP] --> GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/contexts \n2026-12-11 23:56:33:623 [87504eb4][HTTP] <-- GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/contexts 200 6 ms - 42\n2026-12-11 23:56:33:624 [87504eb4][HTTP] --> GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context \n2026-12-11 23:56:33:626 [87504eb4][HTTP] <-- GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context 200 1 ms - 27\n2026-12-11 23:56:33:627 [87504eb4][HTTP] --> POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/execute/sync {\"script\":\"var arguments_ = arguments; return (__qa.frames);\",\"args\":[]}\n2026-12-11 23:56:33:631 [87504eb4][HTTP] <-- POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/execute/sync 200 4 ms - 15\n2026-12-11 23:56:33:632 [87504eb4][HTTP] --> GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/contexts \n2026-12-11 23:56:33:634 [87504eb4][HTTP] <-- GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/contexts 200 2 ms - 42\n2026-12-11 23:56:33:637 [87504eb4][HTTP] --> GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context \n2026-12-11 23:56:33:638 [87504eb4][HTTP] <-- GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context 200 2 ms - 27\n2026-12-11 23:56:33:639 [87504eb4][HTTP] --> POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/execute/sync {\"script\":\"var arguments_ = arguments; return (__qa.ready(arguments_[0]));\",\"args\":[\".dock [data-tab=\\\"home\\\"]\"]}\n2026-12-11 23:56:33:647 [87504eb4][HTTP] <-- POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/execute/sync 200 7 ms - 14\n2026-12-11 23:56:33:648 [87504eb4][HTTP] --> GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/contexts \n2026-12-11 23:56:33:651 [87504eb4][HTTP] <-- GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/contexts 200 3 ms - 42\n2026-12-11 23:56:33:651 [87504eb4][HTTP] --> GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context \n2026-12-11 23:56:33:654 [87504eb4][HTTP] <-- GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context 200 1 ms - 27\n2026-12-11 23:56:33:657 [87504eb4][HTTP] --> POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/execute/sync {\"script\":\"var e = document.querySelector(arguments[0]); if (!e) return null; var b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height];\",\"args\":[\".dock [data-tab=\\\"home\\\"]\"]}\n2026-12-11 23:56:33:687 [87504eb4][HTTP] <-- POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/execute/sync 200 16 ms - 23\n2026-12-11 23:56:33:689 [87504eb4][HTTP] --> GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context \n2026-12-11 23:56:33:689 [87504eb4][HTTP] <-- GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context 200 1 ms - 27\n2026-12-11 23:56:33:694 [87504eb4][HTTP] --> POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context {\"name\":\"NATIVE_APP\"}\n2026-12-11 23:56:33:696 [87504eb4][HTTP] <-- POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context 200 2 ms - 14\n2026-12-11 23:56:33:697 [87504eb4][HTTP] --> POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/execute/sync {\"script\":\"mobile: tap\",\"args\":[{\"x\":49,\"y\":782}]}\n2026-12-11 23:56:33:698 [87504eb4][XCUITestDriver@dd9d] Proxying to WDA with an unknown route: POST /wda/tap\n2026-12-11 23:56:35:168 [87504eb4][HTTP] <-- POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/execute/sync 200 1446 ms - 14\n2026-12-11 23:56:35:179 [87504eb4][HTTP] --> GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/contexts \n2026-12-11 23:56:35:184 [87504eb4][HTTP] <-- GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/contexts 200 5 ms - 42\n2026-12-11 23:56:35:192 [87504eb4][HTTP] --> GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context \n2026-12-11 23:56:35:193 [87504eb4][HTTP] <-- GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context 200 1 ms - 22\n2026-12-11 23:56:35:199 [87504eb4][HTTP] --> POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context {\"name\":\"WEBVIEW_25246.1\"}\n2026-12-11 23:56:35:301 [87504eb4][HTTP] <-- POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context 200 102 ms - 14\n2026-12-11 23:56:36:371 [87504eb4][HTTP] --> GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/contexts \n2026-12-11 23:56:36:375 [87504eb4][HTTP] <-- GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/contexts 200 3 ms - 42\n2026-12-11 23:56:36:377 [87504eb4][HTTP] --> GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context \n2026-12-11 23:56:36:379 [87504eb4][HTTP] <-- GET /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/context 200 2 ms - 27\n2026-12-11 23:56:36:382 [87504eb4][HTTP] --> POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/execute/sync {\"script\":\"var arguments_ = arguments; return (__qa.check());\",\"args\":[]}\n2026-12-11 23:56:36:395 [87504eb4][HTTP] <-- POST /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d/execute/sync 200 13 ms - 195\n2026-12-11 23:56:41:582 [87504eb4][HTTP] --> DELETE /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d \n2026-12-11 23:56:41:598 [87504eb4][BaseDriver] Unsubscribing dd9d2c64-1215-4d4a-81ef-588ca3e90473 from topic 'xcuitest:sessionUdidClaimed'\n2026-12-11 23:56:43:086 [87504eb4][XCUITestDriver@dd9d] Releasing connections for 8F2F5EEE-C549-47EC-9B47-E0BA40E1F6F8 device on any port number\n2026-12-11 23:56:43:087 [87504eb4][XCUITestDriver@dd9d] Found cached connections to release: [\"8F2F5EEE-C549-47EC-9B47-E0BA40E1F6F8:8100\",\"8F2F5EEE-C549-47EC-9B47-E0BA40E1F6F8:9100\"]\n2026-12-11 23:56:43:242 [87504eb4][AppiumDriver@c71b] Removing session 87504eb4-bf8c-47c3-8541-f6cf81f7630d from our master session list\n2026-12-11 23:56:43:249 [87504eb4][HTTP] <-- DELETE /session/87504eb4-bf8c-47c3-8541-f6cf81f7630d 200 1668 ms - 14\n"
+ }
+}
