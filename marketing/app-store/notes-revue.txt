@@ -1,0 +1,34 @@
+Hello,
+
+Thank you for the review. Please find the requested information below. A screen recording made on a physical iPhone is attached.
+
+1. Screen recording
+The attached video, recorded on an iPhone running the latest iOS, starts with the app launch. It shows: sign-in with Sign in with Apple (account creation), creation of a family and a baby profile (with the explicit consent checkbox for health data), logging a breastfeeding timer, a bottle, a diaper and a note, the Journal and Trends screens, the home-screen widget and the Live Activity timer, the family invitation screen, and finally account deletion (Famille › Réglages et aide › Supprimer mon compte).
+There is no public user-generated content: everything a user enters (entries, notes, photos) is visible only to the members of their own family, who joined by private invitation. There is no feed, no messaging between strangers and no public profile, so no content reporting or blocking is needed.
+
+2. Purpose and target audience
+Gloups is a shared baby logbook for parents of newborns and infants, and for the relatives who help them (the other parent, grandparents, a nanny). It replaces paper notes and memory: one tap logs a feed (left or right breast, bottle), a sleep or a diaper, and every member of the family sees the same day in real time. The Trends tab shows the baby's rhythm, weight and temperature curves, and all notes, so parents can show precise information to the midwife or paediatrician. The app is for adults; it is not directed at children.
+
+3. How to access the main features
+- Sign in with Apple (or Google). No demo account is needed: a new account is created on first sign-in.
+- Create a family, then a baby profile (about 30 seconds). Accept the health data consent checkbox.
+- Use the + button to log entries, or the buttons on the home screen. Start a breastfeeding or sleep timer to see the widget and the Live Activity on the Lock Screen (iOS 17 or later).
+- Journal: day, week and month views. Tendances: charts and notes. Famille: invitations, settings, and account deletion.
+
+4. External services
+- Supabase (database and authentication), hosted in the European Union (Ireland).
+- Sign in with Apple and Google Sign-In for authentication.
+- GitHub Pages hosts the public website, privacy policy and support page (gloups.info).
+No AI services, no advertising or tracking SDKs, no payment processor.
+
+5. Regional differences
+The app works the same way in every region. The interface is in French.
+
+6. Regulated industry and third-party material
+Gloups is not a medical device: it does not diagnose, treat or monitor any condition. It records what parents note. The few reference values shown in Trends are informational and cite their public sources (National Sleep Foundation, AFPA, MSD Manual), and the app advises consulting a doctor in case of fever or abnormal stools. Health data is stored only with explicit user consent (GDPR article 9). The app contains no protected third-party material.
+
+7. In-App Purchase
+There are no in-app purchases in this version. The app is free.
+
+Best regards,
+Axel Millot
