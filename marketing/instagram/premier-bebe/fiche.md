@@ -23,3 +23,8 @@ Source : Santé.fr, « Calmer les pleurs de bébé », Santé publique France (1
 - « ne pleure donc pas pour nous embêter, ou par caprice » → slide 4
 - calme, lumière diminuée, bercer, câlin, relais à l'autre parent ou un autre adulte → slide 5
 - mettre bébé en sécurité dans son lit, sur le dos, sans objet ; « secouer bébé peut le laisser handicapé à vie, voir le tuer » → slide 6
+
+## Révision du 19/12 au soir (demande d'Axel : pas de banalités évidentes, pas de slide sur le bébé secoué)
+- Faim : slides « à la demande » et « pleurs ≠ faim » remplacées par : pas de vrai signal de faim les premiers jours ; durée < 5 min trop court, > 30-45 min trop long (Rythme des tétées) ; le vrai indicateur = la prise de poids (« Le critère le plus significatif… ») + 25-30 g/j (page 0-4 mois) ; vers 4 mois l'intervalle le plus long augmente, surtout la nuit.
+- Biberon : slide « on ne force pas » remplacée par la formule « le 1/10e du poids en grammes + 200 à 250g / jour » (exemple 4 kg : 600 à 650 g).
+- Pleurs : slides « caprice », « calme/lumière/bras » et « ne jamais secouer » retirées. Ajouts, Santé.fr « Calmer les pleurs de bébé » : laisser pleurer pour qu'il se calme seul est « une idée fausse », réagir dès le début facilite l'apaisement ; position à plat ventre sur l'avant-bras (mal de ventre) ; signes de douleur → médecin ou 15. Santé.fr « Pleurs du bébé » (https://www.sante.fr/pleurs-du-bebe) : pleurs du soir (tension accumulée, baisse de lumière, parents fatigués) ; nuque moite = trop chaud ; bouche ouverte en permanence = nez bouché ; pleurs de douleur plus stridents.
