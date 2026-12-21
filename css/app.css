@@ -1327,7 +1327,7 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .switch-mini { flex: none; display: inline-flex; }
 .teat-open { min-height: 34px; font-size: 13px; }
 .milk-chips .chip, .bd-sheet .chips .chip { min-height: 36px; }
-.milk-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 2px 4px; }
+.milk-chips { flex-wrap: wrap; gap: 6px; margin: 0 0 6px; padding: 2px 0; }
 .milk-chips::-webkit-scrollbar { display: none; }
 .milk-chips .chip { flex: none; }
 .teat-wrap:empty { display: none; }

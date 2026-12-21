@@ -1224,7 +1224,8 @@
     // Avec les repas solides (dès 4 mois) : cinq bulles en éventail
     repas5: { g: [-112, -70], d: [-84, -178], biberon: [6, -228], solide: [92, -166], tirelait: [114, -62] },
     couche: { pipi: [-104, -96], deux: [0, -168], selles: [104, -96] },
-    plus: arc(["bain", "temp", "poids", "note", "sons"])
+    // Écartées en hauteur : les libellés (« Température », « Note ou signe ») ne touchent plus les bulles voisines
+    plus: { bain: [-128, -64], temp: [-90, -172], poids: [0, -222], note: [90, -172], sons: [128, -64] }
   };
   var QUESTION = { root: "Que se passe-t-il ?", repas: "Quel repas ?", couche: "Quelle couche ?", plus: "Autre saisie" };
   var fab = { el: null, level: null, canWrite: false, bubbles: {}, pills: {} };
@@ -1858,22 +1859,27 @@
   function sheetBottle() {
     // Départ = quantité du dernier biberon de l'enfant (7 derniers jours en mémoire, sinon on le cherche en base)
     var last = (S.events || []).find(function (e) { return e.type === "feed.bottle" && e.data && e.data.ml != null; }) || null;
-    // v0.21 : laits et biberons ajoutés par les parents (ex. Infantile AR, anti-colique), comparés dans l'analyse des signes
-    var mp = milkPicker(), milkSeg = mp.el;
-    function drawMilk() {}
-    function useLast(e) { last = e; if (e.data.milk === "breastmilk" || e.data.milk === "formula") mp.set(e.data.milk, e.data.brand); if (e.data.teat) mp.setTeat(e.data.teat); }
+    // Choix du lait inchangé (Axel, 21/12 : « Je ne veux pas changer les options sur la partie biberons »)
+    var milkV = null;
+    var milkSeg = h("div", { class: "seg bd-milkseg", role: "group", "aria-label": "Lait" });
+    function drawMilk() {
+      milkSeg.replaceChildren.apply(milkSeg, [["breastmilk", "Lait maternel"], ["formula", "Lait infantile"]].map(function (o) {
+        return h("button", { type: "button", "aria-pressed": milkV === o[0] ? "true" : "false", onclick: function () { milkV = milkV === o[0] ? null : o[0]; drawMilk(); }, text: o[1] });
+      }));
+    }
+    function useLast(e) { last = e; if (e.data.milk === "breastmilk" || e.data.milk === "formula") milkV = e.data.milk; drawMilk(); }
     var same = h("button", { type: "button", class: "bd-same", hidden: true, onclick: function () { if (last) dial.set(last.data.ml); } });
     function drawSame(v) {
       same.hidden = !last || v === last.data.ml;
       if (last) same.replaceChildren("Comme le dernier", h("b", { text: last.data.ml + NB + "ml" }));
     }
-    var save = h("button", { class: "btn primary full", onclick: function () { var d = { ml: dial.value() }; if (mp.milk()) d.milk = mp.milk(); if (mp.brand()) d.brand = mp.brand(); if (mp.teat()) d.teat = mp.teat(); logEvent("feed.bottle", d, { started: t.value() }); } });
+    var save = h("button", { class: "btn primary full", onclick: function () { var d = { ml: dial.value() }; if (milkV) d.milk = milkV; logEvent("feed.bottle", d, { started: t.value() }); } });
     var dial = bottleDial(last ? last.data.ml : 90, function (v) { save.textContent = "Enregistrer · " + v + NB + "ml"; drawSame(v); });
     dial.zone.append(same);
     var t = timeChooser();
     if (last) useLast(last); else drawMilk();
     drawSame(dial.value());
-    openSheet("Biberon", h("div", { class: "stack bd-sheet" }, entryPicker(), dial.el, milkSeg, mp.teatEl, t.el, save));
+    openSheet("Biberon", h("div", { class: "stack bd-sheet" }, entryPicker(), dial.el, milkSeg, t.el, save));
     if (!last && S.child) {
       sb.from("events").select("started_at,data").eq("child_id", S.child.id).eq("type", "feed.bottle").is("deleted_at", null)
         .order("started_at", { ascending: false }).limit(1).then(function (r) {
@@ -2302,10 +2308,13 @@
       parts.push(h("p", { class: "small muted", text: "Noté " + dayLabel(e.started_at).toLowerCase() + " à " + hhmm(e.started_at) + (e.ended_at && timed ? " jusqu'à " + hhmm(e.ended_at) : "") + ". L'heure se modifie jusqu'à 24 h après la saisie." }));
     }
     if (e.type === "feed.bottle") {
-      var emp = milkPicker(d0.milk === "other" ? null : d0.milk, d0.brand); emp.setTeat(d0.teat);
+      var milkV = d0.milk || null, milkSeg = h("div", { class: "seg bd-milkseg", role: "group", "aria-label": "Lait" });
+      var drawMilk = function () { milkSeg.replaceChildren.apply(milkSeg, [["breastmilk", "Lait maternel"], ["formula", "Lait infantile"]].map(function (o) {
+        return h("button", { type: "button", "aria-pressed": milkV === o[0] ? "true" : "false", onclick: function () { milkV = milkV === o[0] ? null : o[0]; drawMilk(); }, text: o[1] }); })); };
+      drawMilk();
       var bd = bottleDial(d0.ml != null ? d0.ml : 90);
-      parts.unshift(bd.el, emp.el, emp.teatEl);
-      getData = function () { return { ml: bd.value(), milk: emp.milk() || (d0.milk === "other" ? "other" : undefined), brand: emp.brand() || undefined, teat: emp.teat() || undefined }; };
+      parts.unshift(bd.el, milkSeg);
+      getData = function () { var d = { ml: bd.value(), brand: d0.brand, teat: d0.teat }; if (milkV) d.milk = milkV; else d.milk = undefined; return d; };
     } else if (e.type === "feed.pump") {
       var pml = selectField("Quantité", { 20: "20 ml", 40: "40 ml", 60: "60 ml", 80: "80 ml", 100: "100 ml", 120: "120 ml", 150: "150 ml" }, null, d0.ml);
       var pside = selectField("Côté", { left: "Gauche", right: "Droit", both: "Les deux" }, null, d0.side);
@@ -3544,7 +3553,8 @@
       lvlBox.hidden = !sign; other.hidden = sign !== "autre";
       var showTa = !sign || taOpen || ta.value.trim(); ta.hidden = !showTa; taBtn.hidden = !!showTa;
       var m = sign ? linked() : null;
-      when.replaceChildren(m ? h("span", { class: "obs-meal" }, icon("bottle", 16), h("span", null, h("b", { text: m.gap + NB + "min après " + m.what.replace(/ de \d\d:\d\d$/, "") }))) : null);
+      // replaceChildren(null) écrirait « null » (vu sur iPhone, 21/12)
+      if (m) when.replaceChildren(h("span", { class: "obs-meal" }, icon("bottle", 16), h("span", null, h("b", { text: m.gap + NB + "min après " + m.what.replace(/ de \d\d:\d\d$/, "") })))); else when.replaceChildren();
       save.textContent = sign ? "Enregistrer · " + (sign === "autre" ? (other.value.trim() || "autre signe") : SIGNS[sign][0]) + " " + LEVELS3[level] : "Enregistrer la note";
     }
     other.addEventListener("input", draw);
@@ -3869,34 +3879,7 @@
     return sb.from("families").update({ settings: st }).eq("id", S.family.id).then(function (r) { if (!r.error) S.family.settings = st; return r; });
   }
   // Puces du lait : maternel, infantile, et les laits ajoutés (enregistrés « lait infantile » + leur nom)
-  function milkPicker(init, initBrand) {
-    var milk = init || null, brand = initBrand || null, box = h("div", { class: "stack", vars: { gap: "8px" } });
-    var teat = null, tbox = h("div", { class: "chips" });
-    function draw() {
-      var opts = [["breastmilk", null, "Lait maternel"], ["formula", null, "Lait infantile"]].concat(famList("milks").map(function (b) { return ["formula", b, b]; }));
-      box.replaceChildren(h("div", { class: "chips milk-chips", role: "group", "aria-label": "Lait" }, opts.map(function (o) {
-        var on = milk === o[0] && (brand || null) === o[1];
-        return h("button", { type: "button", class: "chip" + (o[1] ? " custom" : ""), "aria-pressed": on ? "true" : "false", onclick: function () { if (on) { milk = null; brand = null; } else { milk = o[0]; brand = o[1]; } draw(); }, text: o[2] });
-      }), h("button", { type: "button", class: "chip add", "aria-label": "Ajouter un lait", onclick: function () { askName("Nom du lait", "Ex. Infantile AR", function (v) { addFamList("milks", v).then(function () { milk = "formula"; brand = v; draw(); }); }); } }, icon("plus", 14), " Lait"), tShown ? null : tOpen));
-      var tops = ["Classique", "Anti-colique", "Épaissi"].concat(famList("teats"));
-      tbox.replaceChildren.apply(tbox, tops.map(function (t2) { return h("button", { type: "button", class: "chip", "aria-pressed": teat === t2 ? "true" : "false", onclick: function () { teat = teat === t2 ? null : t2; draw(); }, text: t2 }); })
-        .concat([h("button", { type: "button", class: "chip add", onclick: function () { askName("Type de biberon", "Ex. tétine 2e âge", function (v) { addFamList("teats", v).then(function () { teat = v; draw(); }); }); } }, icon("plus", 14), " Ajouter")]));
-    }
-    // Type de biberon : replié tant qu'on ne s'en sert pas, pour garder la fiche courte
-    var tField = h("div", { class: "field" }, h("span", null, "Biberon ", h("span", { class: "muted", text: "(facultatif)" })), tbox);
-    var tShown = false, teatEl = h("div", { class: "teat-wrap" });
-    var tOpen = h("button", { type: "button", class: "chip add teat-open", onclick: function () { showT(); }, text: "+ Type de biberon" });
-    function showT() { tShown = true; if (tOpen.parentNode) tOpen.remove(); teatEl.replaceChildren(tField); }
-    draw();
-    return { el: box, teatEl: teatEl, showTeat: showT, milk: function () { return milk; }, brand: function () { return brand; }, teat: function () { return teat; }, setTeat: function (t2) { teat = t2 || null; if (teat) showT(); draw(); }, set: function (m, b) { milk = m || null; brand = b || null; draw(); } };
-  }
-  function askName(title, ph, done) {
-    var inp = h("input", { class: "input", maxlength: 30, placeholder: ph, "aria-label": title });
-    var bd = h("div", { class: "ask-name" }, h("b", { text: title }), inp, h("div", { class: "big2" },
-      h("button", { class: "btn", type: "button", onclick: function () { bd.remove(); }, text: "Annuler" }),
-      h("button", { class: "btn primary", type: "button", onclick: function () { var v = inp.value.trim(); if (!v) { inp.focus(); return; } bd.remove(); done(v.charAt(0).toUpperCase() + v.slice(1)); }, text: "Ajouter" })));
-    var sh = document.querySelector(".sheet"); (sh || document.body).append(bd); inp.focus();
-  }
+
 
   /* ---------- Notes : les retrouver ---------- */
   function noteRow(e, canWrite, sameDay) {
