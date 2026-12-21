@@ -3739,7 +3739,7 @@
       h("div", { class: "field" }, h("span", { text: "Durée des questions" }), dSeg),
       switchBtn(c.stop7 !== false, "Arrêter si aucun signe pendant 7 jours", null, function (v) { c = Object.assign({}, c, { stop7: v }); setSuivi(k, c); }),
       h("button", { class: "btn full", onclick: function () { setSuivi(k, null).then(function () { closeSheet(); toast("Suivi arrêté"); route(); }); }, text: "Arrêter les questions maintenant" }),
-      h("p", { class: "small muted center", text: "Les signes déjà notés restent, et Plus › Note ou signe marche toujours." })));
+      h("p", { class: "small muted center", text: "Les signes déjà notés sont conservés. Vous pouvez toujours en noter avec Plus, puis Note ou signe." })));
   }
 
   /* Tendances : signes observés sur 7 jours, suivre un signe */
@@ -3773,7 +3773,7 @@
               h("b", { text: SIGNS[k][0] }), h("span", { class: "small muted", text: on ? (s[k].days ? "Jour " + Math.min(suiviDay(s[k]), s[k].days) + " sur " + s[k].days + " · réglages ›" : "Jour " + suiviDay(s[k]) + " · réglages ›") : when })),
             sw);
         }),
-        h("p", { class: "small muted", text: "Proposé tout seul après 3 signes identiques en une semaine." })) : null];
+        h("p", { class: "small muted", text: "Gloups vous le proposera de lui-même si le même signe est noté 3 fois en une semaine." })) : null];
   }
 
   /* Analyse : avant (le repas), combien de temps après, après (le sommeil), derniers épisodes */
@@ -4396,7 +4396,7 @@
       if (feed && feed.options) { opts.summary = !!feed.options.summary; opts.events = !!feed.options.events; }
       if (!active) {
         fill(box, 
-          h("p", { class: "small", text: "Un lien privé à ajouter une seule fois dans l'agenda de l'iPhone ou dans Outlook. Les rendez-vous suivent tout seuls, avec un peu de retard." }),
+          h("p", { class: "small", text: "Un lien privé à ajouter une seule fois dans l'agenda de l'iPhone ou dans Outlook. Les rendez-vous s'y ajoutent ensuite automatiquement, avec un peu de délai." }),
           h("button", { class: "btn primary full", onclick: create, text: "Créer le lien d'abonnement" }));
         return;
       }
@@ -4531,7 +4531,7 @@
     function drawInvite() {
       fill(invite, 
         h("div", { class: "seg" }, ["parent", "proche", "lecture"].map(function (r) { return h("button", { "aria-pressed": invRole === r ? "true" : "false", onclick: function () { invRole = r; drawInvite(); }, text: ROLE_LBL[r] }); })),
-        h("p", { class: "small", text: { parent: "Parent : voit et saisit tout, gère la famille et les invitations.", proche: "Proche : voit et saisit repas, sommeils, couches et soins. Idéal pour grands-parents et nounou.", lecture: "Lecture : consulte seulement." }[invRole] }),
+        h("p", { class: "small", text: { parent: "Parent : voit et saisit tout, gère la famille et les invitations.", proche: "Proche : voit et saisit repas, sommeils, couches et soins. Idéal pour grands-parents et nounou.", lecture: "Lecture : peut tout consulter, sans rien modifier." }[invRole] }),
         h("button", { class: "btn primary full", onclick: createInvite, text: "Créer une invitation" }));
     }
     async function createInvite() {
@@ -4716,7 +4716,7 @@
     else if (!on || broken) body = h("section", { class: "card gc-intro" },
       h("span", { class: "gc-ic", "aria-hidden": "true" }, icon("cal", 28)),
       h("h2", { class: "title-m", text: broken ? "Google Agenda est à reconnecter" : "Vos rendez-vous dans Google Agenda" }),
-      h("p", { class: "small muted", text: broken ? "L'accès a été retiré côté Google. Reconnectez-le pour reprendre la synchronisation." : "Pédiatre, vaccins, sage-femme : saisis une fois dans Gloups, ils apparaissent tout seuls dans votre agenda." }),
+      h("p", { class: "small muted", text: broken ? "L'accès a été retiré côté Google. Reconnectez-le pour reprendre la synchronisation." : "Pédiatre, vaccins, sage-femme : notés une fois dans Gloups, ils s'ajoutent automatiquement à votre agenda." }),
       step(1, ["Gloups crée un agenda ", h("b", { text: "« Gloups · " + S.family.name + " »" }), " dans votre compte Google."]),
       step(2, ["Chaque rendez-vous ajouté, déplacé ou annulé, par vous ou " + (others.length ? others.join(", ") : "un autre membre") + ", y est reporté ", h("b", { text: "immédiatement" }), "."]),
       step(3, ["Gloups n'a accès qu'à cet agenda : ", h("b", { text: "vos autres agendas restent privés" }), "."]),
@@ -5128,7 +5128,7 @@
     var canWrite = S.role !== "lecture";
     var all = [
       { title: "Bienvenue dans Gloups", body: c + " est prêt. On vous montre l'essentiel en 30 secondes.", cta: "C'est parti", first: true },
-      canWrite ? { sel: ".fab", round: true, title: "Notez en un tap", body: "Touchez +, puis une bulle : Repas, Sommeil, Couche ou Pleurs. Le minuteur démarre tout seul. « Plus » donne le bain, la température, le poids, une note et les berceuses." } : null,
+      canWrite ? { sel: ".fab", round: true, title: "Notez en un tap", body: "Touchez +, puis une bulle : Repas, Sommeil, Couche ou Pleurs. Le minuteur démarre automatiquement. « Plus » donne le bain, la température, le poids, une note et les berceuses." } : null,
       canWrite ? { sel: ".fab", round: true, demo: true, title: "C'était plus tôt ?", body: "Ouvrez le +, puis restez appuyé sur une bulle : glissez sur l'arc pour placer le début et la fin." } : null,
       { sel: "main.screen .nap", title: "Sa prochaine sieste", body: "Gloups apprend son rythme à chaque sommeil et repas notés, et estime la prochaine sieste." },
       { sel: function () { var s = document.querySelector("main.screen section.card .strip"); if (!s) return null; var c = s.closest("section.card"); return [c.firstElementChild, c.querySelector(".counts") || s]; }, title: "Toute la journée d'un coup d'œil", body: "Chaque saisie apparaît sur la frise et dans la liste. Restez appuyé sur une saisie pour la modifier, glissez-la vers la gauche pour la supprimer." },
