@@ -374,48 +374,36 @@ struct DayRepas: View {
     }
 }
 
-// Barre de quantité : on touche une graduation, le curseur y glisse (iOS n'autorise pas le glissement au doigt ici)
+// Pastilles de quantité : un toucher enregistre le biberon, sans confirmation
 struct DayBottle: View {
     let d: GloupsTimerAttributes.DayState
     var body: some View {
         let qs = d.qs.isEmpty ? [60, 90, 120, 150, 180, 210] : d.qs
-        let i = qs.firstIndex(of: d.q) ?? 0
-        VStack(spacing: 6) {
-            HStack(spacing: 10) {
-                iconDisc("waterbottle.fill", 34)
-                Text("Biberon").font(.headline).foregroundStyle(cream)
+        VStack(spacing: 13) {
+            HStack(spacing: 14) {
+                iconDisc("waterbottle.fill")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Biberon").font(.headline).foregroundStyle(cream)
+                    Text("Touchez la quantité").font(.subheadline).foregroundStyle(cream.opacity(0.7))
+                }
                 Spacer(minLength: 6)
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text("\(d.q)").font(.title2.weight(.bold).monospacedDigit()).contentTransition(.numericText(value: Double(d.q)))
-                    Text("ml").font(.footnote.weight(.semibold)).opacity(0.7)
-                }.foregroundStyle(cream)
                 roundButton("ui:repas", "chevron.left")
             }
-            GeometryReader { g in
-                let w = g.size.width, n = CGFloat(qs.count), x = (CGFloat(i) + 0.5) / n * w
-                ZStack(alignment: .topLeading) {
-                    Capsule().fill(Color.white.opacity(0.12)).frame(width: w * (1 - 1 / n), height: 8).offset(x: w / n / 2, y: 13)
-                    Capsule().fill(LinearGradient(colors: [amber.opacity(0.5), amber], startPoint: .leading, endPoint: .trailing))
-                        .frame(width: max(8, x - w / n / 2), height: 8).offset(x: w / n / 2, y: 13)
-                    Circle().fill(Color(red: 1, green: 0.973, blue: 0.918)).frame(width: 24, height: 24)
-                        .overlay(Circle().stroke(amber.opacity(0.4), lineWidth: 4)).offset(x: x - 12, y: 5)
-                    HStack(spacing: 0) {
-                        ForEach(qs, id: \.self) { v in
-                            Button(intent: GloupsQuickIntent(action: "q:\(v)")) {
-                                VStack(spacing: 0) {
-                                    Capsule().fill(cream.opacity(0.35)).frame(width: 2, height: 10).padding(.top, 12)
-                                    Spacer(minLength: 0)
-                                    Text("\(v)").font(.caption.weight(v == d.q ? .heavy : .semibold))
-                                        .foregroundStyle(v == d.q ? amber : cream.opacity(0.6))
-                                }
-                                .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
-                            }.buttonStyle(.plain)
+            HStack(spacing: 0) {
+                ForEach(Array(qs.enumerated()), id: \.offset) { i, v in
+                    if i > 0 { Spacer(minLength: 4) }
+                    Button(intent: GloupsQuickIntent(action: "bq:\(v)")) {
+                        VStack(spacing: 1) {
+                            Text("\(v)").font(.system(size: 17, weight: .bold).monospacedDigit())
+                            Text("ml").font(.system(size: 10, weight: .semibold)).opacity(0.65)
                         }
-                    }
+                        .foregroundStyle(v == d.q ? green : cream)
+                        .frame(width: 48, height: 48)
+                        .background(Circle().fill(v == d.q ? amber : Color.white.opacity(0.12)))
+                        .overlay(Circle().stroke(amber.opacity(v == d.q ? 0.3 : 0), lineWidth: 3).padding(-3))
+                    }.buttonStyle(.plain)
                 }
             }
-            .frame(height: 44)
-            Button(intent: GloupsQuickIntent(action: "bib")) { dayPill("Noter \(d.q) ml", "waterbottle.fill", filled: true) }.buttonStyle(.plain)
         }
     }
 }

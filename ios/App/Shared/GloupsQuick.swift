@@ -15,7 +15,6 @@ enum GloupsQuick {
         #if canImport(ActivityKit)
         // Navigation dans la carte de l'écran verrouillé : rien n'est enregistré
         if action.hasPrefix("ui:") { await GloupsDay.setStep(String(action.dropFirst(3)) == "idle" ? "" : String(action.dropFirst(3))); return }
-        if action.hasPrefix("q:"), let q = Int(action.dropFirst(2)) { await GloupsDay.setStep("biberon", q: q); return }
         #endif
         guard var s = GloupsShared.loadSummary(), let auth = GloupsShared.loadAuth() else { return }
         let now = Date(), at = GloupsShared.iso(now)
@@ -43,10 +42,11 @@ enum GloupsQuick {
         }
         switch action {
         case "done": break
-        case "bib":
-            var q = 120, milk: String? = nil
+        case _ where action.hasPrefix("bq:"):
+            let q = Int(action.dropFirst(3)) ?? 120
+            var milk: String? = s.day?.milk
             #if canImport(ActivityKit)
-            if #available(iOS 16.2, *), let d = Activity<GloupsTimerAttributes>.activities.first(where: { $0.attributes.kind == "day" })?.content.state.day { q = d.q; milk = d.milk }
+            if #available(iOS 16.2, *), let d = Activity<GloupsTimerAttributes>.activities.first(where: { $0.attributes.kind == "day" })?.content.state.day, d.milk != nil { milk = d.milk }
             #endif
             var data: [String: Any] = ["ml": q]
             if let m = milk { data["milk"] = m }
