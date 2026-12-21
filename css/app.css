@@ -281,6 +281,7 @@ html.fab-open, html.fab-open body { overflow: hidden; }
 .legend i { display: inline-block; }
 .l-sleep { width: 14px; height: 8px; border-radius: 3px; background: #9B92D6; }
 .l-feed { width: 7px; height: 7px; border-radius: 50%; background: #A8661A; }
+.l-note { width: 7px; height: 7px; border-radius: 1px; background: #5F665F; transform: rotate(45deg); }
 .l-diaper { width: 7px; height: 7px; border-radius: 2px; background: #2B7262; }
 
 .chart { gap: 10px; }
@@ -568,6 +569,8 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .wk-sleep.on { background: #5A50A0; }
 .wk-feed { position: absolute; left: 1px; width: 3px; height: 9px; margin-top: -4px; border-radius: 2px; background: #A8661A; }
 .wk-diaper { position: absolute; right: 2px; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #2B7262; }
+.wk-note { position: absolute; left: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; padding: 0; border: 1.5px solid #fff; border-radius: 2px; background: #5F665F; transform: rotate(45deg); z-index: 1; cursor: pointer; }
+.wk-note::after { content: ""; position: absolute; inset: -10px; }
 .wk-appt { position: absolute; left: 1px; right: 1px; z-index: 2; border: 0; border-radius: 6px; background: #264F80; color: #fff; font: inherit; padding: 2px 3px; display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; }
 .wk-appt b { font-size: 9.5px; line-height: 1.2; }
 .wk-appt span { font-size: 9px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -583,7 +586,7 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .mo-c.sel { background: var(--soft); box-shadow: inset 0 0 0 2px var(--green); }
 .mo-dots { display: flex; gap: 2px; height: 5px; }
 .mo-dots i { width: 5px; height: 5px; border-radius: 50%; }
-.mo-dots .s { background: #9B92D6; } .mo-dots .f { background: #A8661A; } .mo-dots .c { background: #2B7262; }
+.mo-dots .s { background: #9B92D6; } .mo-dots .f { background: #A8661A; } .mo-dots .c { background: #2B7262; } .mo-dots .n { background: #5F665F; border-radius: 1px; transform: rotate(45deg) scale(.85); }
 .mo-appt { max-width: 100%; box-sizing: border-box; padding: 1px 4px; border-radius: 5px; background: #264F80; color: #fff; font-size: 9px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mo-more { font-size: 9px; color: var(--muted); font-weight: 700; }
 
@@ -1183,4 +1186,5 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .note-row .badge { background: #8A8F87; }
 .notes-month { font-size: 13px; font-weight: 700; color: var(--muted); margin: 14px 0 2px; }
 .notes-all .notes-month:first-child { margin-top: 4px; }
+.day-notes { gap: 4px; }
 .note-row .when { width: 58px; white-space: nowrap; font-size: 13.5px; }

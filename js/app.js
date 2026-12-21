@@ -3016,12 +3016,12 @@
   }
 
   /* ---------- Notes : les retrouver ---------- */
-  function noteRow(e, canWrite) {
+  function noteRow(e, canWrite, sameDay) {
     var who = S.profiles[e.created_by], t = new Date(e.started_at);
     return h("button", { type: "button", class: "item note-row", "data-type": "note", "aria-label": "Lire la note du " + fmtDayLong(t) + " à " + hhmm(t), onclick: function () { if (canWrite) { track("edit_open", "note"); sheetEdit(e); } else sheetNoteRead(e); } },
-      h("span", { class: "when", text: t >= startOfDay(new Date()) ? "auj." : t >= startOfDay(new Date()).getTime() - DAY_MS ? "hier" : t.getDate() + NB + MONTHS[t.getMonth()] }),
+      h("span", { class: "when", text: sameDay ? hhmm(t) : t >= startOfDay(new Date()) ? "auj." : t >= startOfDay(new Date()).getTime() - DAY_MS ? "hier" : t.getDate() + NB + MONTHS[t.getMonth()] }),
       h("span", { class: "badge", vars: { background: CAT_COLOR.neutre || "#8A8F87" } }),
-      h("span", { class: "what" }, h("b", { class: "note-txt", text: (e.data && e.data.text) || "" }), h("span", { text: [hhmm(t), who ? "par " + who : null].filter(Boolean).join(" · ") })));
+      h("span", { class: "what" }, h("b", { class: "note-txt", text: (e.data && e.data.text) || "" }), h("span", { text: [sameDay ? null : hhmm(t), who ? "par " + who : null].filter(Boolean).join(" · ") || " " })));
   }
   function notesCard(canWrite) {
     var list = S.events.filter(function (e) { return e.type === "note"; }).sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); });
@@ -3267,7 +3267,7 @@
         grid.append(block(2, a, a, "couche" + (d.poo ? " poo" : ""), d.pee && d.poo ? "les deux" : d.poo ? "selles" : "pipi", 20, e));
       });
       inDay(d0, function (e) { return ["cry", "bath", "note", "feed.pump"].indexOf(e.type) >= 0; }).forEach(function (x) {
-        var t = { cry: "Pleurs", bath: "Bain", note: "Note", "feed.pump": "Tire-lait" }[x.e.type];
+        var t = x.e.type === "note" ? ((x.e.data && x.e.data.text) || "Note") : { cry: "Pleurs", bath: "Bain", "feed.pump": "Tire-lait" }[x.e.type];
         if (x.e.type === "cry" && x.e.ended_at && x.min >= 1) t += " " + Math.round(x.min) + "'";
         grid.append(block(3, x.a, x.b, x.e.type === "cry" ? "pleurs" : x.e.type === "note" ? "neutre" : "sante", t, 20, x.e));
       });
@@ -3284,6 +3284,15 @@
         grid.append(h("button", { class: "tl-appt", vars: { top: (a * PX) + "px", height: Math.max(26, (b - a) * PX - 2) + "px" }, onclick: function () { sheetApptDetail(ap); } },
           h("b", { text: hhmm(ap.starts_at) + " · " + ap.title }), ap.location ? h("span", { text: ap.location }) : null));
       });
+      // Colonne « Autres » : pleurs, bain, note, tire-lait et mesures tombent souvent à la même heure ;
+      // on décale vers le bas ce qui chevauche, pour que rien ne soit caché (une note sous un poids, par ex.)
+      var low = -1;
+      Array.prototype.slice.call(grid.querySelectorAll(".tl-c3")).map(function (el) { return { el: el, top: parseFloat(el.style.top), hgt: parseFloat(el.style.height) }; })
+        .sort(function (a, b) { return a.top - b.top; }).forEach(function (x) {
+          var top = Math.max(x.top, low + 2);
+          if (top !== x.top) x.el.style.top = top + "px";
+          low = top + x.hgt;
+        });
       if (isToday) {
         var ny = (Date.now() - d0) / 3600000 * PX;
         grid.append(h("div", { class: "tl-now", vars: { top: ny + "px" } }, h("span", { text: hhmm(new Date()) })));
@@ -3310,7 +3319,10 @@
         sum(wetN + " + " + pooN, "couches mouillées + selles"),
         sum(dur(sleepM), "de sommeil"),
         sum(cryM >= 1 ? dur(cryM) : "0 min", "de pleurs, " + cries.length + " épisode" + (cries.length > 1 ? "s" : ""))));
-    return { body: body, extra: summary };
+    var dayNotes = J.list ? [] : dayEvs.filter(function (e) { return e.type === "note"; }).sort(function (a, b) { return new Date(a.started_at) - new Date(b.started_at); });
+    var notesBox = dayNotes.length ? h("section", { class: "card day-notes" }, h("h2", { class: "title-m", text: dayNotes.length > 1 ? "Notes du jour" : "Note du jour" }),
+      h("div", { class: "list" }, dayNotes.map(function (e) { return noteRow(e, canWrite, true); }))) : null;
+    return { body: body, extra: notesBox ? h("div", { class: "stack" }, notesBox, summary) : summary };
   }
 
   function weekView(w0) {
@@ -3328,6 +3340,10 @@
       inDay(d, function (e) { return e.type === "sleep"; }).forEach(function (x) { col.append(h("div", { class: "wk-sleep" + (x.e.ended_at ? "" : " on"), vars: { top: (x.a * PXH) + "px", height: Math.max(2, (x.b - x.a) * PXH) + "px" } })); });
       startsIn(d, isFeed).forEach(function (e) { col.append(h("div", { class: "wk-feed", vars: { top: ((new Date(e.started_at) - d) / 3600000 * PXH) + "px" } })); });
       startsIn(d, function (e) { return e.type === "diaper"; }).forEach(function (e) { col.append(h("div", { class: "wk-diaper", vars: { top: ((new Date(e.started_at) - d) / 3600000 * PXH) + "px" } })); });
+      startsIn(d, function (e) { return e.type === "note"; }).forEach(function (e) {
+        col.append(h("button", { type: "button", class: "wk-note", vars: { top: ((new Date(e.started_at) - d) / 3600000 * PXH) + "px" }, "aria-label": "Note de " + hhmm(e.started_at) + " : " + ((e.data && e.data.text) || ""),
+          onclick: function () { if (S.role === "parent" || S.role === "proche") { track("edit_open", "note"); sheetEdit(e); } else sheetNoteRead(e); } }));
+      });
       apptsIn(d, addDays(d, 1)).forEach(function (ap) {
         var a = (new Date(ap.starts_at) - d) / 3600000, b = Math.min(24, (apptEnd(ap) - d) / 3600000);
         col.append(h("button", { class: "wk-appt", vars: { top: (a * PXH) + "px", height: Math.max(26, (b - a) * PXH) + "px" }, "aria-label": ap.title + ", " + hhmm(ap.starts_at), onclick: function () { sheetApptDetail(ap); } },
@@ -3337,7 +3353,7 @@
       grid.append(col);
     });
     return h("section", { class: "card wk", "aria-label": "Semaine" }, head, grid,
-      legend([["l-sleep", "Sommeil"], ["l-feed", "Repas"], ["l-diaper", "Couche"], ["l-appt", "Rendez-vous"]]));
+      legend([["l-sleep", "Sommeil"], ["l-feed", "Repas"], ["l-diaper", "Couche"], ["l-note", "Note"], ["l-appt", "Rendez-vous"]]));
   }
 
   function monthView(m0) {
@@ -3347,13 +3363,13 @@
       var k = startOfDay(new Date(e.started_at)).getTime();
       if (k < start || k >= addDays(mEnd, 7)) return;
       var m = marks[k] || (marks[k] = {});
-      if (e.type === "sleep") m.s = 1; else if (isFeed(e)) m.f = 1; else if (e.type === "diaper") m.c = 1;
+      if (e.type === "sleep") m.s = 1; else if (isFeed(e)) m.f = 1; else if (e.type === "diaper") m.c = 1; else if (e.type === "note") m.n = 1;
     });
     var cells = [];
     for (var d = start, n = 0; d < mEnd || n % 7 !== 0; d = addDays(d, 1), n++) {
       (function (d) {
         var x = new Date(d), m = marks[d] || {}, ap = apptsIn(d, addDays(d, 1));
-        var dots = h("span", { class: "mo-dots" }, m.s ? h("i", { class: "s" }) : null, m.f ? h("i", { class: "f" }) : null, m.c ? h("i", { class: "c" }) : null);
+        var dots = h("span", { class: "mo-dots" }, m.s ? h("i", { class: "s" }) : null, m.f ? h("i", { class: "f" }) : null, m.c ? h("i", { class: "c" }) : null, m.n ? h("i", { class: "n" }) : null);
         cells.push(h("button", { class: "mo-c" + (d < m0 || d >= mEnd ? " out" : "") + (d === today ? " today" : "") + (d === J.day ? " sel" : ""), "aria-label": fmtDayLong(d) + (ap.length ? ", " + ap.length + " rendez-vous" : ""), onclick: function () { J.day = d; screenJournal(); } },
           h("b", { text: x.getDate() }), dots,
           ap.slice(0, 2).map(function (a) { return h("span", { class: "mo-appt", text: KIND_SHORT[a.kind] || "Rdv" }); }),
@@ -3361,6 +3377,8 @@
       })(d);
     }
     var sel = J.day, selAppts = apptsIn(sel, addDays(sel, 1));
+    var selNotes = startsIn(sel, function (e) { return e.type === "note"; }).sort(function (a, b) { return new Date(a.started_at) - new Date(b.started_at); });
+    var canWrite = S.role === "parent" || S.role === "proche";
     return {
       body: h("section", { class: "card mo", "aria-label": "Mois" },
         h("div", { class: "mo-head" }, ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map(function (t) { return h("span", { text: t }); })),
@@ -3369,6 +3387,7 @@
         h("div", { class: "row between" }, h("b", { class: "title-m", text: fmtDayLong(sel).replace(/^./, function (c) { return c.toUpperCase(); }) }),
           h("button", { class: "btn ghost small", onclick: function () { journalGo(sel, "jour"); }, text: "Voir le jour" })),
         selAppts.length ? h("div", { class: "list" }, selAppts.map(apptRow)) : null,
+        selNotes.length ? h("div", { class: "list" }, selNotes.map(function (e) { return noteRow(e, canWrite, true); })) : null,
         h("span", { class: "small muted", text: daySummary(sel) }))
     };
   }
