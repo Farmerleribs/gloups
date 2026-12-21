@@ -39,6 +39,7 @@ enum GloupsShared {
         var nextSide: String?
         var bottleMl: Int?     // dernier biberon (point de départ de la barre)
         var milk: String?      // lait du dernier biberon (breastmilk / formula)
+        var ageDays: Int?      // âge de l'enfant, pour proposer des quantités adaptées
     }
 
     // Accès à la base pour les boutons du widget (jeton de session de l'app, valable environ 1 h)
@@ -129,18 +130,20 @@ struct GloupsTimerAttributes: ActivityAttributes {
 enum GloupsDay {
     static let startedKey = "gloups.day.started"
 
-    // Graduations de la barre du biberon, centrées sur la quantité habituelle (pas de 30 ml)
-    static func steps(around ml: Int) -> [Int] {
-        let base = max(30, min(300 - 150, ((ml + 15) / 30) * 30 - 60))
-        return (0..<6).map { base + $0 * 30 }
+    // Six quantités proposées selon l'âge (Axel : à 1 semaine, de 30 à 120 ml), arrondies à 10 ml
+    static func steps(ageDays: Int?) -> [Int] {
+        let a = ageDays ?? 30
+        let (lo, hi) = a < 21 ? (30, 120) : a < 45 ? (60, 150) : a < 90 ? (90, 180) : a < 150 ? (120, 210) : (150, 240)
+        return (0..<6).map { i in Int(((Double(lo) + Double(hi - lo) * Double(i) / 5) / 10).rounded()) * 10 }
     }
 
     @available(iOS 16.2, *)
     static func state(_ s: GloupsShared.Summary) -> GloupsTimerAttributes.ContentState? {
         guard let d = s.day, let from = GloupsShared.date(d.from) else { return nil }
         let sleeping = s.sleepRunning == true
-        let qs = steps(around: d.bottleMl ?? 120)
-        let q = qs.min(by: { abs($0 - (d.bottleMl ?? 120)) < abs($1 - (d.bottleMl ?? 120)) }) ?? 120
+        let qs = steps(ageDays: d.ageDays)
+        let usual = d.bottleMl ?? qs[2]
+        let q = qs.min(by: { abs($0 - usual) < abs($1 - usual) }) ?? qs[2]
         var ds = GloupsTimerAttributes.DayState(
             from: from, span: max(60, d.span ?? 900), sleeps: d.sleeps ?? [], feeds: d.feeds ?? [],
             nextAt: GloupsShared.date(d.nextAt), nextLo: GloupsShared.date(d.nextLo), nextHi: GloupsShared.date(d.nextHi),

@@ -376,6 +376,7 @@ struct DayRepas: View {
 
 // Pastilles de quantité : un toucher enregistre le biberon, sans confirmation
 struct DayBottle: View {
+    let child: String
     let d: GloupsTimerAttributes.DayState
     var body: some View {
         let qs = d.qs.isEmpty ? [60, 90, 120, 150, 180, 210] : d.qs
@@ -384,7 +385,7 @@ struct DayBottle: View {
                 iconDisc("waterbottle.fill")
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Biberon").font(.headline).foregroundStyle(cream)
-                    Text("Touchez la quantité").font(.subheadline).foregroundStyle(cream.opacity(0.7))
+                    Text("Quelle quantité a bu \(child) ?").font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 6)
                 roundButton("ui:repas", "chevron.left")
@@ -451,7 +452,7 @@ struct DayCard: View {
         Group {
             switch d.step {
             case "repas": DayRepas(d: d)
-            case "biberon": DayBottle(d: d)
+            case "biberon": DayBottle(child: child, d: d)
             case "couche": DayCouche()
             case "ok": DayOk(d: d)
             default: DayIdle(child: child, d: d)

@@ -5290,6 +5290,7 @@
             nextLo: nn ? new Date(Math.max(nowMs, nn.lo.getTime())).toISOString() : null,
             nextHi: nn ? new Date(nn.hi.getTime()).toISOString() : null,
             breast: !!lastBreast, nextSide: lastBreast === "left" ? "d" : "g" };
+          if (S.child.birth_date) day.ageDays = Math.max(0, Math.floor((nowMs - new Date(S.child.birth_date + "T12:00:00").getTime()) / 86400000));
           var lastBottle = mine.find(function (e) { return e.type === "feed.bottle" && e.data && e.data.ml != null; });
           if (lastBottle) { day.bottleMl = Math.round(+lastBottle.data.ml) || null; if (lastBottle.data.milk === "breastmilk" || lastBottle.data.milk === "formula") day.milk = lastBottle.data.milk; }
         }
