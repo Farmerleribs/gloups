@@ -290,88 +290,187 @@ struct TimerActions: View {
     }
 }
 
-// ---------- Carte « journée en direct » ----------
-private let lilac = Color(red: 0x8E / 255, green: 0x88 / 255, blue: 0xD8 / 255)
+// ---------- Carte permanente de l'écran verrouillé ----------
+// Même style que la carte du minuteur. Chaque toucher passe par GloupsQuickIntent, qui change l'étape
+// de la carte (repas, biberon, couche, confirmation) ; iOS anime le passage d'une étape à l'autre.
+private func dayPill(_ t: String, _ icon: String?, filled: Bool) -> some View {
+    HStack(spacing: 6) {
+        if let icon = icon { Image(systemName: icon).font(.subheadline.weight(.semibold)) }
+        Text(t).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+    }
+    .frame(maxWidth: .infinity, minHeight: 38)
+    .foregroundStyle(filled ? green : cream)
+    .background(Capsule().fill(filled ? amber : Color.white.opacity(0.14)))
+}
 
-// Frise : sommeils en violet, repas en points ambre, maintenant en trait, sieste prévue en violet clair
-struct DayStrip: View {
+private func roundButton(_ action: String, _ icon: String) -> some View {
+    Button(intent: GloupsQuickIntent(action: action)) {
+        Image(systemName: icon).font(.footnote.weight(.bold)).foregroundStyle(cream)
+            .frame(width: 32, height: 32).background(Circle().fill(Color.white.opacity(0.12)))
+    }.buttonStyle(.plain)
+}
+
+private func iconDisc(_ icon: String, _ size: CGFloat = 44) -> some View {
+    Image(systemName: icon).font(size > 40 ? .title2 : .title3).foregroundStyle(amber)
+        .frame(width: size, height: size).background(Circle().fill(Color.white.opacity(0.12)))
+}
+
+struct DayAgo: View {
+    let f: Date
+    var body: some View {
+        if #available(iOS 18.0, *) {
+            Text(.currentDate, format: .reference(to: f, allowedFields: [.hour, .minute], maxFieldCount: 2, thresholdField: .minute))
+        } else {
+            Text(f, style: .relative)
+        }
+    }
+}
+
+struct DayIdle: View {
+    let child: String
     let d: GloupsTimerAttributes.DayState
     var body: some View {
-        GeometryReader { g in
-            let w = g.size.width, span = CGFloat(d.span)
-            let x = { (m: CGFloat) -> CGFloat in max(0, min(w, m / span * w)) }
-            let mins = { (t: Date) -> CGFloat in CGFloat(t.timeIntervalSince(d.from) / 60) }
-            let now = x(720)
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.12)).frame(height: 8)
-                if let lo = d.nextLo, let hi = d.nextHi {
-                    let a = x(mins(lo)), b = x(mins(hi))
-                    if b > a { Capsule().fill(lilac.opacity(0.45)).frame(width: max(4, b - a), height: 8).offset(x: a) }
+        VStack(spacing: 13) {
+            HStack(spacing: 14) {
+                iconDisc("fork.knife")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Dernier repas").font(.headline).foregroundStyle(cream)
+                    Text((d.feedLabel ?? "Aucun repas noté") + " · " + child).font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
                 }
-                ForEach(Array(d.sleeps.enumerated()), id: \.offset) { _, s in
-                    if s.count == 2 {
-                        let a = x(CGFloat(s[0])), b = x(CGFloat(s[1]))
-                        Capsule().fill(lilac).frame(width: max(4, b - a), height: 10).offset(x: a)
+                Spacer(minLength: 6)
+                if let f = d.feedAt {
+                    DayAgo(f: f).font(.title3.weight(.semibold).monospacedDigit()).foregroundStyle(cream)
+                        .multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.7).frame(maxWidth: 120, alignment: .trailing)
+                }
+            }
+            HStack(spacing: 8) {
+                Button(intent: GloupsQuickIntent(action: "ui:repas")) { dayPill("Repas", "drop.fill", filled: true) }.buttonStyle(.plain)
+                Button(intent: GloupsQuickIntent(action: "ui:couche")) { dayPill("Couche", "checkmark.circle", filled: false) }.buttonStyle(.plain)
+                Button(intent: GloupsQuickIntent(action: "sommeil")) { dayPill("Dodo", "moon.fill", filled: false) }.buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+struct DayRepas: View {
+    let d: GloupsTimerAttributes.DayState
+    var body: some View {
+        VStack(spacing: 13) {
+            HStack(spacing: 14) {
+                iconDisc("fork.knife")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Nouveau repas").font(.headline).foregroundStyle(cream)
+                    Text("Dernier : " + (d.feedLabel ?? "aucun").lowercased()).font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
+                }
+                Spacer(minLength: 6)
+                roundButton("ui:idle", "xmark")
+            }
+            HStack(spacing: 8) {
+                Button(intent: GloupsQuickIntent(action: "ui:biberon")) { dayPill("Biberon", "waterbottle.fill", filled: true) }.buttonStyle(.plain)
+                Button(intent: GloupsQuickIntent(action: "g")) { dayPill("Sein G", "drop.fill", filled: false) }.buttonStyle(.plain)
+                Button(intent: GloupsQuickIntent(action: "d")) { dayPill("Sein D", "drop.fill", filled: false) }.buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+// Barre de quantité : on touche une graduation, le curseur y glisse (iOS n'autorise pas le glissement au doigt ici)
+struct DayBottle: View {
+    let d: GloupsTimerAttributes.DayState
+    var body: some View {
+        let qs = d.qs.isEmpty ? [60, 90, 120, 150, 180, 210] : d.qs
+        let i = qs.firstIndex(of: d.q) ?? 0
+        VStack(spacing: 6) {
+            HStack(spacing: 10) {
+                iconDisc("waterbottle.fill", 34)
+                Text("Biberon").font(.headline).foregroundStyle(cream)
+                Spacer(minLength: 6)
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text("\(d.q)").font(.title2.weight(.bold).monospacedDigit()).contentTransition(.numericText(value: Double(d.q)))
+                    Text("ml").font(.footnote.weight(.semibold)).opacity(0.7)
+                }.foregroundStyle(cream)
+                roundButton("ui:repas", "chevron.left")
+            }
+            GeometryReader { g in
+                let w = g.size.width, n = CGFloat(qs.count), x = (CGFloat(i) + 0.5) / n * w
+                ZStack(alignment: .topLeading) {
+                    Capsule().fill(Color.white.opacity(0.12)).frame(width: w * (1 - 1 / n), height: 8).offset(x: w / n / 2, y: 13)
+                    Capsule().fill(LinearGradient(colors: [amber.opacity(0.5), amber], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: max(8, x - w / n / 2), height: 8).offset(x: w / n / 2, y: 13)
+                    Circle().fill(Color(red: 1, green: 0.973, blue: 0.918)).frame(width: 24, height: 24)
+                        .overlay(Circle().stroke(amber.opacity(0.4), lineWidth: 4)).offset(x: x - 12, y: 5)
+                    HStack(spacing: 0) {
+                        ForEach(qs, id: \.self) { v in
+                            Button(intent: GloupsQuickIntent(action: "q:\(v)")) {
+                                VStack(spacing: 0) {
+                                    Capsule().fill(cream.opacity(0.35)).frame(width: 2, height: 10).padding(.top, 12)
+                                    Spacer(minLength: 0)
+                                    Text("\(v)").font(.caption.weight(v == d.q ? .heavy : .semibold))
+                                        .foregroundStyle(v == d.q ? amber : cream.opacity(0.6))
+                                }
+                                .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                        }
                     }
                 }
-                ForEach(Array(d.feeds.enumerated()), id: \.offset) { _, f in
-                    Capsule().fill(amber).frame(width: 5, height: 18).offset(x: max(0, x(CGFloat(f)) - 2.5))
-                }
-                Rectangle().fill(cream).frame(width: 2, height: 20).offset(x: now - 1)
             }
-            .frame(height: 20)
+            .frame(height: 44)
+            Button(intent: GloupsQuickIntent(action: "bib")) { dayPill("Noter \(d.q) ml", "waterbottle.fill", filled: true) }.buttonStyle(.plain)
         }
-        .frame(height: 20)
     }
 }
 
-struct DayButtons: View {
+struct DayCouche: View {
+    var body: some View {
+        VStack(spacing: 13) {
+            HStack(spacing: 14) {
+                iconDisc("checkmark.circle")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Couche").font(.headline).foregroundStyle(cream)
+                    Text("Qu'y avait-il ?").font(.subheadline).foregroundStyle(cream.opacity(0.7))
+                }
+                Spacer(minLength: 6)
+                roundButton("ui:idle", "xmark")
+            }
+            HStack(spacing: 8) {
+                Button(intent: GloupsQuickIntent(action: "c:pipi")) { dayPill("Pipi", nil, filled: true) }.buttonStyle(.plain)
+                Button(intent: GloupsQuickIntent(action: "c:selles")) { dayPill("Selles", nil, filled: false) }.buttonStyle(.plain)
+                Button(intent: GloupsQuickIntent(action: "c:deux")) { dayPill("Les deux", nil, filled: false) }.buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+struct DayOk: View {
     let d: GloupsTimerAttributes.DayState
     var body: some View {
-        if #available(iOS 17.0, *) {
-            HStack(spacing: 8) {
-                if d.breast {
-                    Button(intent: GloupsQuickIntent(action: d.nextSide)) { pill(d.nextSide == "d" ? "Tétée D" : "Tétée G", "drop.fill", filled: true) }.buttonStyle(.plain)
-                } else {
-                    Link(destination: URL(string: "gloups://saisie?q=repas")!) { pill("Repas", "drop.fill", filled: true) }
-                }
-                Link(destination: URL(string: "gloups://saisie?q=couche")!) { pill("Couche", "checkmark.circle", filled: false) }
-                Button(intent: GloupsQuickIntent(action: "sommeil")) { pill("Dodo", "moon.fill", filled: false) }.buttonStyle(.plain)
+        HStack(spacing: 14) {
+            Image(systemName: "checkmark.circle").font(.system(size: 40, weight: .medium)).foregroundStyle(amber)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(d.okTitle ?? "Noté").font(.headline).foregroundStyle(cream)
+                Text(d.okSub ?? "").font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
             }
+            Spacer()
         }
-    }
-    // Même bouton que « Réveil » sur la carte du minuteur
-    func pill(_ t: String, _ icon: String, filled: Bool) -> some View {
-        Label(t, systemImage: icon).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-            .frame(maxWidth: .infinity, minHeight: 38)
-            .foregroundStyle(filled ? green : cream)
-            .background(Capsule().fill(filled ? amber : Color.white.opacity(0.14)))
+        .padding(.vertical, 6)
     }
 }
 
-// Même mise en page que la carte du minuteur : pastille, titre, enfant, chrono à droite
 struct DayCard: View {
     let child: String
     let d: GloupsTimerAttributes.DayState
     var body: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 14) {
-                Image(systemName: "fork.knife").font(.title2).foregroundStyle(amber)
-                    .frame(width: 44, height: 44).background(Circle().fill(Color.white.opacity(0.12)))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(d.feedLabel ?? "Aucun repas noté").font(.headline).foregroundStyle(cream).lineLimit(1)
-                    Text(child).font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
-                }
-                Spacer()
-                if let f = d.feedAt {
-                    Text(timerInterval: f...Date.distantFuture, countsDown: false)
-                        .font(.title2.monospacedDigit().weight(.semibold)).foregroundStyle(cream)
-                        .multilineTextAlignment(.trailing).frame(maxWidth: 110)
-                }
+        Group {
+            switch d.step {
+            case "repas": DayRepas(d: d)
+            case "biberon": DayBottle(d: d)
+            case "couche": DayCouche()
+            case "ok": DayOk(d: d)
+            default: DayIdle(child: child, d: d)
             }
-            DayStrip(d: d)
-            DayButtons(d: d)
         }
+        .id(d.step)
+        .transition(.push(from: d.step.isEmpty || d.step == "ok" ? .leading : .trailing))
     }
 }
 
@@ -406,15 +505,7 @@ struct GloupsTimerLiveActivity: Widget {
         } dynamicIsland: { ctx in
             if ctx.attributes.kind == "day", let d = ctx.state.day {
                 return DynamicIsland {
-                    DynamicIslandExpandedRegion(.leading) {
-                        Label(ctx.state.title, systemImage: "fork.knife").font(.subheadline).foregroundStyle(amber)
-                    }
-                    DynamicIslandExpandedRegion(.trailing) {
-                        if let f = d.feedAt {
-                            Text(f, style: .relative).font(.subheadline.monospacedDigit()).multilineTextAlignment(.trailing).frame(maxWidth: 110)
-                        }
-                    }
-                    DynamicIslandExpandedRegion(.bottom) { DayButtons(d: d) }
+                    DynamicIslandExpandedRegion(.bottom) { DayCard(child: ctx.state.title, d: d) }
                 } compactLeading: {
                     Image(systemName: "fork.knife").foregroundStyle(amber)
                 } compactTrailing: {

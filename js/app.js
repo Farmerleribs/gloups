@@ -4707,7 +4707,7 @@
       h("section", { class: "card" }, h("b", { class: "title-m", text: "Cet appareil" }),
         h("a", { href: "#/installer", class: "btn full", text: isStandalone() ? "App installée ✓" : "Installer sur l'écran d'accueil" }),
         h("button", { class: "btn full", onclick: function () { location.hash = "#/"; setTimeout(function () { startTour(true); }, 700); }, text: "Revoir la visite guidée" }),
-        NATIVE.isNative && NATIVE.widget ? switchBtn(lsGet("gloups.daycard") === "1", "La journée sur l'écran verrouillé", "Dernier repas, sommeil et boutons Tétée, Couche, Dodo, sans ouvrir l'app", function (v) {
+        NATIVE.isNative && NATIVE.widget ? switchBtn(lsGet("gloups.daycard") === "1", "Carte sur l'écran verrouillé", "Dernier repas et boutons Repas, Couche, Dodo, sans déverrouiller", function (v) {
           lsSet("gloups.daycard", v ? "1" : null); track("action", v ? "carte_jour_on" : "carte_jour_off"); nativeSync();
         }) : null),
       agendaSection(),
@@ -5290,6 +5290,8 @@
             nextLo: nn ? new Date(Math.max(nowMs, nn.lo.getTime())).toISOString() : null,
             nextHi: nn ? new Date(nn.hi.getTime()).toISOString() : null,
             breast: !!lastBreast, nextSide: lastBreast === "left" ? "d" : "g" };
+          var lastBottle = mine.find(function (e) { return e.type === "feed.bottle" && e.data && e.data.ml != null; });
+          if (lastBottle) { day.bottleMl = Math.round(+lastBottle.data.ml) || null; if (lastBottle.data.milk === "breastmilk" || lastBottle.data.milk === "formula") day.milk = lastBottle.data.milk; }
         }
         NATIVE.widget({
           day: day,
@@ -5316,7 +5318,7 @@
     if (!ops || !ops.length) return;
     for (var i = 0; i < ops.length; i++) {
       var o = ops[i];
-      if (o.op === "start") await sb.from("events").upsert([{ id: o.id, family_id: o.family_id, child_id: o.child_id, type: o.type, data: o.data || {}, started_at: o.started_at, source: "shortcut" }], { onConflict: "id", ignoreDuplicates: true });
+      if (o.op === "start" || o.op === "log") await sb.from("events").upsert([{ id: o.id, family_id: o.family_id, child_id: o.child_id, type: o.type, data: o.data || {}, started_at: o.started_at, ended_at: o.op === "log" ? (o.ended_at || o.started_at) : null, source: "shortcut" }], { onConflict: "id", ignoreDuplicates: true });
       else if (o.op === "stop") await sb.from("events").update({ ended_at: o.ended_at }).eq("id", o.id).is("ended_at", null);
     }
     refresh();

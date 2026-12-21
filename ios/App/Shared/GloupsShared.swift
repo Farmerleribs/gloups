@@ -37,6 +37,8 @@ enum GloupsShared {
         var nextHi: String?
         var breast: Bool?
         var nextSide: String?
+        var bottleMl: Int?     // dernier biberon (point de départ de la barre)
+        var milk: String?      // lait du dernier biberon (breastmilk / formula)
     }
 
     // Accès à la base pour les boutons du widget (jeton de session de l'app, valable environ 1 h)
@@ -107,6 +109,13 @@ struct GloupsTimerAttributes: ActivityAttributes {
         var awakeSince: Date?
         var breast: Bool
         var nextSide: String
+        // Étape affichée : "" (repos), "repas", "biberon", "couche", "ok"
+        var step: String = ""
+        var q: Int = 120
+        var qs: [Int] = []
+        var milk: String? = nil
+        var okTitle: String? = nil
+        var okSub: String? = nil
     }
     var eventId: String
     var kind: String
@@ -120,17 +129,41 @@ struct GloupsTimerAttributes: ActivityAttributes {
 enum GloupsDay {
     static let startedKey = "gloups.day.started"
 
+    // Graduations de la barre du biberon, centrées sur la quantité habituelle (pas de 30 ml)
+    static func steps(around ml: Int) -> [Int] {
+        let base = max(30, min(300 - 150, ((ml + 15) / 30) * 30 - 60))
+        return (0..<6).map { base + $0 * 30 }
+    }
+
     @available(iOS 16.2, *)
     static func state(_ s: GloupsShared.Summary) -> GloupsTimerAttributes.ContentState? {
         guard let d = s.day, let from = GloupsShared.date(d.from) else { return nil }
         let sleeping = s.sleepRunning == true
-        let ds = GloupsTimerAttributes.DayState(
+        let qs = steps(around: d.bottleMl ?? 120)
+        let q = qs.min(by: { abs($0 - (d.bottleMl ?? 120)) < abs($1 - (d.bottleMl ?? 120)) }) ?? 120
+        var ds = GloupsTimerAttributes.DayState(
             from: from, span: max(60, d.span ?? 900), sleeps: d.sleeps ?? [], feeds: d.feeds ?? [],
             nextAt: GloupsShared.date(d.nextAt), nextLo: GloupsShared.date(d.nextLo), nextHi: GloupsShared.date(d.nextHi),
             feedAt: GloupsShared.date(s.feedAt), feedLabel: s.feedLabel,
             awakeSince: sleeping ? nil : GloupsShared.date(s.sleepAt),
             breast: d.breast == true, nextSide: d.nextSide == "d" ? "d" : "g")
+        ds.q = q; ds.qs = qs; ds.milk = d.milk
         return GloupsTimerAttributes.ContentState(title: s.child ?? "Gloups", startedAt: from, day: ds)
+    }
+
+    // Change l'étape de la carte sans rien enregistrer (Repas, Biberon, Couche, retour, quantité)
+    static func setStep(_ step: String, q: Int? = nil, okTitle: String? = nil, okSub: String? = nil) async {
+        if #available(iOS 16.2, *) {
+            guard let a = Activity<GloupsTimerAttributes>.activities.first(where: { $0.attributes.kind == "day" && $0.activityState == .active }) else { return }
+            var st = a.content.state
+            if step.isEmpty || step == "ok", let s = GloupsShared.loadSummary(), let fresh = state(s) { st = fresh }
+            guard var d = st.day else { return }
+            d.step = step
+            if let q = q { d.q = q }
+            d.okTitle = okTitle; d.okSub = okSub
+            st.day = d
+            await a.update(ActivityContent(state: st, staleDate: nil))
+        }
     }
 
     static func sync() async {
@@ -148,7 +181,11 @@ enum GloupsDay {
             let started = GloupsShared.store?.double(forKey: startedKey) ?? 0
             let fresh = Date().timeIntervalSince1970 - started < 6 * 3600
             if fresh, let a = days.first(where: { $0.activityState == .active }) {
-                await a.update(content)
+                var keep = st
+                if let cur = a.content.state.day, ["repas", "biberon", "couche"].contains(cur.step), var nd = keep.day {
+                    nd.step = cur.step; nd.q = cur.q; keep.day = nd
+                }
+                await a.update(ActivityContent(state: keep, staleDate: nil))
                 for b in days where b.id != a.id { await b.end(nil, dismissalPolicy: .immediate) }
                 return
             }
