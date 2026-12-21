@@ -14,6 +14,12 @@ private let night = Color(red: 0x5B / 255, green: 0x55 / 255, blue: 0xA6 / 255)
 struct GloupsWidgetBundle: WidgetBundle {
     var body: some Widget {
         GloupsHomeWidget()
+        GloupsLockWidget()
+        if #available(iOSApplicationExtension 18.0, *) {
+            GloupsSleepControl()
+            GloupsBreastControl(side: "g")
+            GloupsBreastControl(side: "d")
+        }
         #if canImport(ActivityKit)
         GloupsTimerLiveActivity()
         #endif
@@ -138,6 +144,107 @@ struct GloupsHomeWidget: Widget {
         .configurationDisplayName("Gloups")
         .description("Dernier repas et sommeil, et un minuteur lancé d'un tap.")
         .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+// MARK: - Écran verrouillé : statut du jour (au-dessus ou à côté de l'heure)
+
+struct GloupsLockView: View {
+    @Environment(\.widgetFamily) var family
+    let entry: GloupsEntry
+    var body: some View {
+        let s = entry.summary
+        let feed = GloupsShared.date(s?.feedAt)
+        let sleeping = s?.sleepRunning == true
+        let sleepAt = GloupsShared.date(s?.sleepAt)
+        switch family {
+        case .accessoryInline:
+            // Une ligne à côté de la date
+            if let f = feed {
+                Text("Repas il y a ") + Text(f, style: .relative)
+            } else {
+                Text("Gloups : aucun repas noté")
+            }
+        case .accessoryCircular:
+            // Pastille : temps depuis le dernier repas
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 0) {
+                    Image(systemName: s?.runBreastId != nil ? "drop.fill" : "fork.knife").font(.caption2)
+                    if let f = feed {
+                        Text(f, style: .timer).font(.system(size: 12, weight: .semibold).monospacedDigit())
+                            .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(1)
+                    } else {
+                        Text("-").font(.caption.weight(.semibold))
+                    }
+                }
+                .padding(4)
+            }
+            .widgetAccentable()
+        default:
+            // Rectangle sous l'heure : repas, sommeil, couches
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 4) {
+                    Image(systemName: "fork.knife").font(.caption2)
+                    if let f = feed {
+                        (Text(s?.runBreastId != nil ? "Tétée depuis " : "Repas il y a ") + Text(f, style: .relative)).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                    } else {
+                        Text("Aucun repas noté").font(.headline).lineLimit(1)
+                    }
+                }
+                .widgetAccentable()
+                HStack(spacing: 4) {
+                    Image(systemName: sleeping ? "moon.zzz.fill" : "sun.max.fill").font(.caption2)
+                    if let z = sleepAt {
+                        (Text(sleeping ? "Dort depuis " : "Éveillé depuis ") + Text(z, style: .relative)).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
+                    } else {
+                        Text("Sommeil : rien de noté").font(.caption).lineLimit(1)
+                    }
+                }
+                Text("\(s?.diapers ?? 0) couche\((s?.diapers ?? 0) > 1 ? "s" : "") aujourd'hui").font(.caption2).opacity(0.75).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+struct GloupsLockWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "GloupsLock", provider: GloupsProvider()) { entry in
+            GloupsLockView(entry: entry).containerBackground(.clear, for: .widget)
+        }
+        .configurationDisplayName("Gloups · écran verrouillé")
+        .description("Le dernier repas, le sommeil et les couches du jour, sans déverrouiller.")
+        .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline])
+    }
+}
+
+// MARK: - Commandes (iOS 18) : boutons de l'écran verrouillé et du Centre de contrôle, sans ouvrir l'app
+
+@available(iOSApplicationExtension 18.0, *)
+struct GloupsSleepControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "info.gloups.app.control.sleep") {
+            ControlWidgetButton(action: GloupsQuickIntent(action: "sommeil")) {
+                Label("Sieste", systemImage: "moon.zzz.fill")
+            }
+        }
+        .displayName("Gloups · Sieste")
+        .description("Lance ou arrête le minuteur de sommeil.")
+    }
+}
+
+@available(iOSApplicationExtension 18.0, *)
+struct GloupsBreastControl: ControlWidget {
+    let side: String
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "info.gloups.app.control.breast." + side) {
+            ControlWidgetButton(action: GloupsQuickIntent(action: side)) {
+                Label(side == "g" ? "Sein gauche" : "Sein droit", systemImage: "drop.fill")
+            }
+        }
+        .displayName(side == "g" ? "Gloups · Sein gauche" : "Gloups · Sein droit")
+        .description("Lance ou arrête la tétée de ce côté.")
     }
 }
 
