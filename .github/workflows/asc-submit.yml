@@ -8,6 +8,7 @@ on:
       build: { description: "Numéro de build", type: string, required: true }
       notes: { description: "Nouveautés (fr)", type: string, default: "" }
       submit: { description: "Envoyer à la revue", type: boolean, default: true }
+      replace: { description: "Retirer la soumission en attente (changer de build)", type: boolean, default: false }
 
 jobs:
   soumettre:
@@ -24,4 +25,5 @@ jobs:
           BUILD: ${{ inputs.build }}
           NOTES: ${{ inputs.notes }}
           SUBMIT: ${{ inputs.submit }}
+          REPLACE: ${{ inputs.replace }}
         run: python3 scripts/asc_submit.py

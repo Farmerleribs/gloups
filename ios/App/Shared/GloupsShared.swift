@@ -117,6 +117,7 @@ struct GloupsTimerAttributes: ActivityAttributes {
         var milk: String? = nil
         var okTitle: String? = nil
         var okSub: String? = nil
+        var hit: Int? = nil     // pastille touchée (petit rebond avant la confirmation)
     }
     var eventId: String
     var kind: String
@@ -155,7 +156,7 @@ enum GloupsDay {
     }
 
     // Change l'étape de la carte sans rien enregistrer (Repas, Biberon, Couche, retour, quantité)
-    static func setStep(_ step: String, q: Int? = nil, okTitle: String? = nil, okSub: String? = nil) async {
+    static func setStep(_ step: String, q: Int? = nil, hit: Int? = nil, okTitle: String? = nil, okSub: String? = nil) async {
         if #available(iOS 16.2, *) {
             guard let a = Activity<GloupsTimerAttributes>.activities.first(where: { $0.attributes.kind == "day" && $0.activityState == .active }) else { return }
             var st = a.content.state
@@ -163,7 +164,7 @@ enum GloupsDay {
             guard var d = st.day else { return }
             d.step = step
             if let q = q { d.q = q }
-            d.okTitle = okTitle; d.okSub = okSub
+            d.okTitle = okTitle; d.okSub = okSub; d.hit = hit
             st.day = d
             await a.update(ActivityContent(state: st, staleDate: nil))
         }

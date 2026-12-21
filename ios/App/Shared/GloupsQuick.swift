@@ -15,6 +15,7 @@ enum GloupsQuick {
         #if canImport(ActivityKit)
         // Navigation dans la carte de l'écran verrouillé : rien n'est enregistré
         if action.hasPrefix("ui:") { await GloupsDay.setStep(String(action.dropFirst(3)) == "idle" ? "" : String(action.dropFirst(3))); return }
+        if action.hasPrefix("bq:"), let q = Int(action.dropFirst(3)) { await GloupsDay.setStep("biberon", q: q, hit: q) }
         #endif
         guard var s = GloupsShared.loadSummary(), let auth = GloupsShared.loadAuth() else { return }
         let now = Date(), at = GloupsShared.iso(now)

@@ -374,13 +374,29 @@ struct DayRepas: View {
     }
 }
 
-// Pastilles de quantité : un toucher enregistre le biberon, sans confirmation
+// Goutte de lait (forme des pastilles de quantité)
+struct MilkDrop: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let w = r.width, h = r.height
+        p.move(to: CGPoint(x: r.midX, y: r.minY))
+        p.addCurve(to: CGPoint(x: r.minX, y: r.minY + h * 0.64), control1: CGPoint(x: r.midX - w * 0.1, y: r.minY + h * 0.18), control2: CGPoint(x: r.minX, y: r.minY + h * 0.4))
+        p.addArc(center: CGPoint(x: r.midX, y: r.minY + h * 0.64), radius: w / 2, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: true)
+        p.addCurve(to: CGPoint(x: r.midX, y: r.minY), control1: CGPoint(x: r.maxX, y: r.minY + h * 0.4), control2: CGPoint(x: r.midX + w * 0.1, y: r.minY + h * 0.18))
+        p.closeSubpath()
+        return p
+    }
+}
+
+private let milkC = Color(red: 1, green: 0.973, blue: 0.918)
+
+// Gouttes de lait : un toucher enregistre le biberon, sans confirmation (Axel, 21/12)
 struct DayBottle: View {
     let child: String
     let d: GloupsTimerAttributes.DayState
     var body: some View {
         let qs = d.qs.isEmpty ? [30, 60, 90, 120] : d.qs
-        VStack(spacing: 13) {
+        VStack(spacing: 6) {
             HStack(spacing: 14) {
                 iconDisc("waterbottle.fill")
                 VStack(alignment: .leading, spacing: 2) {
@@ -392,17 +408,38 @@ struct DayBottle: View {
             }
             HStack(spacing: 0) {
                 ForEach(Array(qs.enumerated()), id: \.offset) { i, v in
-                    if i > 0 { Spacer(minLength: 8) }
+                    let usual = v == d.q, hit = d.hit == v
+                    let level = hit ? 0.95 : 0.22 + 0.5 * Double(i) / Double(max(1, qs.count - 1))
                     Button(intent: GloupsQuickIntent(action: "bq:\(v)")) {
-                        VStack(spacing: 1) {
-                            Text("\(v)").font(.system(size: 19, weight: .bold).monospacedDigit())
-                            Text("ml").font(.system(size: 10, weight: .semibold)).opacity(0.65)
+                        VStack(spacing: 2) {
+                            ZStack(alignment: .bottom) {
+                                MilkDrop().fill(Color.white.opacity(0.10))
+                                GeometryReader { g in
+                                    VStack(spacing: 0) {
+                                        Spacer(minLength: 0)
+                                        ZStack(alignment: .top) {
+                                            Rectangle().fill(LinearGradient(colors: [milkC, Color(red: 0.95, green: 0.87, blue: 0.74)], startPoint: .top, endPoint: .bottom))
+                                            Rectangle().fill(amber.opacity(0.55)).frame(height: 3)
+                                        }
+                                        .frame(height: g.size.height * level)
+                                    }
+                                }
+                                .clipShape(MilkDrop())
+                                MilkDrop().stroke(milkC.opacity(0.55), lineWidth: 1.5)
+                                Capsule().fill(Color.white.opacity(0.35)).frame(width: 5, height: 11).rotationEffect(.degrees(20))
+                                    .offset(x: -9, y: -17)
+                            }
+                            .frame(width: 36, height: 46)
+                            .shadow(color: amber.opacity(usual || hit ? 0.75 : 0), radius: 7)
+                            .scaleEffect(hit ? 1.15 : 1)
+                            Text("\(v)").font(.system(size: 15, weight: .bold).monospacedDigit())
+                                .foregroundStyle(usual || hit ? amber : cream)
                         }
-                        .foregroundStyle(v == d.q ? green : cream)
-                        .frame(width: 56, height: 56)
-                        .background(Circle().fill(v == d.q ? amber : Color.white.opacity(0.12)))
-                        .overlay(Circle().stroke(amber.opacity(v == d.q ? 0.3 : 0), lineWidth: 3).padding(-3))
-                    }.buttonStyle(.plain)
+                        .frame(maxWidth: .infinity).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
+                    .animation(.spring(response: 0.45, dampingFraction: 0.55).delay(Double(i) * 0.08), value: d.step)
                 }
             }
         }
