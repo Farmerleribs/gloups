@@ -4706,7 +4706,10 @@
       })) : null,
       h("section", { class: "card" }, h("b", { class: "title-m", text: "Cet appareil" }),
         h("a", { href: "#/installer", class: "btn full", text: isStandalone() ? "App installée ✓" : "Installer sur l'écran d'accueil" }),
-        h("button", { class: "btn full", onclick: function () { location.hash = "#/"; setTimeout(function () { startTour(true); }, 700); }, text: "Revoir la visite guidée" })),
+        h("button", { class: "btn full", onclick: function () { location.hash = "#/"; setTimeout(function () { startTour(true); }, 700); }, text: "Revoir la visite guidée" }),
+        NATIVE.isNative && NATIVE.widget ? switchBtn(lsGet("gloups.daycard") === "1", "La journée sur l'écran verrouillé", "Dernier repas, sommeil et boutons Tétée, Couche, Dodo, sans ouvrir l'app", function (v) {
+          lsSet("gloups.daycard", v ? "1" : null); track("action", v ? "carte_jour_on" : "carte_jour_off"); nativeSync();
+        }) : null),
       agendaSection(),
       h("section", { class: "card" }, h("b", { class: "title-m", text: "Aide" }),
         h("button", { class: "btn full", onclick: function () { sheetAvis("reglages"); }, text: "Donner mon avis" }),
@@ -5269,7 +5272,27 @@
         var runSleep = mine.find(function (e) { return !e.ended_at && e.type === "sleep"; });
         var runBreast = mine.find(function (e) { return !e.ended_at && e.type === "feed.breast"; });
         var runTitle = run ? (run.type === "sleep" ? "Sommeil" : run.type === "cry" ? "Pleurs" : label(run)) : null;
+        // Carte « journée en direct » de l'écran verrouillé : frise des 12 dernières heures et des 3 prochaines
+        var nowMs = Date.now(), from = nowMs - 12 * 3600000, span = 15 * 60, mn = function (t) { return Math.round((t - from) / 60000); };
+        var day = null;
+        if (lsGet("gloups.daycard") === "1") {
+          var sl = [], fd = [];
+          mine.forEach(function (e) {
+            var a = new Date(e.started_at).getTime(), b = e.ended_at ? new Date(e.ended_at).getTime() : nowMs;
+            if (b < from || a > nowMs) return;
+            if (e.type === "sleep") sl.push([Math.max(0, mn(a)), Math.min(720, mn(b))]);
+            else if (CAT[e.type] === "repas") fd.push(Math.max(0, mn(a)));
+          });
+          var nn = null; try { nn = sleep && !sleep.ended_at ? null : nextNap(); } catch (x) { nn = null; }
+          var lastBreast = feed && feed.type === "feed.breast" && feed.data ? feed.data.side : null;
+          day = { from: new Date(from).toISOString(), span: span, sleeps: sl.slice(0, 24), feeds: fd.slice(0, 30),
+            nextAt: nn ? new Date(Math.max(nowMs, nn.at.getTime())).toISOString() : null,
+            nextLo: nn ? new Date(Math.max(nowMs, nn.lo.getTime())).toISOString() : null,
+            nextHi: nn ? new Date(nn.hi.getTime()).toISOString() : null,
+            breast: !!lastBreast, nextSide: lastBreast === "left" ? "d" : "g" };
+        }
         NATIVE.widget({
+          day: day,
           child: S.child.first_name, color: S.child.color || "",
           feedAt: feed ? (feed.ended_at || feed.started_at) : null, feedLabel: feed ? label(feed).replace("Tétée ", "Sein ") : null,
           sleepRunning: !!(sleep && !sleep.ended_at), sleepAt: sleep ? (sleep.ended_at || sleep.started_at) : null,
@@ -5550,6 +5573,15 @@
   }
 
   window.addEventListener("gloups:invite", function () { if (!S.user) route(); });
+  // Boutons de la carte de l'écran verrouillé qui ouvrent l'app sur une saisie (gloups://saisie?q=couche)
+  window.addEventListener("gloups:saisie", function (ev) {
+    var q = ev.detail, go = function () {
+      if (!S.child || !S.family || S.role === "lecture") return;
+      location.hash = "#/";
+      setTimeout(function () { if (q === "couche") sheetDiaper(); else if (q === "repas") sheetFeed(); else if (q === "sommeil") sheetSleep(); }, 350);
+    };
+    if (S.child) go(); else setTimeout(go, 1500);
+  });
   sb.auth.onAuthStateChange(function (event, session) {
     if (event === "SIGNED_IN" && (!S.user || S.user.id !== session.user.id)) { S.session = session; S.user = session.user; boot(true); }
     if (event === "SIGNED_OUT") { S.user = null; }

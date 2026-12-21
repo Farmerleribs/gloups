@@ -22,6 +22,21 @@ enum GloupsShared {
         var runSleepId: String?
         var runBreastId: String?
         var runBreastSide: String?
+        // Carte « journée en direct » (réglage de l'app ; absente = désactivée)
+        var day: Day?
+    }
+
+    // Frise de la journée envoyée par l'app : minutes comptées depuis « from », sur « span » minutes (12 h passées + 3 h à venir)
+    struct Day: Codable {
+        var from: String?
+        var span: Int?
+        var sleeps: [[Int]]?
+        var feeds: [Int]?
+        var nextAt: String?
+        var nextLo: String?
+        var nextHi: String?
+        var breast: Bool?
+        var nextSide: String?
     }
 
     // Accès à la base pour les boutons du widget (jeton de session de l'app, valable environ 1 h)
@@ -76,9 +91,73 @@ struct GloupsTimerAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         var title: String
         var startedAt: Date
+        var day: DayState? = nil
+    }
+    // Contenu de la carte « journée en direct » (kind == "day")
+    public struct DayState: Codable, Hashable {
+        var from: Date
+        var span: Int
+        var sleeps: [[Int]]
+        var feeds: [Int]
+        var nextAt: Date?
+        var nextLo: Date?
+        var nextHi: Date?
+        var feedAt: Date?
+        var feedLabel: String?
+        var awakeSince: Date?
+        var breast: Bool
+        var nextSide: String
     }
     var eventId: String
     var kind: String
     var child: String
+}
+#endif
+
+#if canImport(ActivityKit)
+// Carte « journée en direct » : une Activité en direct affichée tant qu'aucun minuteur ne tourne.
+// iOS limite une Activité à 8 h : elle est recréée à chaque mise à jour au-delà de 6 h.
+enum GloupsDay {
+    static let startedKey = "gloups.day.started"
+
+    @available(iOS 16.2, *)
+    static func state(_ s: GloupsShared.Summary) -> GloupsTimerAttributes.ContentState? {
+        guard let d = s.day, let from = GloupsShared.date(d.from) else { return nil }
+        let sleeping = s.sleepRunning == true
+        let ds = GloupsTimerAttributes.DayState(
+            from: from, span: max(60, d.span ?? 900), sleeps: d.sleeps ?? [], feeds: d.feeds ?? [],
+            nextAt: GloupsShared.date(d.nextAt), nextLo: GloupsShared.date(d.nextLo), nextHi: GloupsShared.date(d.nextHi),
+            feedAt: GloupsShared.date(s.feedAt), feedLabel: s.feedLabel,
+            awakeSince: sleeping ? nil : GloupsShared.date(s.sleepAt),
+            breast: d.breast == true, nextSide: d.nextSide == "d" ? "d" : "g")
+        return GloupsTimerAttributes.ContentState(title: s.child ?? "Gloups", startedAt: from, day: ds)
+    }
+
+    static func sync() async {
+        if #available(iOS 16.2, *) {
+            let all = Activity<GloupsTimerAttributes>.activities
+            let days = all.filter { $0.attributes.kind == "day" }
+            let timer = all.contains { $0.attributes.kind != "day" && $0.activityState == .active }
+            let s = GloupsShared.loadSummary()
+            guard let s = s, s.runSleepId == nil, s.runBreastId == nil, !timer,
+                  let st = state(s), ActivityAuthorizationInfo().areActivitiesEnabled else {
+                for a in days { await a.end(nil, dismissalPolicy: .immediate) }
+                return
+            }
+            let content = ActivityContent(state: st, staleDate: nil)
+            let started = GloupsShared.store?.double(forKey: startedKey) ?? 0
+            let fresh = Date().timeIntervalSince1970 - started < 6 * 3600
+            if fresh, let a = days.first(where: { $0.activityState == .active }) {
+                await a.update(content)
+                for b in days where b.id != a.id { await b.end(nil, dismissalPolicy: .immediate) }
+                return
+            }
+            for a in days { await a.end(nil, dismissalPolicy: .immediate) }
+            if (try? Activity.request(attributes: GloupsTimerAttributes(eventId: "day", kind: "day", child: s.child ?? ""),
+                                      content: content, pushType: nil)) != nil {
+                GloupsShared.store?.set(Date().timeIntervalSince1970, forKey: startedKey)
+            }
+        }
+    }
 }
 #endif

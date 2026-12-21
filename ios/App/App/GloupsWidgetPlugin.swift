@@ -38,6 +38,9 @@ public class GloupsWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         let store = UserDefaults(suiteName: GloupsShared.appGroup)
         if json.isEmpty { store?.removeObject(forKey: GloupsShared.summaryKey) } else { store?.set(json, forKey: GloupsShared.summaryKey) }
         WidgetCenter.shared.reloadAllTimelines()
+        #if canImport(ActivityKit)
+        Task { await GloupsDay.sync() }
+        #endif
         call.resolve()
     }
 
@@ -78,7 +81,8 @@ public class GloupsWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         #if canImport(ActivityKit)
         if #available(iOS 16.2, *) {
             Task {
-                for a in Activity<GloupsTimerAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+                for a in Activity<GloupsTimerAttributes>.activities where a.attributes.kind != "day" { await a.end(nil, dismissalPolicy: .immediate) }
+                await GloupsDay.sync()
                 call.resolve()
             }
             return

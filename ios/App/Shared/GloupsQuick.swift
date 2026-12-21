@@ -59,6 +59,9 @@ enum GloupsQuick {
         // Pleurs arrêtés depuis l'écran verrouillé : leur minuteur n'est pas suivi dans le résumé, on le ferme directement
         if let stopped = ops.first(where: { $0["op"] as? String == "stop" })?["id"] as? String { await endActivity(stopped) }
         await syncActivity(s, child: auth.childName ?? s.child ?? "")
+        #if canImport(ActivityKit)
+        await GloupsDay.sync()
+        #endif
         WidgetCenter.shared.reloadAllTimelines()
     }
 
