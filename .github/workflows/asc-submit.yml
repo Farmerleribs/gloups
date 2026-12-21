@@ -1,0 +1,27 @@
+name: App iPhone (soumission à la revue Apple)
+
+# Lancement manuel : rattache un build déjà envoyé sur TestFlight à une version, puis l'envoie à la revue.
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "Version (ex. 1.1.0)", type: string, required: true }
+      build: { description: "Numéro de build", type: string, required: true }
+      notes: { description: "Nouveautés (fr)", type: string, default: "" }
+      submit: { description: "Envoyer à la revue", type: boolean, default: true }
+
+jobs:
+  soumettre:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pyjwt cryptography
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+          NOTES: ${{ inputs.notes }}
+          SUBMIT: ${{ inputs.submit }}
+        run: python3 scripts/asc_submit.py
