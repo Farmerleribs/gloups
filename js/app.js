@@ -4554,7 +4554,7 @@
     var isParent = S.role === "parent";
     if (S.gcal === undefined) { S.gcal = null; loadGcal(); }
     var me = gcalMe(), gOk = me && me.connected && !me.error;
-    var gTxt = me && me.connected ? (me.error ? "À reconnecter" : "Connecté, les rendez-vous s'y ajoutent seuls") : "Vos rendez-vous dans votre agenda, automatiquement";
+    var gTxt = me && me.connected ? (me.error ? "À reconnecter" : "Connecté : vos rendez-vous y sont ajoutés automatiquement") : "Vos rendez-vous dans votre agenda, automatiquement";
     var kidsTitle = S.children.length > 1 ? "les enfants" : S.children.length ? S.children[0].first_name : "bébé";
     mount(h("main", { class: "screen" },
       h("span", { class: "eyebrow", text: "Famille" }),
