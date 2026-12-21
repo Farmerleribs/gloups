@@ -674,6 +674,14 @@ def run_all(d, rv):
         # Le doigt se pose sur la poignée de début (et non à un endroit fixe) : l'étape ne dépend plus de l'heure
         hp = js("(function(){var s=document.querySelector('.arc svg').getBoundingClientRect(),h=document.querySelector('.arc .arc-h').getBoundingClientRect();return {fx:(h.left+h.width/2-s.left)/s.width,fy:(h.top+h.height/2-s.top)/s.height};})()") or {"fx": 0.86, "fy": 0.42}
         S("Arc : glisser une poignée", lambda: d.drag(".arc svg", fx=hp["fx"], fy=hp["fy"], dx=-60, dy=-40, ms=500), lambda c: [] if js("__qa.text('.arc-read')") != r0 else "La poignée n'a pas bougé", wait=500)
+        # Demandé par Axel le 17/12 : la poignée suit le doigt jusqu'au bout de l'arc, d'un seul geste (sans lâcher et reprendre)
+        def to_left_end():
+            hp2 = js("(function(){var s=document.querySelector('.arc svg').getBoundingClientRect(),h=document.querySelector('.arc .arc-h').getBoundingClientRect();return {fx:(h.left+h.width/2-s.left)/s.width,fy:(h.top+h.height/2-s.top)/s.height,w:s.width,h:s.height,x:h.left+h.width/2-s.left,y:h.top+h.height/2-s.top};})()")
+            return d.drag(".arc svg", fx=hp2["fx"], fy=hp2["fy"], dx=0.06 * hp2["w"] - hp2["x"], dy=0.86 * hp2["h"] - hp2["y"], ms=700)
+        def long_enough(c):
+            m = re.search(r"(\d+)\s*h", js("__qa.text('.arc-read .d')") or "")
+            return [] if m and int(m.group(1)) >= 3 else "Le début n'atteint pas le bout gauche en un geste : " + str(js("__qa.text('.arc-read')"))
+        S("Arc : début amené au bout gauche d'un seul geste", to_left_end, long_enough, wait=500)
         S("Arc : fermer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
 
     # 7 bis. Modifier une saisie par un appui long sur sa ligne (demandé par Axel le 05/12)

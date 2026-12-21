@@ -2,7 +2,7 @@ name: Tests Safari et iPhone
 
 on:
   push:
-    branches: [main, recette]
+    branches: [main, recette, beta]
     paths-ignore: ["README.md", "marketing/**", "db/**", "functions/**"]
   workflow_dispatch:
 
@@ -130,14 +130,14 @@ jobs:
         run: |
           pip install pillow
           python3 tests/qa/report.py tests/qa/out /tmp/site
-      - name: Publier le rapport sur la branche rapport-tests
+      - name: Publier le rapport sur la branche rapport-tests${{ github.ref_name == 'beta' && '-beta' || '' }}
         run: |
           cd /tmp/site
-          git init -q && git checkout -q -b rapport-tests
+          git init -q && git checkout -q -b rapport-tests${{ github.ref_name == 'beta' && '-beta' || '' }}
           git config user.name "gloups-tests" && git config user.email "tests@gloups.info"
           echo "${{ github.sha }} ${{ github.ref_name }}" > COMMIT
           git add -A && git commit -qm "Rapport ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" rapport-tests
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" rapport-tests${{ github.ref_name == 'beta' && '-beta' || '' }}
       - name: Verdict
         run: |
           python3 -c "import json,sys; s=json.load(open('/tmp/site/summary.json')); print(s['total'], 'problème(s)'); sys.exit(1 if s['total'] else 0)"

@@ -5,6 +5,7 @@
   "use strict";
 
   var CFG = window.GLOUPS_CONFIG;
+  var BETA = CFG.channel === "beta";
   var NB = " ";
 
   /* ---------- Session : stockage local + copie en cookie (récupérée par l'app installée sur iPhone) ---------- */
@@ -1664,7 +1665,9 @@
   /* ---------- Feuilles de saisie ---------- */
   // Heure de la saisie : règle horizontale à faire glisser, à la minute près, jusqu'à 24 h en arrière (v0.12.2)
   function timeChooser(initial) {
-    var PX = 6, MAXM = 24 * 60, CENTER = 0, off = 0, x0 = 0, off0 = 0, drag = false, vel = 0, lastX = 0, lastT = 0, raf = 0;
+    // v0.20.1 (Axel, 17/12) : la règle suit le doigt au pixel près (la valeur, elle, reste à la minute) et l'élan d'un lancer
+    // porte loin, comme une liste iPhone : quelques heures d'un geste, sans lâcher et reprendre
+    var PX = 6, MAXM = 24 * 60, CENTER = 0, off = 0, pos = 0, x0 = 0, pos0 = 0, drag = false, raf = 0, samples = [], lastHr = null;
     var t0 = new Date(); t0.setSeconds(0, 0);
     var track = h("div", { class: "ts-track" });
     // Graduations calées sur l'horloge : toutes les 5 min, plus marquées à la demi-heure et à l'heure
@@ -1678,43 +1681,52 @@
     var ruler = h("div", { class: "ts-ruler", "data-nodrag": "", role: "slider", tabindex: "0", "aria-label": "Heure de la saisie", "aria-valuemin": "0", "aria-valuemax": String(MAXM) },
       track, h("div", { class: "ts-mark", "aria-hidden": "true" }), h("div", { class: "ts-fade", "aria-hidden": "true" }));
     function when() { return off === 0 ? new Date() : new Date(t0.getTime() - off * 60000); }
+    // v : position en minutes (décimale pendant le geste) ; la valeur affichée et enregistrée est arrondie à la minute
     function set(v, anim) {
-      v = Math.max(0, Math.min(MAXM, Math.round(v)));
-      var changed = v !== off; off = v;
+      pos = Math.max(0, Math.min(MAXM, v));
+      if (anim) pos = Math.round(pos);
+      var r = Math.round(pos), changed = r !== off; off = r;
       if (!CENTER) CENTER = ruler.clientWidth / 2 || 175;
       track.classList.toggle("anim", !!anim);
-      track.style.transform = "translateX(" + (CENTER + off * PX) + "px)";
+      track.style.transform = "translate3d(" + (CENTER + pos * PX).toFixed(1) + "px,0,0)";
+      if (!changed && !anim && big.textContent) return;
       var d = when();
       big.textContent = pad(d.getHours()) + " h " + pad(d.getMinutes());
       rel.textContent = off === 0 ? "Maintenant" : off < 60 ? "Il y a " + off + " min" : "Il y a " + Math.floor(off / 60) + " h " + pad(off % 60);
       now.hidden = off === 0;
       ruler.setAttribute("aria-valuenow", String(off)); ruler.setAttribute("aria-valuetext", big.textContent + ", " + rel.textContent.toLowerCase());
-      if (changed && !anim) { big.classList.remove("pop"); void big.offsetWidth; big.classList.add("pop"); }
+      var hr = d.getHours(); if (changed && hr !== lastHr && lastHr != null) vib(6); lastHr = hr;
     }
     function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
-    function fling() {
-      // Élan après un lancer : ralentit doucement puis s'arrête sur une minute
-      var step = function () {
-        vel *= 0.88;
-        if (Math.abs(vel) < 0.02) { raf = 0; set(Math.round(off), true); return; }
-        set(off + vel * 16 / PX); raf = requestAnimationFrame(step);
+    function fling(v) {
+      // Élan après un lancer (v en px/ms) : décélération à la façon d'iOS, puis pose sur la minute la plus proche
+      var last = 0;
+      var step = function (ts) {
+        var dt = last ? Math.min(32, ts - last) : 16; last = ts;
+        v *= Math.pow(0.9975, dt);
+        var next = pos + v * dt / PX;
+        if (Math.abs(v) < 0.03 || next <= 0 || next >= MAXM) { raf = 0; set(next, true); return; }
+        set(next); raf = requestAnimationFrame(step);
       };
       raf = requestAnimationFrame(step);
     }
     ruler.addEventListener("pointerdown", function (e) {
-      stop(); drag = true; x0 = lastX = e.clientX; off0 = off; lastT = performance.now(); vel = 0;
+      stop(); drag = true; x0 = e.clientX; pos0 = pos; samples = [[performance.now(), e.clientX]];
+      track.classList.remove("anim");
       ruler.classList.add("drag"); try { ruler.setPointerCapture(e.pointerId); } catch (x) { /* rien */ } e.preventDefault();
     });
     ruler.addEventListener("pointermove", function (e) {
       if (!drag) return;
-      var t = performance.now();
-      if (t > lastT) vel = 0.8 * ((e.clientX - lastX) / (t - lastT)) + 0.2 * vel;
-      lastX = e.clientX; lastT = t;
-      set(off0 + (e.clientX - x0) / PX);
+      var t = performance.now(); samples.push([t, e.clientX]);
+      while (samples.length > 2 && t - samples[0][0] > 100) samples.shift();
+      set(pos0 + (e.clientX - x0) / PX);
     });
-    ["pointerup", "pointercancel"].forEach(function (ty) { ruler.addEventListener(ty, function () {
+    ["pointerup", "pointercancel"].forEach(function (ty) { ruler.addEventListener(ty, function (e) {
       if (!drag) return; drag = false; ruler.classList.remove("drag");
-      if (performance.now() - lastT < 80 && Math.abs(vel) > 0.25) fling();
+      // Vitesse sur les 100 dernières ms du geste : un doigt qui s'est arrêté avant de se lever ne lance rien
+      var t = performance.now(), a = samples[0], b = samples[samples.length - 1];
+      var v = ty === "pointerup" && t - b[0] < 60 && b[0] - a[0] > 10 ? (b[1] - a[1]) / (b[0] - a[0]) : 0;
+      if (Math.abs(v) > 0.3) fling(v); else set(pos, true);
     }); });
     ruler.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
     ruler.addEventListener("keydown", function (e) {
@@ -2034,10 +2046,9 @@
      ou une seule (couche). Fin collée à « maintenant » = encore en cours. Pas de 5 min. */
   var ARC_K = { sleep: { c: "#4A4190", bg: "#CFC8EC" }, cry: { c: "#B04A3A", bg: "#EBC9C0" }, "feed.breast": { c: "#A8661A", bg: "#EBD3B4" }, diaper: { c: "#2B7262", bg: "#BFDCD3" } };
   function arcDial(type, o) {
-    // v0.18.2 (Axel) : amplitude réduite (4 h par défaut, fenêtre calée sur la saisie en modification) et poignées moins
-    // sensibles : la poignée suit le doigt à moitié de sa vitesse, à la minute près, sans sauter sous le doigt
-    var M = 60000, STEP = 5 * M, GAIN = 0.5, now = (o.edit ? Math.ceil : Math.floor)(Date.now() / STEP) * STEP;
-    var point = !!o.point, span = o.span || 4 * 60 * M, we = Math.min(now, o.we || now), start = o.start, end = point ? null : o.end, drag = null, base = null, edgeT = null, lastH = null;
+    // v0.18.2 (Axel) : amplitude réduite (4 h par défaut, fenêtre calée sur la saisie en modification)
+    var M = 60000, STEP = 5 * M, now = (o.edit ? Math.ceil : Math.floor)(Date.now() / STEP) * STEP;
+    var point = !!o.point, span = o.span || 4 * 60 * M, we = Math.min(now, o.we || now), start = o.start, end = point ? null : o.end, drag = null, grab = 0, lastE = null, raf = 0, edge = 0, edgeHeld = 0, lastH = null, vis = { s: null, e: null };
     var K = ARC_K[type] || ARC_K.sleep, cx = 180, cy = 206, R = 146;
     var same = S.events.filter(function (e) { return e.type === type && !e.deleted_at && (!o.skip || e.id !== o.skip) && (!o.child || e.child_id === o.child); });
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -2076,11 +2087,12 @@
         else if (c === "couche") s += '<rect x="' + (p[0] - 4.5) + '" y="' + (p[1] - 4.5) + '" width="9" height="9" rx="2.5" fill="' + CAT_COLOR.couche + '"/>';
         else if (c === "sommeil") s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="none" stroke="' + CAT_COLOR.sommeil + '" stroke-width="2"/>';
       });
-      if (!point) s += '<path d="' + arcP(start, end, R) + '" stroke="' + (busy() ? "#B0423A" : K.c) + '" stroke-width="38" fill="none" stroke-linecap="round"/>';
+      var vS = vis.s != null ? vis.s : start, vE = vis.e != null ? vis.e : end;
+      if (!point) s += '<path d="' + arcP(vS, vE, R) + '" stroke="' + (busy() ? "#B0423A" : K.c) + '" stroke-width="38" fill="none" stroke-linecap="round"/>';
       s += '<text x="376" y="' + (cy + 38) + '" text-anchor="end" font-size="12" font-weight="700" fill="' + (live ? K.c : "#5B655D") + '">' + (we >= now ? "maintenant" : hhmm(new Date(we))) + '</text>';
       bgG.innerHTML = s;
       // Les poignées restent les mêmes éléments d'un dessin à l'autre : le doigt posé dessus ne perd jamais sa cible
-      var hs = point ? [["start", start]] : [["start", start], ["end", end]];
+      var hs = point ? [["start", vS]] : [["start", vS], ["end", vE]];
       hs.forEach(function (x) {
         var hd = handles[x[0]], p = pt(ang(x[1]), R), on = drag === x[0], c = x[0] === "start" ? K.c : "#A8661A";
         if (!hd) {
@@ -2101,40 +2113,83 @@
       svg.setAttribute("aria-label", rt.textContent);
       if (o.onChange) o.onChange(api.get());
     }
-    function toTime(e) {
+    // v0.20.1 (Axel, 17/12) : la poignée reste sous le doigt (suivi 1:1, sans plafond d'amplitude) et glisse en continu ;
+    // la valeur s'accroche aux 5 min et la poignée s'y pose en douceur au relâché. Doigt au bord gauche (ou plus bas) :
+    // la fenêtre recule en continu, de plus en plus vite, sans lâcher. Dessin limité à une fois par image.
+    function fingerA(e) {
       var b = svg.getBoundingClientRect(), k = 396 / b.width, x = (e.clientX - b.left) * k - 18, y = (e.clientY - b.top) * k;
-      var a = Math.atan2(cy - y, x - cx); if (a < 0) a = x < cx ? Math.PI : 0;
-      return { t: Math.round((ws() + (1 - a / Math.PI) * span) / STEP) * STEP, a: a, r: Math.sqrt((x - cx) * (x - cx) + (cy - y) * (cy - y)), below: y > cy + 30 };
+      var a = Math.atan2(cy - y, x - cx); if (a < 0) a = x < cx ? Math.PI : 0;   // sous l'arc : collé au bout le plus proche
+      return { a: a, x: x, y: y, r: Math.sqrt((x - cx) * (x - cx) + (cy - y) * (cy - y)) };
     }
-    function stopEdge() { clearInterval(edgeT); edgeT = null; }
-    function move(e) {
-      if (!drag || !base) return;
-      var r = toTime(e), t = Math.round((base.t + (base.a - r.a) / Math.PI * span * GAIN) / M) * M;
+    function tAt(a) { return ws() + (1 - a / Math.PI) * span; }
+    function snap(t) { return Math.round(t / STEP) * STEP; }
+    function stopEdge() { edge = 0; }
+    function frame(ts) {
+      raf = 0; if (!drag || !lastE) return;
+      var dt = edge ? Math.min(50, ts - edge) : 0, f = fingerA(lastE), a = Math.max(0, Math.min(Math.PI, f.a + grab)), tc = tAt(a);
       if (drag === "start") {
-        start = Math.max(ws(), Math.min(t, point ? we : end - 10 * M));
-        if (start <= ws() + M && span < 24 * 60 * M) {
-          if (!edgeT) edgeT = setInterval(function () { if (span < 24 * 60 * M) { span += 60 * M; start = ws(); base = { t: start, a: toTime(e).a }; draw(); } }, 650);
-        } else stopEdge();
+        // Bord gauche tenu : on remonte dans le temps (1 h en 0,6 s, puis plus vite), jusqu'à 24 h
+        if (a >= Math.PI - 0.03 && span < 24 * 60 * M) {
+          if (edge) { edgeHeld += dt; span = Math.min(24 * 60 * M, span + dt * (60 * M / 600) * Math.min(3, 1 + edgeHeld / 1500)); }
+          edge = ts; tc = ws();
+        } else { edge = 0; edgeHeld = 0; }
+        var hi = point ? we : end - 10 * M;
+        vis.s = Math.max(ws(), Math.min(hi, tc));
+        start = Math.max(Math.ceil(ws() / STEP) * STEP, Math.min(hi, snap(vis.s)));
       } else {
-        end = Math.min(we, Math.max(t, start + 10 * M)); if (we >= now && now - end <= M) end = now;
-        // Fenêtre qui s'arrête avant maintenant (modification) : poussée au bord droit, elle avance d'une demi-heure
-        if (end >= we && we < now && !edgeT) edgeT = setInterval(function () { if (we < now) { var d = Math.min(30 * M, now - we); we += d; span += d; end = we; base = { t: end, a: toTime(e).a }; draw(); } else stopEdge(); }, 650);
-        else if (end < we) stopEdge();
+        // Fenêtre qui s'arrête avant maintenant (modification) : bord droit tenu, elle avance jusqu'à maintenant
+        if (a <= 0.03 && we < now) {
+          if (edge) { var d = Math.min(now - we, dt * (30 * M / 600)); we += d; span += d; }
+          edge = ts; tc = we;
+        } else edge = 0;
+        vis.e = Math.min(we, Math.max(start + 10 * M, tc));
+        end = Math.min(we, Math.max(start + 10 * M, snap(vis.e)));
+        if (we >= now && now - vis.e <= STEP / 2) end = vis.e = now;   // collée à « maintenant » : encore en cours
       }
       var hh = Math.floor((drag === "start" ? start : end) / 3600000);
-      if (hh !== lastH) { lastH = hh; vib(6); }
+      if (hh !== lastH) { if (lastH != null) vib(6); lastH = hh; }
       draw();
+      if (edge) raf = requestAnimationFrame(frame);
+    }
+    function settle() {
+      // La poignée glisse jusqu'à la valeur retenue (5 min), en 140 ms
+      var from = { s: vis.s, e: vis.e }, t0 = 0;
+      var step = function (ts) {
+        if (drag) return;
+        if (!t0) t0 = ts;
+        var k = Math.min(1, (ts - t0) / 140), q = 1 - (1 - k) * (1 - k);
+        vis.s = from.s == null ? null : from.s + (start - from.s) * q;
+        vis.e = from.e == null ? null : from.e + (end - from.e) * q;
+        if (k >= 1) vis.s = vis.e = null;
+        draw();
+        if (k < 1) raf = requestAnimationFrame(step); else raf = 0;
+      };
+      raf = requestAnimationFrame(step);
     }
     svg.addEventListener("pointerdown", function (e) {
-      var r = toTime(e);
-      if (r.r < R - 48 || r.r > R + 48 || r.below) return;
-      drag = point || Math.abs(r.t - start) <= Math.abs(r.t - end) ? "start" : "end";
-      base = { t: drag === "start" ? start : end, a: r.a };   // la poignée ne saute pas sous le doigt
+      var f = fingerA(e);
+      if (f.r < R - 48 || f.r > R + 48 || f.y > cy + 30) return;
+      // La poignée la plus proche du doigt (à l'écran) ; à égalité, celle vers laquelle on part se décide au premier mouvement
+      var ps = pt(ang(start), R), dS = Math.hypot(f.x - ps[0], f.y - ps[1]), dE = Infinity;
+      if (!point) { var pe = pt(ang(end), R); dE = Math.hypot(f.x - pe[0], f.y - pe[1]); }
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      vis.s = vis.e = null;
+      drag = dS <= dE ? "start" : "end"; lastE = e; edge = 0; edgeHeld = 0; lastH = null;
+      grab = ang(drag === "start" ? start : end) - f.a;   // décalage gardé : la poignée ne saute pas sous le doigt
+      if (Math.abs(grab) > 0.6) grab = 0;                  // toucher l'arc loin d'une poignée : elle vient sous le doigt
       try { svg.setPointerCapture(e.pointerId); } catch (x) { /* rien */ }
-      // Pas de redessin au simple toucher : l'élément sous le doigt reste en place (il grossit dès que le doigt bouge)
+      e.preventDefault();
     });
-    svg.addEventListener("pointermove", move);
-    var up = function () { drag = null; base = null; stopEdge(); draw(); };
+    svg.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      lastE = e; if (!raf) raf = requestAnimationFrame(frame);
+    });
+    var up = function () {
+      if (!drag) return;
+      drag = null; lastE = null; stopEdge();
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      settle();
+    };
     svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
     // Le geste reste dans l'arc : ni fermeture de la feuille, ni défilement
     ["touchstart", "touchmove"].forEach(function (n) { svg.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); });
@@ -3778,8 +3833,17 @@
         h("a", { href: "conditions.html", class: "btn full", text: "Conditions d'utilisation" })),
       h("button", { class: "btn full", onclick: signOut, text: "Se déconnecter" }),
       h("button", { class: "btn ghost full danger", onclick: sheetDeleteAccount, text: "Supprimer mon compte" }),
-      h("span", { class: "small muted center", text: "Gloups " + CFG.version + " · données hébergées dans l'UE" })));
+      BETA ? h("a", { href: "/", class: "btn full", text: "Revenir à la version stable" }) : null,
+      h("span", { class: "small muted center", text: "Gloups " + CFG.version + (BETA ? " · bêta" : "") + " · données hébergées dans l'UE" })));
     appEl.append(dock("famille", S.role !== "lecture"));
+  }
+
+  /* ---------- Version bêta : accès réservé ---------- */
+  function screenBetaGate() {
+    mount(h("main", { class: "screen plain" }, logo("s"),
+      h("h1", { class: "title-l", text: "Version bêta" }),
+      h("p", { class: "muted", text: S.user ? "Cette version d'essai est réservée à l'équipe Gloups." : "Connectez-vous d'abord sur gloups.info, puis revenez sur cette page." }),
+      h("a", { href: "/", class: "btn primary", text: "Ouvrir Gloups" })));
   }
 
   /* ---------- Écran : Google Agenda ---------- */
@@ -4354,7 +4418,8 @@
     if (document.querySelector(".swipe.moving, .pill.drag")) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
     // Menu + ouvert : un rafraîchissement (chaque minute, saisie de l'autre parent, choix de l'enfant) ne doit pas le refermer
     if (fab.el && fab.level) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
-    if (!S.user) { screenWelcome(); return; }
+    if (!S.user) { if (BETA) { screenBetaGate(); return; } screenWelcome(); return; }
+    if (BETA && S.isAdmin !== true) { screenBetaGate(); return; }
     if (!S.profile || !S.profile.first_name) { screenName(); return; }
     var pendingInvite = lsGet("gloups.invite");
     if (pendingInvite) {
@@ -4551,6 +4616,8 @@
         loadGcal().then(gcalFinishConnect);
         loadAvis();
         if (lsGet("gloups.src")) sb.rpc("api_v1_set_source", { p_src: lsGet("gloups.src") }).then(function (r) { if (!r.error) lsSet("gloups.src", null); }, function () {});
+        // Version bêta (gloups.info/beta/) : réservée au compte administrateur, vérifié avant d'afficher quoi que ce soit
+        if (BETA) { var ra = await sb.rpc("api_admin_is_admin"); S.isAdmin = !ra.error && ra.data === true; }
         sb.rpc("api_admin_is_admin").then(function (r) { var was = S.isAdmin; S.isAdmin = !r.error && r.data === true; if (S.isAdmin !== was && (location.hash === "#/famille" || location.hash === "#/admin")) route(); });
       }
     } catch (e) {
