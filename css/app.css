@@ -1345,3 +1345,12 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .obs-wrow .obs-when { flex-basis: 100%; }
 .obs-wrow .obs-when:empty { display: none; }
 .obs-sheet .obs-ta { height: 52px; min-height: 52px; resize: none; padding-top: 12px; }
+
+/* Pictogrammes des signes (pastilles) */
+.fi.si .s { stroke: color-mix(in srgb, var(--k) 45%, #C9BFAB); stroke-width: 1.8; }
+.fi.si .w { fill: #FFFDF8; }
+.fi.si .sw2 { fill: none; stroke: var(--k); stroke-width: 2.2; stroke-linecap: round; }
+.fi.si .ar, .fi.si .sw { fill: none; stroke: var(--k); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.fi.si .d { stroke: var(--k); opacity: .5; }
+.obs-chips .chip .fi.si { margin-left: -6px; }
+.obs-chips .chip[aria-pressed="true"] .fi.si { --bg: #FFFDF8; }

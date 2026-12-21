@@ -2341,7 +2341,7 @@
       var osg = d0.sign, olv = d0.level || 2, oSeg = h("div", { class: "chips obs-chips" }), lSeg = h("div", { class: "seg" });
       var ota = h("textarea", { class: "input", maxlength: 400, placeholder: "Précisions (facultatif)" }); ota.value = d0.note || "";
       var drawO = function () {
-        oSeg.replaceChildren.apply(oSeg, Object.keys(SIGNS).concat(d0.sign === "none" || d0.sign === "autre" ? [d0.sign] : []).map(function (k) { return h("button", { type: "button", class: "chip obs-chip", "aria-pressed": osg === k ? "true" : "false", onclick: function () { osg = k; drawO(); } }, SIGNS[k] ? icon(SIGNS[k][1], 16) : null, h("span", { text: SIGNS[k] ? SIGNS[k][0] : signName(d0) })); }));
+        oSeg.replaceChildren.apply(oSeg, Object.keys(SIGNS).concat(d0.sign === "none" || d0.sign === "autre" ? [d0.sign] : []).map(function (k) { return h("button", { type: "button", class: "chip obs-chip", "aria-pressed": osg === k ? "true" : "false", onclick: function () { osg = k; drawO(); } }, SIGNS[k] ? signIcon(k, 28) : null, h("span", { text: SIGNS[k] ? SIGNS[k][0] : signName(d0) })); }));
         lSeg.hidden = osg === "none" || d0.night;
         lSeg.replaceChildren.apply(lSeg, [1, 2, 3].map(function (v) { return h("button", { type: "button", "aria-pressed": olv === v ? "true" : "false", onclick: function () { olv = v; drawO(); }, text: LEVELS3[v] }); }));
       };
@@ -3504,6 +3504,28 @@
     gaz: ["Ventre dur, gaz", "swirl", "evening"], hoquet: ["Hoquet", "wave", "meal"], toux: ["Toux", "cough", "day"],
     peau: ["Rougeurs", "spots", "day"], selles: ["Selles inhabituelles", "diaper", "day"]
   };
+  // Pictogrammes en pastille (même style que les aliments, piste B) : [couleur, accent, fond, dessin 48 × 48]
+  var SIGN_SVG = {
+    reflux: ["#EBB3C2", "#8F3B66", "#F4DEE9", '<circle class="m" cx="24" cy="29" r="13"/><path class="w" d="M11.5 31c4-2.5 8 1.5 12.5 0s8.5-2.5 12.5 0a12.5 12.5 0 0 1-25 0z"/><path class="ar" d="M24 30V6M17.5 12.5L24 6l6.5 6.5"/>'],
+    regurg: ["#FFFDF8", "#8F3B66", "#F4DEE9", '<path class="m s" d="M24 7c5 8 12 15 12 22a12 12 0 0 1-24 0c0-7 7-14 12-22z"/><path class="d" d="M19 30a5 5 0 0 0 5 5"/><circle class="a" cx="38" cy="12" r="2.6"/><circle class="a" cx="10" cy="16" r="2"/>'],
+    rot: ["#FFFDF8", "#8F3B66", "#F4DEE9", '<circle class="m s" cx="19" cy="29" r="10"/><circle class="m s" cx="33" cy="17" r="6.5"/><circle class="m s" cx="36" cy="33" r="4"/><path class="d" d="M14 25a6 6 0 0 1 4-3"/>'],
+    gaz: ["#E9B44C", "#8F3B66", "#F4DEE9", '<circle class="m" cx="24" cy="24" r="15"/><path class="sw2" d="M24 24c0-2.4 3.4-2.4 3.4 0 0 4-6.8 4-6.8 0 0-6.4 10.6-6.4 10.6 0 0 8.6-14.4 8.6-14.4 0 0-10.6 18.4-11 18.4-1"/>'],
+    hoquet: ["#FFFDF8", "#8F3B66", "#F4DEE9", '<path class="m s" d="M7 15c0-4 3-7 7-7h20c4 0 7 3 7 7v10c0 4-3 7-7 7H22l-8 7v-7c-4 0-7-3-7-7z"/><path class="ar" d="M12 20h5l3-5 4 10 3-5h9"/>'],
+    toux: ["#A9C1E0", "#8F3B66", "#F4DEE9", '<path class="m" d="M12 34c-4 0-6-3-6-6s2-6 6-6c0-6 5-10 11-10 5 0 9 3 10 8h1c4 0 7 3 7 7s-3 7-7 7z"/><path class="ar" d="M15 27h10M20 21.5h7"/>'],
+    peau: ["#F2C9A8", "#D2543F", "#F4DEE9", '<path class="m" d="M10 14c4-4 24-4 28 0 4 6 4 14 0 20-4 4-24 4-28 0-4-6-4-14 0-20z"/><circle class="a" cx="18" cy="19" r="2.6"/><circle class="a" cx="29" cy="17" r="2"/><circle class="a" cx="24" cy="27" r="2.8"/><circle class="a" cx="33" cy="28" r="2.2"/><circle class="a" cx="15" cy="30" r="1.8"/>'],
+    selles: ["#FFFDF8", "#A8661A", "#F4DEE9", '<path class="m s" d="M7 14h34v6c0 11-8 19-17 19S7 31 7 20z"/><path class="d" d="M7 20c6 0 9 4 9 9M41 20c-6 0-9 4-9 9"/><circle class="a" cx="24" cy="24" r="4.5"/>'],
+    autre: ["#FFFDF8", "#8F3B66", "#F4DEE9", '<path class="ar" d="M24 12v24M12 24h24"/>'],
+    note: ["#FFFDF8", "#5E6B63", "#ECE6DA", '<path class="m s" d="M13 7h17l7 7v25c0 1.5-1 2.5-2.5 2.5h-21C12 41.5 11 40.5 11 39V9.5C11 8 12 7 13 7z"/><path class="d" d="M17 20h14M17 27h14M17 34h9"/>']
+  };
+  function signIcon(k, size) {
+    size = size || 26;
+    var d = SIGN_SVG[k] || SIGN_SVG.autre, el = document.createElement("span"), inner = Math.round(size * 0.78);
+    el.className = "fi si"; el.setAttribute("aria-hidden", "true"); el.style.width = el.style.height = size + "px";
+    el.style.setProperty("--c", d[0]); el.style.setProperty("--k", d[1]); el.style.setProperty("--bg", d[2]);
+    // Dessins constants du code (aucune donnée saisie) : innerHTML sans risque
+    el.innerHTML = '<svg width="' + inner + '" height="' + inner + '" viewBox="0 0 48 48">' + d[3] + "</svg>";
+    return el;
+  }
   var LEVELS3 = { 1: "léger", 2: "moyen", 3: "fort" };
   var SIGN_Q = { gaz: "du ventre dur ou des gaz", toux: "de la toux", peau: "des rougeurs", selles: "des selles inhabituelles" };
   function signName(d) { return d.sign === "autre" ? (d.label || "Autre signe") : d.sign === "none" ? "Rien à signaler" : (SIGNS[d.sign] || [d.sign])[0]; }
@@ -3540,14 +3562,14 @@
     var ta = h("textarea", { class: "input obs-ta", rows: 2, maxlength: 400, placeholder: "Sans signe choisi : une simple note..." });
     var t = timeChooser(), when = h("div", { class: "obs-when" }), save = h("button", { class: "btn primary full" });
     // Heure et précisions repliées : la fiche tient sur un petit écran (iPhone SE) ; un toucher les déplie
-    var tBox = h("div", { class: "obs-fold" }), tFold = h("button", { type: "button", class: "obs-foldbtn", onclick: function () { tFold.remove(); tBox.append(t.el); }, text: "Heure : maintenant ›" });
-    tBox.append(tFold);
+    // Heure toujours réglable, affichée d'emblée comme sur le biberon (Axel, 21/12)
+    var tBox = h("div", { class: "obs-fold" }, t.el);
     var taOpen = false, taBtn = h("button", { type: "button", class: "obs-foldbtn", onclick: function () { taOpen = true; draw(); ta.focus(); }, text: "+ Ajouter une précision" });
     function linked() { var w = t.value().getTime(); var m = mealBefore(w, S.child && S.child.id); return m ? mealRef(m, w) : null; }
     function draw() {
       chips.replaceChildren.apply(chips, Object.keys(SIGNS).concat(["autre"]).map(function (k) {
         return h("button", { type: "button", class: "chip obs-chip" + (k === "autre" ? " add" : ""), "aria-pressed": sign === k ? "true" : "false", onclick: function () { sign = sign === k ? null : k; draw(); if (sign === "autre") other.focus(); } },
-          icon(k === "autre" ? "plus" : SIGNS[k][1], 16), h("span", { text: k === "autre" ? "Autre" : SIGNS[k][0] }));
+          signIcon(k, 28), h("span", { text: k === "autre" ? "Autre" : SIGNS[k][0] }));
       }));
       lvl.replaceChildren.apply(lvl, [1, 2, 3].map(function (v) { return h("button", { type: "button", "aria-pressed": level === v ? "true" : "false", onclick: function () { level = v; draw(); }, text: LEVELS3[v].charAt(0).toUpperCase() + LEVELS3[v].slice(1) }); }));
       lvlBox.hidden = !sign; other.hidden = sign !== "autre";
@@ -3725,7 +3747,7 @@
         h("p", { class: "small muted", text: "Gloups pose la question au bon moment : après les repas pour le reflux, le soir pour le ventre dur. 14 jours, puis il propose d'arrêter." }),
         ["reflux", "regurg", "gaz", "toux", "peau", "selles"].map(function (k) {
           var on = !!s[k];
-          return h("div", { class: "obs-trk" }, h("span", { class: "obs-ic" }, icon(SIGNS[k][1], 16)),
+          return h("div", { class: "obs-trk" }, signIcon(k, 30),
             h("button", { type: "button", class: "grow obs-trk-t", onclick: function () { if (on) sheetSuivi(k); }, disabled: !on },
               h("b", { text: SIGNS[k][0] }), on ? h("span", { class: "small muted", text: s[k].days ? "jour " + Math.min(suiviDay(s[k]), s[k].days) + " sur " + s[k].days + " ›" : "jour " + suiviDay(s[k]) + " ›" } ) : null),
             h("button", { type: "button", class: "switch-mini", role: "switch", "aria-checked": on ? "true" : "false", "aria-label": "Suivre : " + SIGNS[k][0], onclick: function () { if (on) setSuivi(k, null).then(function () { route(); }); else startSuivi(k); } }, h("span", { class: "switch", "aria-hidden": "true" })));
