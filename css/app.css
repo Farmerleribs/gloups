@@ -450,7 +450,7 @@ main.screen.enter-r { animation: gl-in-r .34s cubic-bezier(.2,.8,.2,1) both; }
 main.screen.enter-l { animation: gl-in-l .34s cubic-bezier(.2,.8,.2,1) both; }
 main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .dock { position: relative; }
-.tab-ind { position: absolute; left: 0; bottom: calc(4px + var(--safe-bottom)); width: 20px; height: 3px; border-radius: 2px; background: var(--green); opacity: 0; transition: transform .45s cubic-bezier(.34,1.45,.64,1); pointer-events: none; }
+.tab-ind { position: absolute; left: 0; bottom: calc(4px + var(--safe-bottom)); width: 20px; height: 3px; border-radius: 2px; background: var(--green); opacity: 0; transition: translate .45s cubic-bezier(.34,1.45,.64,1); pointer-events: none; }
 .tab-ind.on { opacity: 1; }
 .tab-ind.moving { animation: gl-stretch .38s ease; }
 @keyframes gl-stretch { 50% { scale: 2.2 1; } }

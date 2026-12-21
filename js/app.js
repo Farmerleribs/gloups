@@ -1173,6 +1173,13 @@
 
   /* ---------- Barre du bas : onglets et bouton central qui éclot ---------- */
   var tabInd = { x: null };
+  function slideInd(ind, from, to, elapsed) {
+    if (!ind.animate) return;
+    try {
+      ind.animate([{ translate: from + "px 0" }, { translate: to + "px 0" }], { duration: 450, easing: "cubic-bezier(.34,1.45,.64,1)" }).currentTime = elapsed;
+      if (elapsed < 380) ind.animate([{ scale: "1 1" }, { scale: "2.2 1", offset: 0.5 }, { scale: "1 1" }], { duration: 380, easing: "ease" }).currentTime = elapsed;
+    } catch (e) {}
+  }
   function dock(active, canWrite) {
     var tab = function (href, ic, txt, key) {
       return h("a", { href: href, "aria-current": active === key ? "page" : null, "data-tab": key }, icon(ic, 22), h("span", { text: txt }));
@@ -1180,21 +1187,19 @@
     if (!PEEK) fabSync(true, canWrite);
     // L'indicateur naît déjà à sa dernière place : pas de glissement depuis la gauche à chaque nouvel affichage
     var ind = h("span", { class: "tab-ind" + (tabInd.x != null ? " on" : ""), "aria-hidden": "true" });
-    if (tabInd.x != null) ind.style.transform = "translateX(" + tabInd.x + "px)";
+    if (tabInd.x != null) ind.style.translate = tabInd.x + "px 0";
     var nav = h("nav", { class: "dock" + (canWrite ? " has-fab" : ""), "aria-label": "Navigation principale" },
       tab("#/", "home", "Aujourd'hui", "home"), tab("#/journal", "list", "Journal", "journal"),
       canWrite ? h("span", { class: "fab-gap", "aria-hidden": "true" }) : null,
       tab("#/tendances", "chart", "Tendances", "tendances"), tab("#/famille", "family", "Famille", "famille"), ind);
     if (!PEEK) requestAnimationFrame(function () {
       var a = nav.querySelector('[data-tab="' + active + '"]'); if (!a || !nav.isConnected) return;
-      var x = a.offsetLeft + a.offsetWidth / 2 - 10;
-      if (tabInd.x != null && tabInd.x !== x) {
-        ind.style.transition = "none"; ind.style.transform = "translateX(" + tabInd.x + "px)"; void ind.offsetWidth;
-        ind.style.transition = ""; ind.classList.add("moving");
-        setTimeout(function () { ind.classList.remove("moving"); }, 380);
-      }
-      else if (tabInd.x == null) { ind.style.transition = "none"; ind.style.transform = "translateX(" + x + "px)"; void ind.offsetWidth; ind.style.transition = ""; }
-      ind.style.transform = "translateX(" + x + "px)"; ind.classList.add("on");
+      var x = a.offsetLeft + a.offsetWidth / 2 - 10, A = tabInd.anim, now = Date.now();
+      // translate et non transform : l'étirement (scale) ne multiplie plus la position, l'indicateur ne sort plus de l'écran.
+      // Si l'écran se redessine pendant le glissement (chargement du Journal…), l'animation reprend où elle en était.
+      if (A && A.to === x && now - A.t < 450) slideInd(ind, A.from, x, now - A.t);
+      else if (tabInd.x != null && tabInd.x !== x) { tabInd.anim = { from: tabInd.x, to: x, t: now }; slideInd(ind, tabInd.x, x, 0); }
+      ind.style.transition = "none"; ind.style.translate = x + "px 0"; ind.classList.add("on");
       tabInd.x = x;
     });
     return h("div", { class: "dock-wrap" }, nav);
@@ -5320,7 +5325,7 @@
       if (has) { var p = getPeek(j); if (p) p.style.transform = "translate3d(" + (shown + (dir > 0 ? W : -W)) + "px,0,0)"; }
       if (ind && has && tabX(idx) != null && tabX(j) != null) {
         var t = Math.min(1, Math.abs(shown) / W), x = tabX(idx) + (tabX(j) - tabX(idx)) * t;
-        ind.style.transition = "none"; ind.style.transform = "translateX(" + x + "px) scaleX(" + (1 + Math.sin(t * Math.PI) * 1.2) + ")";
+        ind.style.transition = "none"; ind.style.translate = x + "px 0"; ind.style.scale = (1 + Math.sin(t * Math.PI) * 1.2) + " 1";
       }
     }
     function cleanup() {
@@ -5374,9 +5379,9 @@
       var p = has ? peeks[j] : null;
       if (p) { p.style.transition = ease; p.style.transform = "translate3d(" + (target + (dir > 0 ? W : -W)) + "px,0,0)"; }
       if (ind) {
-        ind.style.transition = "transform " + ms + "ms cubic-bezier(.2,.8,.25,1)";
+        ind.style.transition = "translate " + ms + "ms cubic-bezier(.2,.8,.25,1), scale " + ms + "ms ease"; ind.style.scale = "";
         var tx = go ? tabX(j) : tabX(idx);
-        if (tx != null) ind.style.transform = "translateX(" + tx + "px)";
+        if (tx != null) ind.style.translate = tx + "px 0";
       }
       setTimeout(function () {
         if (go) {
