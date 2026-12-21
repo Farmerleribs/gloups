@@ -72,6 +72,14 @@
     if (Array.isArray(c)) { c.forEach(function (x) { append(el, x); }); return; }
     el.append(c instanceof Node ? c : String(c));
   }
+  // Remplace le contenu d'un élément. Contrairement à replaceChildren, ignore null / false et aplatit les listes
+  // (replaceChildren(null) écrit « null » à l'écran : vu sur iPhone le 21/12).
+  function fill(el) {
+    var f = document.createDocumentFragment();
+    for (var i = 1; i < arguments.length; i++) append(f, arguments[i]);
+    el.replaceChildren(f);
+    return el;
+  }
   var SVGNS = "http://www.w3.org/2000/svg";
   var ICONS = {
     spoon: "M12 3c2.2 0 3.6 2 3.6 4.3S14.2 11.6 12 11.6 8.4 9.6 8.4 7.3 9.8 3 12 3zM12 11.6V21",
@@ -254,13 +262,13 @@
   var SCROLL_TOP = true; // vrai seulement quand on arrive sur un autre écran
   function isField(el) { return !!(el && el.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); }
   function mount(node) {
-    if (PEEK) { appEl.replaceChildren(node); return; }
+    if (PEEK) { fill(appEl, node); return; }
     if (isField(document.activeElement) && appEl.contains(document.activeElement)) document.activeElement.blur();
     // Bouton + et minuteurs : on ne les démonte pas à chaque rafraîchissement (sinon le minuteur redescend et remonte).
     // Ils ne sont masqués que si le nouvel écran ne les réaffiche pas.
     if (fab.el) { fab.stale = true; Promise.resolve().then(function () { if (fab.stale) { fab.stale = false; fabSync(false); } }); }
     var y = window.scrollY;
-    appEl.replaceChildren(node);
+    fill(appEl, node);
     if (SCROLL_TOP) window.scrollTo(0, 0); else if (window.scrollY !== y) window.scrollTo(0, y);
     SCROLL_TOP = false;
   }
@@ -271,7 +279,7 @@
     clearTimeout(toastTimer);
     var t = h("div", { class: "toast" + (opts.error ? " err" : "") }, h("span", { class: "grow", text: msg }),
       opts.action ? h("button", { onclick: function () { toastRoot.replaceChildren(); opts.action.fn(); }, text: opts.action.label }) : null);
-    toastRoot.replaceChildren(t);
+    fill(toastRoot, t);
     toastTimer = setTimeout(function () { toastRoot.replaceChildren(); }, opts.error ? 6000 : 5000);
   }
 
@@ -293,7 +301,7 @@
     var bdDown = false;
     var bd = h("div", { class: "backdrop", onclick: function (e) { if (e.target === bd && bdDown) closeSheet(); bdDown = false; } }, sheet);
     bd.addEventListener("pointerdown", function (e) { bdDown = e.target === bd; });
-    sheetRoot.replaceChildren(bd);
+    fill(sheetRoot, bd);
     document.documentElement.classList.add("sheet-open");
     // Tirer la feuille vers le bas pour la fermer
     var y0 = null, x0 = 0, dy = 0, t0 = 0, vert = false;
@@ -436,7 +444,7 @@
     var seg = h("div", { class: "seg for-seg", role: "group", "aria-label": "Pour quel enfant" });
     function draw() {
       var all = forAll();
-      seg.replaceChildren.apply(seg, S.children.map(function (c) {
+      fill(seg, S.children.map(function (c) {
         return h("button", { type: "button", "aria-pressed": !all && S.child.id === c.id ? "true" : "false", vars: { "--child": c.color }, onclick: async function () {
           lsSet("gloups.forAll." + S.family.id, null); track("action", "pour_un");
           if (S.child.id !== c.id) { S.child = c; MEAS = null; lsSet("gloups.child", c.id); await loadEvents(); route(); }
@@ -600,8 +608,8 @@
     var labels = ["Un tap, c'est noté", "Partagé à deux", "Prochaine sieste"];
     function show(i) {
       WL.slide = i;
-      stage.replaceChildren(wlSlide(i));
-      dots.replaceChildren.apply(dots, labels.map(function (l, k) {
+      fill(stage, wlSlide(i));
+      fill(dots, labels.map(function (l, k) {
         return h("button", { type: "button", class: k === i ? "on" : null, "aria-label": "Voir : " + l, "aria-current": k === i ? "true" : null, onclick: function () { show(k); start(); } });
       }));
     }
@@ -662,7 +670,7 @@
     var fallback = h("button", { class: "btn wl-gfb full", type: "button", onclick: signIn, text: "Continuer avec Google" });
     var help = h("button", { class: "wl-alt", type: "button", onclick: signIn, text: "Le bouton ne s'affiche pas ? Autre méthode" });
     var box = h("div", { class: "wl-gbox" }, slot, help);
-    var useFallback = function () { box.replaceChildren(fallback); };
+    var useFallback = function () { fill(box, fallback); };
     if (isStandalone() || !window.crypto || !crypto.subtle) { useFallback(); return box; }
     help.hidden = true;
     (async function () {
@@ -846,7 +854,7 @@
     var email = h("input", { class: "input", type: "email", inputmode: "email", autocomplete: "email", placeholder: "prenom@exemple.fr", "aria-label": "Adresse e-mail" });
     function stepEmail() {
       var send = h("button", { class: "btn full", type: "submit", text: "Recevoir un code par e-mail" });
-      box.replaceChildren(
+      fill(box, 
         h("div", { class: "row", vars: { gap: "10px", color: "var(--muted)", "font-size": "13px" } }, h("span", { class: "grow", vars: { height: "1px", background: "var(--line)" } }), "ou", h("span", { class: "grow", vars: { height: "1px", background: "var(--line)" } })),
         h("form", { class: "stack", onsubmit: async function (e) {
           e.preventDefault();
@@ -862,7 +870,7 @@
     function stepCode(v) {
       var code = h("input", { class: "input code-input", inputmode: "numeric", autocomplete: "one-time-code", maxlength: 8, placeholder: "123456", "aria-label": "Code reçu par e-mail" });
       var ok = h("button", { class: "btn primary full", type: "submit", text: "Valider le code" });
-      box.replaceChildren(
+      fill(box, 
         h("p", { class: "small", text: "Code envoyé à " + v + ". Il est valable 1 heure. Pensez aux courriers indésirables." }),
         h("form", { class: "stack", onsubmit: async function (e) {
           e.preventDefault();
@@ -924,10 +932,10 @@
     var extraBox = h("div", { class: "stack" });
     var multSeg = h("div", { class: "seg", role: "group", "aria-label": "Nombre d'enfants" });
     function drawMult() {
-      multSeg.replaceChildren.apply(multSeg, [[1, "Un bébé"], [2, "Jumeaux"], [3, "Triplés"]].map(function (o) {
+      fill(multSeg, [[1, "Un bébé"], [2, "Jumeaux"], [3, "Triplés"]].map(function (o) {
         return h("button", { type: "button", "aria-pressed": mult === o[0] ? "true" : "false", onclick: function () { mult = o[0]; drawMult(); }, text: o[1] });
       }));
-      extraBox.replaceChildren.apply(extraBox, extras.slice(0, mult - 1).map(function (inp, i) { return h("label", { class: "field" }, h("span", { text: "Prénom du " + (i + 2) + "e enfant" }), inp); }));
+      fill(extraBox, extras.slice(0, mult - 1).map(function (inp, i) { return h("label", { class: "field" }, h("span", { text: "Prénom du " + (i + 2) + "e enfant" }), inp); }));
       child.placeholder = mult > 1 ? "Prénom du 1er" : "Prénom";
     }
     var fam = h("input", { class: "input", required: true, maxlength: 60, placeholder: "Famille Dupont", autocomplete: "off" });
@@ -936,7 +944,7 @@
     var dateLbl = h("span", { text: "Date de naissance" });
     var bornSeg = h("div", { class: "seg" });
     function drawBorn() {
-      bornSeg.replaceChildren(
+      fill(bornSeg, 
         h("button", { type: "button", "aria-pressed": born ? "true" : "false", onclick: function () { born = true; date.max = new Date().toISOString().slice(0, 10); dateLbl.textContent = "Date de naissance"; drawBorn(); }, text: "Déjà né(e)" }),
         h("button", { type: "button", "aria-pressed": born ? "false" : "true", onclick: function () { born = false; date.removeAttribute("max"); dateLbl.textContent = "Date prévue"; drawBorn(); }, text: "Pas encore né(e)" }));
     }
@@ -944,7 +952,7 @@
     if (!opts.childOnly) drawMult();
     var colors = h("div", { class: "colors" });
     function drawColors() {
-      colors.replaceChildren.apply(colors, CHILD_COLORS.map(function (c) {
+      fill(colors, CHILD_COLORS.map(function (c) {
         return h("button", { type: "button", "aria-label": c[1], "aria-pressed": color === c[0] ? "true" : "false", vars: { "--c": c[0] }, onclick: function () { color = c[0]; drawColors(); } });
       }));
     }
@@ -1328,8 +1336,8 @@
       b.btn.tabIndex = on ? 0 : -1;
       b.btn.setAttribute("aria-hidden", on ? "false" : "true");
     });
-    fab.parts.q.replaceChildren(l ? QUESTION[l] : "", l && l !== "plus" && !lsGet("gloups.lpUsed") ? h("span", { class: "fab-hint", text: "Appui long sur une bulle : noter après coup" }) : "");
-    if (l && twinMode()) fab.parts.who.replaceChildren(forPicker(function () { if (fab.level) fabLevel(fab.level); })); else if (!l) fab.parts.who.replaceChildren();
+    fill(fab.parts.q, l ? QUESTION[l] : "", l && l !== "plus" && !lsGet("gloups.lpUsed") ? h("span", { class: "fab-hint", text: "Appui long sur une bulle : noter après coup" }) : "");
+    if (l && twinMode()) fill(fab.parts.who, forPicker(function () { if (fab.level) fabLevel(fab.level); })); else if (!l) fab.parts.who.replaceChildren();
     fab.el.classList.toggle("has-who", !!l && twinMode());
     fab.el.classList.toggle("open", !!l);
     document.documentElement.classList.toggle("fab-open", !!l);
@@ -1451,7 +1459,7 @@
     var del = h("button", { type: "button", class: "btn ghost small", onclick: function () { photo = null; drawPic(); }, text: "Retirer la photo" });
     function drawPic() {
       pic.style.setProperty("--child", color);
-      pic.replaceChildren(photo ? h("img", { src: photo, alt: "" }) : h("span", { class: "kid-photo-add" }, icon("camera", 34), h("span", { text: "Ajouter une photo" })));
+      fill(pic, photo ? h("img", { src: photo, alt: "" }) : h("span", { class: "kid-photo-add" }, icon("camera", 34), h("span", { text: "Ajouter une photo" })));
       pic.classList.toggle("has-photo", !!photo);
       pic.setAttribute("aria-label", photo ? "Changer la photo" : "Ajouter une photo");
       del.hidden = !photo;
@@ -1472,7 +1480,7 @@
     var born = h("input", { class: "input", type: "date", value: c.birth_date || "", max: new Date(Date.now() + 86400000).toISOString().slice(0, 10), "aria-label": "Date de naissance" });
     var colors = h("div", { class: "colors", role: "group", "aria-label": "Couleur" });
     function drawColors() {
-      colors.replaceChildren.apply(colors, CHILD_COLORS.map(function (x) {
+      fill(colors, CHILD_COLORS.map(function (x) {
         return h("button", { type: "button", "aria-pressed": color === x[0] ? "true" : "false", "aria-label": x[1], vars: { "--c": x[0] }, onclick: function () { color = x[0]; drawColors(); drawPic(); } });
       }));
     }
@@ -1669,7 +1677,7 @@
       }));
       var vol = IOS ? h("span", { class: "small muted", text: "Volume : utilisez les boutons du téléphone." })
         : h("label", { class: "row", vars: { gap: "10px" } }, h("span", { class: "small muted", text: "Volume" }), h("input", { type: "range", min: "0", max: "100", value: String(Math.round(SND.vol * 100)), "aria-label": "Volume", vars: { flex: "1" }, oninput: function (e) { SND.vol = e.target.value / 100; lsSet("gloups.sndVol", String(SND.vol)); if (SND.audio) SND.audio.volume = SND.vol; } }));
-      body.replaceChildren(seg, list,
+      fill(body, seg, list,
         h("div", { class: "field" }, h("span", { text: "S'arrête après" }), tseg),
         h("span", { class: "small muted", text: "Le volume baisse doucement la dernière minute." }), vol,
         SND.id ? h("button", { class: "btn ghost full", onclick: function () { sndStop(); draw(); }, text: "Arrêter le son" }) : "",
@@ -1804,10 +1812,10 @@
   function sheetPastBreast() {
     var side = suggestedSide() || "left", mins = 15;
     var sideSeg = h("div", { class: "seg" });
-    function drawSide() { sideSeg.replaceChildren.apply(sideSeg, [["left", "Gauche"], ["right", "Droit"], ["both", "Les deux"]].map(function (o) { return h("button", { type: "button", "aria-pressed": side === o[0] ? "true" : "false", onclick: function () { side = o[0]; drawSide(); }, text: o[1] }); })); }
+    function drawSide() { fill(sideSeg, [["left", "Gauche"], ["right", "Droit"], ["both", "Les deux"]].map(function (o) { return h("button", { type: "button", "aria-pressed": side === o[0] ? "true" : "false", onclick: function () { side = o[0]; drawSide(); }, text: o[1] }); })); }
     drawSide();
     var durChips = h("div", { class: "chips" });
-    function drawDur() { durChips.replaceChildren.apply(durChips, [5, 10, 15, 20, 30, 45].map(function (m) { return h("button", { type: "button", class: "chip", "aria-pressed": mins === m ? "true" : "false", onclick: function () { mins = m; drawDur(); }, text: m + NB + "min" }); })); }
+    function drawDur() { fill(durChips, [5, 10, 15, 20, 30, 45].map(function (m) { return h("button", { type: "button", class: "chip", "aria-pressed": mins === m ? "true" : "false", onclick: function () { mins = m; drawDur(); }, text: m + NB + "min" }); })); }
     drawDur();
     var t = timeChooser();
     openSheet("Tétée passée", h("div", { class: "stack" }, entryPicker(), sideSeg, h("div", { class: "field" }, h("span", { text: "Durée" }), durChips), t.el,
@@ -1831,7 +1839,7 @@
       ml = v;
       var pct = ml / MAX * 100;
       milk.style.height = pct + "%"; knob.style.bottom = pct + "%";
-      num.replaceChildren(String(ml), h("small", { text: NB + "ml" }));
+      fill(num, String(ml), h("small", { text: NB + "ml" }));
       num.classList.remove("pop"); void num.offsetWidth; num.classList.add("pop");
       zone.setAttribute("aria-valuenow", String(ml)); zone.setAttribute("aria-valuetext", ml + " ml");
       if (onchange) onchange(ml);
@@ -1863,7 +1871,7 @@
     var milkV = null;
     var milkSeg = h("div", { class: "seg bd-milkseg", role: "group", "aria-label": "Lait" });
     function drawMilk() {
-      milkSeg.replaceChildren.apply(milkSeg, [["breastmilk", "Lait maternel"], ["formula", "Lait infantile"]].map(function (o) {
+      fill(milkSeg, [["breastmilk", "Lait maternel"], ["formula", "Lait infantile"]].map(function (o) {
         return h("button", { type: "button", "aria-pressed": milkV === o[0] ? "true" : "false", onclick: function () { milkV = milkV === o[0] ? null : o[0]; drawMilk(); }, text: o[1] });
       }));
     }
@@ -1871,7 +1879,7 @@
     var same = h("button", { type: "button", class: "bd-same", hidden: true, onclick: function () { if (last) dial.set(last.data.ml); } });
     function drawSame(v) {
       same.hidden = !last || v === last.data.ml;
-      if (last) same.replaceChildren("Comme le dernier", h("b", { text: last.data.ml + NB + "ml" }));
+      if (last) fill(same, "Comme le dernier", h("b", { text: last.data.ml + NB + "ml" }));
     }
     var save = h("button", { class: "btn primary full", onclick: function () { var d = { ml: dial.value() }; if (milkV) d.milk = milkV; logEvent("feed.bottle", d, { started: t.value() }); } });
     var dial = bottleDial(last ? last.data.ml : 90, function (v) { save.textContent = "Enregistrer · " + v + NB + "ml"; drawSame(v); });
@@ -1900,7 +1908,7 @@
   function pickChips(map, swatches, init) {
     var val = init || null, box = h("div", { class: swatches ? "swatches" : "chips", role: "group" });
     function draw() {
-      box.replaceChildren.apply(box, Object.keys(map).map(function (k) {
+      fill(box, Object.keys(map).map(function (k) {
         return h("button", { type: "button", class: swatches ? "swatch" : "chip", "aria-pressed": val === k ? "true" : "false", onclick: function () { val = val === k ? null : k; draw(); if (box.onpick) box.onpick(val); } },
           swatches ? h("span", { class: "sw", vars: { background: swatches[k] } }) : null, map[k]);
       }));
@@ -1947,7 +1955,7 @@
     }
     function draw() {
       // replaceChildren écrit « null » en texte : on ne lui passe que de vrais éléments
-      box.replaceChildren.apply(box, [
+      fill(box, [
         photo ? h("span", { class: "pp-thumb" }, h("img", { src: photo, alt: "Photo ajoutée" }),
           h("button", { type: "button", class: "pp-x", "aria-label": "Retirer la photo", onclick: function () { photo = null; draw(); }, text: "×" })) : null,
         h("button", { type: "button", class: "pp-btn", onclick: function () { pick(true); } }, icon("camera", 20), h("span", { text: "Prendre une photo" })),
@@ -2019,7 +2027,7 @@
       var drawCur = function () {
         var playing = SND.id && SND.linked === cur.id && !SND.paused;
         var ids = ["clair", "blanc", "pluie", "coeur"]; if (ids.indexOf(cS) < 0) ids.unshift(cS);
-        cBox.replaceChildren(
+        fill(cBox, 
           h("div", { class: "row between" }, h("span", { class: "small muted", vars: { "font-weight": "700" }, text: "Son pour la sieste" }), h("button", { class: "linkbtn", onclick: function () { sheetSounds(); }, text: "Tous les sons" })),
           h("div", { class: "chips" }, ids.map(function (id) {
             return h("button", { class: "chip", "aria-pressed": cS === id ? "true" : "false", onclick: function () { cS = id; if (playing) { sndPlay(cS, cT, cur.id); lsSet("gloups.sndSleep", cS); } drawCur(); }, text: sndInfo(id).name });
@@ -2064,7 +2072,7 @@
       var tseg = h("div", { class: "seg" }, [["15", "15 min"], ["30", "30 min"], ["45", "45 min"], ["inf", "Jamais"]].map(function (o) {
         return h("button", { "aria-pressed": pickT === o[0] ? "true" : "false", onclick: function () { pickT = o[0]; drawSnd(); }, text: o[1] });
       }));
-      sndBox.replaceChildren(
+      fill(sndBox, 
         h("div", { class: "row between" }, h("span", { class: "small muted", vars: { "font-weight": "700" }, text: "Pour l'endormir" }), h("button", { class: "linkbtn", onclick: function () { sheetSounds(); }, text: "Tous les sons" })),
         chips,
         pickS !== "none" ? h("div", { class: "field" }, h("span", { text: "S'arrête après" }), tseg) : "");
@@ -2309,7 +2317,7 @@
     }
     if (e.type === "feed.bottle") {
       var milkV = d0.milk || null, milkSeg = h("div", { class: "seg bd-milkseg", role: "group", "aria-label": "Lait" });
-      var drawMilk = function () { milkSeg.replaceChildren.apply(milkSeg, [["breastmilk", "Lait maternel"], ["formula", "Lait infantile"]].map(function (o) {
+      var drawMilk = function () { fill(milkSeg, [["breastmilk", "Lait maternel"], ["formula", "Lait infantile"]].map(function (o) {
         return h("button", { type: "button", "aria-pressed": milkV === o[0] ? "true" : "false", onclick: function () { milkV = milkV === o[0] ? null : o[0]; drawMilk(); }, text: o[1] }); })); };
       drawMilk();
       var bd = bottleDial(d0.ml != null ? d0.ml : 90);
@@ -2322,7 +2330,7 @@
       getData = function () { return { ml: pml.value() ? parseInt(pml.value(), 10) : undefined, side: pside.value() || undefined }; };
     } else if (e.type === "feed.breast") {
       var side = d0.side || "left", sideSeg = h("div", { class: "seg" });
-      var drawSide = function () { sideSeg.replaceChildren.apply(sideSeg, [["left", "Gauche"], ["right", "Droit"], ["both", "Les deux"]].map(function (o) { return h("button", { type: "button", "aria-pressed": side === o[0] ? "true" : "false", onclick: function () { side = o[0]; drawSide(); }, text: o[1] }); })); };
+      var drawSide = function () { fill(sideSeg, [["left", "Gauche"], ["right", "Droit"], ["both", "Les deux"]].map(function (o) { return h("button", { type: "button", "aria-pressed": side === o[0] ? "true" : "false", onclick: function () { side = o[0]; drawSide(); }, text: o[1] }); })); };
       drawSide(); parts.unshift(sideSeg);
       getData = function () { return { side: side }; };
     } else if (e.type === "diaper") {
@@ -2330,7 +2338,7 @@
       var color = pickChips(COLORS, COLOR_SWATCH, d0.color), texture = pickChips(TEXTURES, null, d0.texture);
       var det = h("div", { class: "stack" }, h("div", { class: "field" }, h("span", { text: "Couleur" }), color.el), h("div", { class: "field" }, h("span", { text: "Aspect" }), texture.el));
       var kSeg = h("div", { class: "seg" });
-      var drawKind = function () { det.hidden = kind === "pipi"; kSeg.replaceChildren.apply(kSeg, [["pipi", "Pipi"], ["selles", "Selles"], ["deux", "Les deux"]].map(function (o) { return h("button", { type: "button", "aria-pressed": kind === o[0] ? "true" : "false", onclick: function () { kind = o[0]; drawKind(); }, text: o[1] }); })); };
+      var drawKind = function () { det.hidden = kind === "pipi"; fill(kSeg, [["pipi", "Pipi"], ["selles", "Selles"], ["deux", "Les deux"]].map(function (o) { return h("button", { type: "button", "aria-pressed": kind === o[0] ? "true" : "false", onclick: function () { kind = o[0]; drawKind(); }, text: o[1] }); })); };
       drawKind(); parts.unshift(kSeg, det);
       getData = function () { var poo = kind !== "pipi"; return { pee: kind !== "selles", poo: poo, color: poo && color.value() || undefined, texture: poo && texture.value() || undefined }; };
     } else if (e.type === "sleep") {
@@ -2341,9 +2349,9 @@
       var osg = d0.sign, olv = d0.level || 2, oSeg = h("div", { class: "chips obs-chips" }), lSeg = h("div", { class: "seg" });
       var ota = h("textarea", { class: "input", maxlength: 400, placeholder: "Précisions (facultatif)" }); ota.value = d0.note || "";
       var drawO = function () {
-        oSeg.replaceChildren.apply(oSeg, Object.keys(SIGNS).concat(d0.sign === "none" || d0.sign === "autre" ? [d0.sign] : []).map(function (k) { return h("button", { type: "button", class: "chip obs-chip", "aria-pressed": osg === k ? "true" : "false", onclick: function () { osg = k; drawO(); } }, SIGNS[k] ? signIcon(k, 28) : null, h("span", { text: SIGNS[k] ? SIGNS[k][0] : signName(d0) })); }));
+        fill(oSeg, Object.keys(SIGNS).concat(d0.sign === "none" || d0.sign === "autre" ? [d0.sign] : []).map(function (k) { return h("button", { type: "button", class: "chip obs-chip", "aria-pressed": osg === k ? "true" : "false", onclick: function () { osg = k; drawO(); } }, SIGNS[k] ? signIcon(k, 28) : null, h("span", { text: SIGNS[k] ? SIGNS[k][0] : signName(d0) })); }));
         lSeg.hidden = osg === "none" || d0.night;
-        lSeg.replaceChildren.apply(lSeg, [1, 2, 3].map(function (v) { return h("button", { type: "button", "aria-pressed": olv === v ? "true" : "false", onclick: function () { olv = v; drawO(); }, text: LEVELS3[v] }); }));
+        fill(lSeg, [1, 2, 3].map(function (v) { return h("button", { type: "button", "aria-pressed": olv === v ? "true" : "false", onclick: function () { olv = v; drawO(); }, text: LEVELS3[v] }); }));
       };
       drawO(); parts.unshift(oSeg, lSeg, ota);
       getData = function () { var nd = Object.assign({}, d0, { sign: osg, level: osg === "none" ? undefined : d0.night ? d0.level : olv, note: ota.value.trim() || undefined }); return { sign: nd.sign, level: nd.level, note: nd.note, text: obsText(nd, nd.note) }; };
@@ -2393,8 +2401,8 @@
     var drop = h("button", { class: "btn ghost small pr-drop", hidden: true, text: "Retirer la photo" });
     var url = POO_PHOTO[e.id] || null;
     function show() {
-      if (!url) { frame.replaceChildren(h("span", { class: "pr-load", text: photoExpired(e) ? "Photo supprimée automatiquement après 1 mois" : "Photo introuvable" })); return; }
-      frame.replaceChildren(h("img", { src: url, alt: "Photo des selles" }));
+      if (!url) { fill(frame, h("span", { class: "pr-load", text: photoExpired(e) ? "Photo supprimée automatiquement après 1 mois" : "Photo introuvable" })); return; }
+      fill(frame, h("img", { src: url, alt: "Photo des selles" }));
       frame.onclick = function () { photoViewer(url); };
       try {
         var file = dataUrlFile(url, "selles-" + hhmm(e.started_at).replace(":", "h") + ".jpg");
@@ -2899,7 +2907,7 @@
     function draw(view) {
       TR.rythme = view; lsSet("gloups.trRythme", view);
       card.querySelector(".rh-seg-w").replaceChildren(segPick([["frise", "Frise"], ["horloge", "Horloge"], ["heures", "Heures"], ["siestes", "Siestes"]], view, function (v) { track("action", "rythme_" + v); draw(v); }, "rh-seg"));
-      body.replaceChildren.apply(body, (view === "horloge" ? rhClock(days) : view === "heures" ? rhHours(days) : view === "siestes" ? rhNaps(days) : rhStrip(days)).filter(Boolean));
+      fill(body, (view === "horloge" ? rhClock(days) : view === "heures" ? rhHours(days) : view === "siestes" ? rhNaps(days) : rhStrip(days)).filter(Boolean));
     }
     draw(TR.rythme);
     return card;
@@ -3294,7 +3302,7 @@
         picked[id] = { id: id, name: nm, fam: "legumes", first: !book[id] || undefined };
         search.value = ""; q = ""; draw();
       } }, icon("plus", 16), h("span", { text: "Ajouter « " + q.trim().slice(0, 40) + " »" })));
-      lists.replaceChildren(
+      fill(lists, 
         tr.length ? h("div", { class: "field" }, h("span", { text: "Déjà goûtés" }), h("div", { class: "chips" }, tr)) : null,
         h("div", { class: "field" }, h("span", { text: tried.length ? "À découvrir" : "Premiers aliments" }), nwEls.length ? h("div", { class: "chips" }, nwEls) : h("span", { class: "small muted", text: "Aucun aliment trouvé." })));
       var ids = Object.keys(picked), firsts = ids.filter(function (id) { return picked[id].first; });
@@ -3304,9 +3312,9 @@
     }
     search.addEventListener("input", function () { q = search.value; draw(); });
     var qSeg = h("div", { class: "seg", role: "group", "aria-label": "Quantité" });
-    function drawQ() { qSeg.replaceChildren.apply(qSeg, Object.keys(QTY).map(function (k) { return h("button", { type: "button", "aria-pressed": qty === k ? "true" : "false", onclick: function () { qty = qty === k ? null : k; drawQ(); }, text: QTY[k] }); })); }
+    function drawQ() { fill(qSeg, Object.keys(QTY).map(function (k) { return h("button", { type: "button", "aria-pressed": qty === k ? "true" : "false", onclick: function () { qty = qty === k ? null : k; drawQ(); }, text: QTY[k] }); })); }
     var faces = h("div", { class: "faces", role: "group", "aria-label": "Il a aimé ?" });
-    function drawL() { faces.replaceChildren.apply(faces, [1, 2, 3].map(function (v) { return h("button", { type: "button", class: "face f" + v, "aria-pressed": liked === v ? "true" : "false", "aria-label": LIKED[v], onclick: function () { liked = liked === v ? null : v; drawL(); } }, likedFace(v, 24)); })); }
+    function drawL() { fill(faces, [1, 2, 3].map(function (v) { return h("button", { type: "button", class: "face f" + v, "aria-pressed": liked === v ? "true" : "false", "aria-label": LIKED[v], onclick: function () { liked = liked === v ? null : v; drawL(); } }, likedFace(v, 24)); })); }
     var t = timeChooser();
     save.onclick = async function () {
       var foods = Object.keys(picked).map(function (id) { var x = Object.assign({}, picked[id]); Object.keys(x).forEach(function (k) { if (x[k] === undefined) delete x[k]; }); return x; });
@@ -3407,7 +3415,7 @@
       var tabs = h("div", { class: "chips fb-tabs" }, [["all", "Tous"]].concat(FAMILIES).map(function (f) {
         return h("button", { type: "button", class: "chip", "aria-pressed": fam === f[0] ? "true" : "false", onclick: function () { fam = f[0]; draw(); }, text: f[1] });
       }));
-      body.replaceChildren(
+      fill(body, 
         h("button", { type: "button", class: "fb-hero", onclick: sheetAllergens },
           h("span", { class: "fb-n" }, h("b", { text: String(list.length) }), h("span", { text: "aliment" + (list.length > 1 ? "s" : "") + " découvert" + (list.length > 1 ? "s" : "") })),
           h("span", { class: "fb-alg" }, h("b", { text: algDone(book) + " / 9" }), h("span", { text: "allergènes ›" }))),
@@ -3430,7 +3438,7 @@
     var allergies = (famGet("allergies", c.id) || []).slice();
     var box = h("div", { class: "stack" });
     function draw() {
-      box.replaceChildren(
+      fill(box, 
         h("p", { class: "small muted", text: "Ils peuvent être proposés dès le début de la diversification, entre 4 et 6 mois, un nouveau à la fois." }),
         h("div", { class: "alg-bar", role: "img", "aria-label": done + " sur 9" }, h("span", { vars: { width: (done / 9 * 100).toFixed(1) + "%" } }), h("b", { text: done + " sur 9" })),
         h("div", { class: "list alg-list" }, ALLERGENS.map(function (a) {
@@ -3464,7 +3472,7 @@
   function divSetting(c) {
     var mode = divMode(c), seg = h("div", { class: "seg div-seg", role: "group", "aria-label": "Diversification" }), note = h("p", { class: "small muted" });
     function draw() {
-      seg.replaceChildren.apply(seg, [["auto", "Auto", "dès 4 mois"], ["on", "Activée"], ["off", "Désactivée"]].map(function (o) {
+      fill(seg, [["auto", "Auto", "dès 4 mois"], ["on", "Activée"], ["off", "Désactivée"]].map(function (o) {
         return h("button", { type: "button", "aria-pressed": mode === o[0] ? "true" : "false", onclick: async function () {
           var was = mode; mode = o[0]; draw();
           if (!(await setDivMode(c, mode, true))) { mode = was; draw(); }
@@ -3486,8 +3494,8 @@
     var qty = d0.qty || null, liked = d0.liked || null;
     var qSeg = h("div", { class: "seg", role: "group", "aria-label": "Quantité" }), faces = h("div", { class: "faces" });
     function draw() {
-      qSeg.replaceChildren.apply(qSeg, Object.keys(QTY).map(function (k) { return h("button", { type: "button", "aria-pressed": qty === k ? "true" : "false", onclick: function () { qty = qty === k ? null : k; draw(); }, text: QTY[k] }); }));
-      faces.replaceChildren.apply(faces, [1, 2, 3].map(function (v) { return h("button", { type: "button", class: "face f" + v, "aria-pressed": liked === v ? "true" : "false", "aria-label": LIKED[v], onclick: function () { liked = liked === v ? null : v; draw(); } }, likedFace(v, 24)); }));
+      fill(qSeg, Object.keys(QTY).map(function (k) { return h("button", { type: "button", "aria-pressed": qty === k ? "true" : "false", onclick: function () { qty = qty === k ? null : k; draw(); }, text: QTY[k] }); }));
+      fill(faces, [1, 2, 3].map(function (v) { return h("button", { type: "button", class: "face f" + v, "aria-pressed": liked === v ? "true" : "false", "aria-label": LIKED[v], onclick: function () { liked = liked === v ? null : v; draw(); } }, likedFace(v, 24)); }));
     }
     draw();
     return { els: [h("div", { class: "chips" }, (d0.foods || []).map(function (x) { return h("span", { class: "chip food-chip ro" }, foodIcon(foodOf(x), 26), h("span", { text: x.name })); })), qSeg, h("div", { class: "row between sd-liked" }, h("span", { class: "small", text: "Il a aimé ?" }), faces)],
@@ -3567,16 +3575,16 @@
     var taOpen = false, taBtn = h("button", { type: "button", class: "obs-foldbtn", onclick: function () { taOpen = true; draw(); ta.focus(); }, text: "+ Ajouter une précision" });
     function linked() { var w = t.value().getTime(); var m = mealBefore(w, S.child && S.child.id); return m ? mealRef(m, w) : null; }
     function draw() {
-      chips.replaceChildren.apply(chips, Object.keys(SIGNS).concat(["autre"]).map(function (k) {
+      fill(chips, Object.keys(SIGNS).concat(["autre"]).map(function (k) {
         return h("button", { type: "button", class: "chip obs-chip" + (k === "autre" ? " add" : ""), "aria-pressed": sign === k ? "true" : "false", onclick: function () { sign = sign === k ? null : k; draw(); if (sign === "autre") other.focus(); } },
           signIcon(k, 28), h("span", { text: k === "autre" ? "Autre" : SIGNS[k][0] }));
       }));
-      lvl.replaceChildren.apply(lvl, [1, 2, 3].map(function (v) { return h("button", { type: "button", "aria-pressed": level === v ? "true" : "false", onclick: function () { level = v; draw(); }, text: LEVELS3[v].charAt(0).toUpperCase() + LEVELS3[v].slice(1) }); }));
+      fill(lvl, [1, 2, 3].map(function (v) { return h("button", { type: "button", "aria-pressed": level === v ? "true" : "false", onclick: function () { level = v; draw(); }, text: LEVELS3[v].charAt(0).toUpperCase() + LEVELS3[v].slice(1) }); }));
       lvlBox.hidden = !sign; other.hidden = sign !== "autre";
       var showTa = !sign || taOpen || ta.value.trim(); ta.hidden = !showTa; taBtn.hidden = !!showTa;
       var m = sign ? linked() : null;
       // replaceChildren(null) écrirait « null » (vu sur iPhone, 21/12)
-      if (m) when.replaceChildren(h("span", { class: "obs-meal" }, icon("bottle", 16), h("span", null, h("b", { text: m.gap + NB + "min après " + m.what.replace(/ de \d\d:\d\d$/, "") })))); else when.replaceChildren();
+      if (m) fill(when, h("span", { class: "obs-meal" }, icon("bottle", 16), h("span", null, h("b", { text: m.gap + NB + "min après " + m.what.replace(/ de \d\d:\d\d$/, "") })))); else when.replaceChildren();
       save.textContent = sign ? "Enregistrer · " + (sign === "autre" ? (other.value.trim() || "autre signe") : SIGNS[sign][0]) + " " + LEVELS3[level] : "Enregistrer la note";
     }
     other.addEventListener("input", draw);
@@ -3713,7 +3721,7 @@
     var done = meals.filter(function (e) { return ids[e.id]; }).length;
     var end = c.days ? new Date(startOfDay(new Date(c.from)).getTime() + (c.days - 1) * DAY_MS) : null;
     var dSeg = h("div", { class: "seg", role: "group", "aria-label": "Durée des questions" });
-    function drawD() { dSeg.replaceChildren.apply(dSeg, [[7, "7 jours"], [14, "14 jours"], [30, "30 jours"], [0, "Sans fin"]].map(function (o) {
+    function drawD() { fill(dSeg, [[7, "7 jours"], [14, "14 jours"], [30, "30 jours"], [0, "Sans fin"]].map(function (o) {
       return h("button", { type: "button", "aria-pressed": c.days === o[0] ? "true" : "false", onclick: function () { c = Object.assign({}, c, { days: o[0] }); setSuivi(k, c); drawD(); }, text: o[1] }); })); }
     drawD();
     var rule = function (ic, t1, t2) { return h("div", { class: "obs-rule" }, h("span", { class: "obs-ic" }, icon(ic, 18)), h("span", null, h("b", { text: t1 }), h("span", { class: "small muted", text: t2 }))); };
@@ -3850,7 +3858,7 @@
       var nS = A.nights.filter(function (n) { return n.sign; }), nN = A.nights.filter(function (n) { return !n.sign; });
       var enough = A.ans.length >= 20;
       var last = A.hits.slice().sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); }).slice(0, 6);
-      box.replaceChildren(
+      fill(box, 
         avail.length > 1 ? h("div", { class: "chips fb-tabs" }, avail.map(function (x) { return h("button", { type: "button", class: "chip", "aria-pressed": sel === x ? "true" : "false", onclick: function () { sel = x; draw(); }, text: SIGNS[x][0] }); })) : null,
         h("div", { class: "chips obs-sum" }, h("span", { class: "chip ro hl", text: A.hits.length + " " + nm }), h("span", { class: "chip ro", text: A.ans.length + " repas suivis" }), h("span", { class: "chip ro", text: A.none + " « rien à signaler »" })),
         h("section", { class: "card" }, h("h3", { class: "title-m", text: "Ce qu'on remarque" }),
@@ -3938,14 +3946,14 @@
     function draw() {
       var w = q.value.trim().toLowerCase();
       var list = all.filter(function (e) { return !w || ((e.data && e.data.text) || "").toLowerCase().indexOf(w) >= 0; });
-      if (!list.length) { body.replaceChildren(h("p", { class: "small muted", text: all.length ? "Aucune note ne contient ce mot." : "Aucune note pour l'instant." })); return; }
+      if (!list.length) { fill(body, h("p", { class: "small muted", text: all.length ? "Aucune note ne contient ce mot." : "Aucune note pour l'instant." })); return; }
       var out = [], cur = null, grp = null;
       list.forEach(function (e) {
         var d = new Date(e.started_at), key = d.getFullYear() + "-" + d.getMonth();
         if (key !== cur) { cur = key; grp = h("div", { class: "list" }); out.push(h("h3", { class: "notes-month", text: (function (m) { return m.charAt(0).toUpperCase() + m.slice(1); })(d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })) }), grp); }
         grp.append(noteRow(e, canWrite));
       });
-      body.replaceChildren.apply(body, out);
+      fill(body, out);
     }
     q.addEventListener("input", draw);
     openSheet("Notes de " + S.child.first_name, h("div", { class: "stack det-sheet" }, q, body));
@@ -3999,7 +4007,7 @@
     title.addEventListener("input", function () { touched = true; });
     var kinds = h("div", { class: "chips" });
     function drawKinds() {
-      kinds.replaceChildren.apply(kinds, KINDS.map(function (k) {
+      fill(kinds, KINDS.map(function (k) {
         return h("button", { type: "button", class: "chip kind", "aria-pressed": kind === k[0] ? "true" : "false", onclick: function () { kind = k[0]; if (!touched) title.value = k[0] === "autre" ? "Rendez-vous" : k[1]; drawKinds(); }, text: k[1] });
       }));
     }
@@ -4015,7 +4023,7 @@
     if (edit && a.notes) notes.value = a.notes;
     var rem = h("div", { class: "chips" });
     function drawRem() {
-      rem.replaceChildren.apply(rem, REMINDERS.map(function (r) {
+      fill(rem, REMINDERS.map(function (r) {
         var on = reminders.indexOf(r[0]) >= 0;
         return h("button", { type: "button", class: "chip rem", "aria-pressed": on ? "true" : "false", onclick: function () { reminders = on ? reminders.filter(function (x) { return x !== r[0]; }) : reminders.concat([r[0]]); drawRem(); }, text: (on ? "✓ " : "") + r[1] });
       }));
@@ -4381,13 +4389,13 @@
     function draw() {
       var name = S.child ? S.child.first_name : "votre enfant";
       if (!isParent) {
-        box.replaceChildren(h("p", { class: "small", text: "Un parent peut créer ce lien. Pour Google Agenda, utilisez la connexion directe dans Famille." }));
+        fill(box, h("p", { class: "small", text: "Un parent peut créer ce lien. Pour Google Agenda, utilisez la connexion directe dans Famille." }));
         return;
       }
       var active = feed && !feed.revoked_at, tok = lsGet("gloups.feed." + S.family.id);
       if (feed && feed.options) { opts.summary = !!feed.options.summary; opts.events = !!feed.options.events; }
       if (!active) {
-        box.replaceChildren(
+        fill(box, 
           h("p", { class: "small", text: "Un lien privé à ajouter une seule fois dans l'agenda de l'iPhone ou dans Outlook. Les rendez-vous suivent tout seuls, avec un peu de retard." }),
           h("button", { class: "btn primary full", onclick: create, text: "Créer le lien d'abonnement" }));
         return;
@@ -4410,7 +4418,7 @@
         switchBtn(opts.events, "Toutes les saisies", "chaque tétée, couche et sieste (très chargé)", function (v) { setOpt("events", v); }),
         h("div", { class: "card soft small", text: "Ces agendas relisent le lien à leur rythme : un changement peut mettre quelques heures à apparaître." }),
         confirmBtn("Couper le lien", "Confirmer : couper le lien pour tous les agendas", revoke));
-      box.replaceChildren.apply(box, parts);
+      fill(box, parts);
     }
     if (isParent) {
       sb.from("calendar_feeds").select("created_at, revoked_at, options").eq("family_id", S.family.id).maybeSingle().then(function (r) { feed = r.data || null; draw(); });
@@ -4521,7 +4529,7 @@
   function sheetInvite() {
     var invite = h("div", { class: "stack" }), invRole = "proche";
     function drawInvite() {
-      invite.replaceChildren(
+      fill(invite, 
         h("div", { class: "seg" }, ["parent", "proche", "lecture"].map(function (r) { return h("button", { "aria-pressed": invRole === r ? "true" : "false", onclick: function () { invRole = r; drawInvite(); }, text: ROLE_LBL[r] }); })),
         h("p", { class: "small", text: { parent: "Parent : voit et saisit tout, gère la famille et les invitations.", proche: "Proche : voit et saisit repas, sommeils, couches et soins. Idéal pour grands-parents et nounou.", lecture: "Lecture : consulte seulement." }[invRole] }),
         h("button", { class: "btn primary full", onclick: createInvite, text: "Créer une invitation" }));
@@ -4531,7 +4539,7 @@
       if (r.error) { toast(errMsg(r.error), { error: true }); return; }
       var code = r.data, link = location.origin + location.pathname + "?invite=" + encodeURIComponent(code);
       var msg = "Rejoins la famille " + S.family.name + " sur Gloups : " + link + " (code " + code + ", valable 7 jours)";
-      invite.replaceChildren(
+      fill(invite, 
         h("span", { class: "small", text: "Code d'invitation, valable 7 jours, une personne" }),
         h("span", { class: "codebox", text: code }),
         h("div", { class: "big2" },
@@ -4622,7 +4630,7 @@
         h("button", { class: "btn ghost", onclick: later, text: "Plus tard" }),
         h("button", { class: "avis-never", onclick: function () { track("action", "avis_jamais"); avisPrompt("never"); closeSheet(); toast("C'est noté. Votre avis reste possible dans Réglages et aide."); }, text: "Ne plus me demander" })));
     var bd = h("div", { class: "backdrop avis-bd", onclick: function (e) { if (e.target === bd) later(); } }, card);
-    sheetRoot.replaceChildren(bd);
+    fill(sheetRoot, bd);
     document.documentElement.classList.add("sheet-open");
   }
   function sheetAvis(origin) {
@@ -5174,9 +5182,9 @@
         h("h2", { text: s.title }), h("p", { text: s.body }),
         h("button", { class: "btn primary full", type: "button", onclick: next, text: s.cta }),
         s.first ? h("button", { class: "btn ghost", type: "button", onclick: function () { endTour(false); }, text: "Plus tard" }) : null);
-      TOUR.root.replaceChildren(h("div", { class: "tour-dim" }), tip);
+      fill(TOUR.root, h("div", { class: "tour-dim" }), tip);
     } else {
-      if (!TOUR.root.querySelector(".tour-spot")) TOUR.root.replaceChildren(h("div", { class: "tour-spot" }), h("div", { class: "tour-ring" }));
+      if (!TOUR.root.querySelector(".tour-spot")) fill(TOUR.root, h("div", { class: "tour-spot" }), h("div", { class: "tour-ring" }));
       else Array.prototype.forEach.call(TOUR.root.querySelectorAll(".tour-tip, .tour-dim, .tour-card"), function (e) { e.remove(); });
       tip = h("div", { class: "tour-tip" },
         h("span", { class: "tour-k", text: "Étape " + k + " sur " + n }),
@@ -5324,7 +5332,7 @@
       m = appEl.querySelector("main.screen");
     } catch (e) { m = null; }
     PEEK = false; ENTER = sv.ENTER; J.dir = sv.jdir;
-    appEl.replaceChildren.apply(appEl, saved);
+    fill(appEl, saved);
     return m;
   }
   (function () {

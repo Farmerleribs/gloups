@@ -234,6 +234,13 @@
   QA.check = function () {
     var out = { problems: [] }, H = window.innerHeight, W = window.innerWidth;
     var de = document.documentElement;
+    // Valeurs techniques écrites à l'écran (« null », « undefined », « NaN », « [object … ] »)
+    var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), tn, bad = {};
+    while ((tn = tw.nextNode())) {
+      var m = /(^|[^\wÀ-ÿ])(null|undefined|NaN|\[object \w+\])(?![\wÀ-ÿ])/.exec(tn.nodeValue);
+      if (m && tn.parentElement && tn.parentElement.closest("body") && !tn.parentElement.closest("script,style,textarea") && tn.parentElement.getClientRects().length) bad[m[2]] = (tn.parentElement.className || tn.parentElement.tagName).toString().slice(0, 40);
+    }
+    Object.keys(bad).forEach(function (k) { out.problems.push("Texte technique à l'écran : « " + k + " » dans « " + bad[k] + " »"); });
     if (de.scrollWidth > W + 1) out.problems.push("Débordement horizontal : la page fait " + de.scrollWidth + " px pour un écran de " + W + " px");
     // Éléments fixes piégés dans un parent animé (ils se déplacent avec la page)
     document.querySelectorAll("body *").forEach(function (el) {
