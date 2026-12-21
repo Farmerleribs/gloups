@@ -15,6 +15,10 @@ on:
         description: "Envoyer la version vers TestFlight"
         type: boolean
         default: false
+      build:
+        description: "Numéro de build (vide : celui du projet Xcode)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -102,7 +106,7 @@ jobs:
             -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} archive | tail -40
+            ${{ inputs.build != '' && format('CURRENT_PROJECT_VERSION={0}', inputs.build) || '' }} archive | tail -40
       - name: Envoyer vers App Store Connect (TestFlight)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
