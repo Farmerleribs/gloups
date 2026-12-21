@@ -1363,3 +1363,15 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .obs-trk-t:active { opacity: .6; }
 .obs-trk .fi.si { transition: transform .25s cubic-bezier(.34,1.4,.64,1); }
 .obs-trk.on .fi.si { transform: scale(1.08); }
+/* App Store (v0.21.1) : badge officiel Apple, hauteur ≥ 40 px, marge libre autour */
+.as-badge { display: inline-flex; align-self: center; border-radius: 9px; -webkit-tap-highlight-color: transparent; transition: transform .12s ease; }
+.as-badge:active { transform: scale(.96); }
+.as-badge:focus-visible { outline: 3px solid #2B7262; outline-offset: 3px; }
+.as-badge img { display: block; height: 48px; width: auto; }
+.as-badge.big img { height: 56px; }
+.as-hero { margin-top: 14px; display: flex; justify-content: center; }
+.as-hero .as-badge img { height: 44px; }
+.as-card { display: flex; flex-direction: column; gap: 6px; }
+.as-card .as-badge { margin-top: 8px; }
+.inapp.as .ia-body { gap: 18px; }
+.inapp.as .ia-skip { font-size: 15px; font-weight: 650; text-decoration: none; color: var(--ink); min-height: 48px; }
