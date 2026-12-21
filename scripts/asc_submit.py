@@ -9,6 +9,7 @@ API = "https://api.appstoreconnect.apple.com"
 BUNDLE = "info.gloups.app"
 V, B, NOTES = os.environ["VERSION"], os.environ["BUILD"], os.environ.get("NOTES", "").strip()
 SUBMIT = os.environ.get("SUBMIT", "true") == "true"
+REPLACE = os.environ.get("REPLACE", "false") == "true"  # retirer la soumission en attente pour changer de build
 
 def token():
     now = int(time.time())
@@ -66,6 +67,16 @@ if NOTES:
     for loc in call("GET", f"/v1/appStoreVersions/{VID}/appStoreVersionLocalizations")["data"]:
         call("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"whatsNew": NOTES}}})
         print(loc["attributes"]["locale"], "ok")
+
+if REPLACE:
+    step("Retrait de la soumission en attente (pour changer de build)")
+    for sub in call("GET", f"/v1/reviewSubmissions?filter[app]={AID}&filter[state]=WAITING_FOR_REVIEW,IN_REVIEW&filter[platform]=IOS")["data"]:
+        call("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions", "id": sub["id"], "attributes": {"canceled": True}}})
+        print("retirée :", sub["id"])
+    for i in range(40):
+        st = call("GET", f"/v1/appStoreVersions/{VID}")["data"]["attributes"]["appStoreState"]; print("état de la version :", st)
+        if st not in ("WAITING_FOR_REVIEW", "IN_REVIEW"): break
+        time.sleep(15)
 
 step("Rattacher le build")
 call("PATCH", f"/v1/appStoreVersions/{VID}/relationships/build", {"data": {"type": "builds", "id": BID}})

@@ -86,6 +86,11 @@
   App.addListener("appUrlOpen", function (ev) {
     try {
       var u = new URL(ev.url), inv = u.searchParams.get("invite");
+      if (u.protocol === "gloups:" && (u.host === "saisie" || u.pathname.replace(/^\/+/, "") === "saisie")) {
+        var q = u.searchParams.get("q");
+        if (q === "couche" || q === "repas" || q === "sommeil") window.dispatchEvent(new CustomEvent("gloups:saisie", { detail: q }));
+        return;
+      }
       if (inv && /^[A-Za-z0-9-]{7,9}$/.test(inv)) {
         localStorage.setItem("gloups.invite", inv.toUpperCase());
         window.dispatchEvent(new CustomEvent("gloups:invite"));

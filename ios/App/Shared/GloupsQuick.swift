@@ -12,6 +12,11 @@ import AppIntents
 // elle est gardée en attente et envoyée à la prochaine ouverture de l'app.
 enum GloupsQuick {
     static func run(_ action: String) async {
+        #if canImport(ActivityKit)
+        // Navigation dans la carte de l'écran verrouillé : rien n'est enregistré
+        if action.hasPrefix("ui:") { await GloupsDay.setStep(String(action.dropFirst(3)) == "idle" ? "" : String(action.dropFirst(3))); return }
+        if action.hasPrefix("bq:"), let q = Int(action.dropFirst(3)) { await GloupsDay.setStep("biberon", q: q, hit: q) }
+        #endif
         guard var s = GloupsShared.loadSummary(), let auth = GloupsShared.loadAuth() else { return }
         let now = Date(), at = GloupsShared.iso(now)
         var ops: [[String: Any]] = []
@@ -20,6 +25,11 @@ enum GloupsQuick {
             ["op": "start", "id": id, "type": type, "data": data, "started_at": at, "family_id": auth.family, "child_id": auth.child]
         }
         func stop(_ id: String) -> [String: Any] { ["op": "stop", "id": id, "ended_at": at] }
+        // Saisie instantanée (biberon, couche) : début = fin
+        func log(_ type: String, _ data: [String: Any]) -> [String: Any] {
+            ["op": "log", "id": newId(), "type": type, "data": data, "started_at": at, "ended_at": at, "family_id": auth.family, "child_id": auth.child]
+        }
+        var ok: (String, String)? = nil
 
         var action = action
         // Depuis l'écran verrouillé : « switch » change de sein, « stop:<id> » arrête ce minuteur-là
@@ -33,6 +43,23 @@ enum GloupsQuick {
         }
         switch action {
         case "done": break
+        case _ where action.hasPrefix("bq:"):
+            let q = Int(action.dropFirst(3)) ?? 120
+            var milk: String? = s.day?.milk
+            #if canImport(ActivityKit)
+            if #available(iOS 16.2, *), let d = Activity<GloupsTimerAttributes>.activities.first(where: { $0.attributes.kind == "day" })?.content.state.day, d.milk != nil { milk = d.milk }
+            #endif
+            var data: [String: Any] = ["ml": q]
+            if let m = milk { data["milk"] = m }
+            ops.append(log("feed.bottle", data))
+            s.feedAt = at; s.feedLabel = "Biberon \(q) ml"
+            if var d = s.day { d.bottleMl = q; d.breast = false; s.day = d }
+            ok = ("Biberon noté", "\(q) ml · à l'instant")
+        case "c:pipi", "c:selles", "c:deux":
+            let pee = action != "c:selles", poo = action != "c:pipi"
+            ops.append(log("diaper", ["pee": pee, "poo": poo]))
+            s.diapers = (s.diapers ?? 0) + 1; s.diaperAt = at
+            ok = ("Couche notée", (pee && poo ? "Pipi et selles" : poo ? "Selles" : "Pipi") + " · à l'instant")
         case "sommeil":
             if let rid = s.runSleepId {
                 ops.append(stop(rid)); s.runSleepId = nil; s.sleepRunning = false
@@ -59,6 +86,16 @@ enum GloupsQuick {
         // Pleurs arrêtés depuis l'écran verrouillé : leur minuteur n'est pas suivi dans le résumé, on le ferme directement
         if let stopped = ops.first(where: { $0["op"] as? String == "stop" })?["id"] as? String { await endActivity(stopped) }
         await syncActivity(s, child: auth.childName ?? s.child ?? "")
+        #if canImport(ActivityKit)
+        if let ok = ok {
+            WidgetCenter.shared.reloadAllTimelines()
+            await GloupsDay.setStep("ok", okTitle: ok.0, okSub: ok.1)
+            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            await GloupsDay.setStep("")
+            return
+        }
+        await GloupsDay.sync()
+        #endif
         WidgetCenter.shared.reloadAllTimelines()
     }
 
@@ -66,7 +103,12 @@ enum GloupsQuick {
         guard Date().timeIntervalSince1970 < auth.exp - 30 else { return false }
         var req: URLRequest
         var body: Any
-        if op["op"] as? String == "start" {
+        if op["op"] as? String == "log" {
+            guard let u = URL(string: auth.url + "/rest/v1/events") else { return false }
+            req = URLRequest(url: u); req.httpMethod = "POST"
+            body = [["id": op["id"]!, "family_id": op["family_id"]!, "child_id": op["child_id"]!, "type": op["type"]!,
+                     "data": op["data"]!, "started_at": op["started_at"]!, "ended_at": op["ended_at"]!, "source": "shortcut"]]
+        } else if op["op"] as? String == "start" {
             guard let u = URL(string: auth.url + "/rest/v1/events") else { return false }
             req = URLRequest(url: u); req.httpMethod = "POST"
             body = [["id": op["id"]!, "family_id": op["family_id"]!, "child_id": op["child_id"]!, "type": op["type"]!,
