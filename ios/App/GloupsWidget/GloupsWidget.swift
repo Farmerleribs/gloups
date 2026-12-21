@@ -291,8 +291,7 @@ struct TimerActions: View {
 }
 
 // ---------- Carte « journée en direct » ----------
-private let teal = Color(red: 0x2E / 255, green: 0x7D / 255, blue: 0x6B / 255)
-private let feedC = Color(red: 0xB8 / 255, green: 0x74 / 255, blue: 0x1F / 255)
+private let lilac = Color(red: 0x8E / 255, green: 0x88 / 255, blue: 0xD8 / 255)
 
 // Frise : sommeils en violet, repas en points ambre, maintenant en trait, sieste prévue en violet clair
 struct DayStrip: View {
@@ -304,16 +303,15 @@ struct DayStrip: View {
             let mins = { (t: Date) -> CGFloat in CGFloat(t.timeIntervalSince(d.from) / 60) }
             let now = x(720)
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.10))
-                Rectangle().fill(Color.white.opacity(0.06)).frame(width: max(0, w - now)).offset(x: now)
+                Capsule().fill(Color.white.opacity(0.12)).frame(height: 8)
                 if let lo = d.nextLo, let hi = d.nextHi {
                     let a = x(mins(lo)), b = x(mins(hi))
-                    if b > a { RoundedRectangle(cornerRadius: 3).fill(night.opacity(0.45)).frame(width: max(4, b - a), height: 8).offset(x: a) }
+                    if b > a { Capsule().fill(lilac.opacity(0.45)).frame(width: max(4, b - a), height: 8).offset(x: a) }
                 }
                 ForEach(Array(d.sleeps.enumerated()), id: \.offset) { _, s in
                     if s.count == 2 {
                         let a = x(CGFloat(s[0])), b = x(CGFloat(s[1]))
-                        RoundedRectangle(cornerRadius: 3).fill(night).frame(width: max(3, b - a), height: 10).offset(x: a)
+                        Capsule().fill(lilac).frame(width: max(4, b - a), height: 10).offset(x: a)
                     }
                 }
                 ForEach(Array(d.feeds.enumerated()), id: \.offset) { _, f in
@@ -333,65 +331,47 @@ struct DayButtons: View {
         if #available(iOS 17.0, *) {
             HStack(spacing: 8) {
                 if d.breast {
-                    Button(intent: GloupsQuickIntent(action: d.nextSide)) { pill(d.nextSide == "d" ? "Tétée D" : "Tétée G", feedC) }.buttonStyle(.plain)
+                    Button(intent: GloupsQuickIntent(action: d.nextSide)) { pill(d.nextSide == "d" ? "Tétée D" : "Tétée G", "drop.fill", filled: true) }.buttonStyle(.plain)
                 } else {
-                    Link(destination: URL(string: "gloups://saisie?q=repas")!) { pill("Repas", feedC) }
+                    Link(destination: URL(string: "gloups://saisie?q=repas")!) { pill("Repas", "drop.fill", filled: true) }
                 }
-                Link(destination: URL(string: "gloups://saisie?q=couche")!) { pill("Couche", teal) }
-                Button(intent: GloupsQuickIntent(action: "sommeil")) { pill("Dodo", night) }.buttonStyle(.plain)
+                Link(destination: URL(string: "gloups://saisie?q=couche")!) { pill("Couche", "checkmark.circle", filled: false) }
+                Button(intent: GloupsQuickIntent(action: "sommeil")) { pill("Dodo", "moon.fill", filled: false) }.buttonStyle(.plain)
             }
         }
     }
-    func pill(_ t: String, _ c: Color) -> some View {
-        Text(t).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
-            .frame(maxWidth: .infinity, minHeight: 38).foregroundStyle(Color.white)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c))
+    // Même bouton que « Réveil » sur la carte du minuteur
+    func pill(_ t: String, _ icon: String, filled: Bool) -> some View {
+        Label(t, systemImage: icon).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, minHeight: 38)
+            .foregroundStyle(filled ? green : cream)
+            .background(Capsule().fill(filled ? amber : Color.white.opacity(0.14)))
     }
 }
 
+// Même mise en page que la carte du minuteur : pastille, titre, enfant, chrono à droite
 struct DayCard: View {
     let child: String
     let d: GloupsTimerAttributes.DayState
     var body: some View {
-        let late = d.nextAt.map { Calendar.current.component(.hour, from: $0) } ?? 12
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 8) {
-                Text(String(child.prefix(1)).uppercased()).font(.caption.weight(.bold)).foregroundStyle(amber)
-                    .frame(width: 22, height: 22).background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.12)))
-                Text(child).font(.headline).foregroundStyle(cream).lineLimit(1)
-                Spacer(minLength: 4)
-                if let a = d.awakeSince {
-                    (Text("éveillé depuis ") + Text(a, style: .relative)).font(.caption).foregroundStyle(cream.opacity(0.7))
-                        .lineLimit(1).minimumScaleFactor(0.7).multilineTextAlignment(.trailing)
+        VStack(spacing: 12) {
+            HStack(spacing: 14) {
+                Image(systemName: "fork.knife").font(.title2).foregroundStyle(amber)
+                    .frame(width: 44, height: 44).background(Circle().fill(Color.white.opacity(0.12)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(d.feedLabel ?? "Aucun repas noté").font(.headline).foregroundStyle(cream).lineLimit(1)
+                    Text(child).font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
+                }
+                Spacer()
+                if let f = d.feedAt {
+                    Text(timerInterval: f...Date.distantFuture, countsDown: false)
+                        .font(.title2.monospacedDigit().weight(.semibold)).foregroundStyle(cream)
+                        .multilineTextAlignment(.trailing).frame(maxWidth: 110)
                 }
             }
             DayStrip(d: d)
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(d.breast ? "Dernière tétée" : "Dernier repas").font(.caption2).foregroundStyle(cream.opacity(0.7))
-                    if let f = d.feedAt {
-                        (Text(f, style: .time) + Text(d.feedLabel.map { " · " + shortFeed($0) } ?? "")).font(.subheadline.weight(.bold)).foregroundStyle(cream).lineLimit(1).minimumScaleFactor(0.7)
-                    } else {
-                        Text("aucun noté").font(.subheadline.weight(.bold)).foregroundStyle(cream)
-                    }
-                }
-                Spacer(minLength: 6)
-                VStack(alignment: .trailing, spacing: 1) {
-                    Text(late >= 19 || late < 6 ? "Endormissement" : "Prochaine sieste").font(.caption2).foregroundStyle(cream.opacity(0.7))
-                    if let n = d.nextAt {
-                        (Text("vers ") + Text(n, style: .time)).font(.subheadline.weight(.bold)).foregroundStyle(Color(red: 0xB4 / 255, green: 0xAE / 255, blue: 0xF0 / 255))
-                    } else {
-                        Text("à venir").font(.subheadline.weight(.bold)).foregroundStyle(cream.opacity(0.7))
-                    }
-                }
-            }
             DayButtons(d: d)
         }
-    }
-    func shortFeed(_ l: String) -> String {
-        if l.hasPrefix("Sein gauche") { return "gauche" }
-        if l.hasPrefix("Sein droit") { return "droit" }
-        return l
     }
 }
 
@@ -400,8 +380,8 @@ struct GloupsTimerLiveActivity: Widget {
         ActivityConfiguration(for: GloupsTimerAttributes.self) { ctx in
             if ctx.attributes.kind == "day", let d = ctx.state.day {
                 DayCard(child: ctx.state.title, d: d)
-                    .padding(14)
-                    .activityBackgroundTint(ink)
+                    .padding(16)
+                    .activityBackgroundTint(green)
                     .activitySystemActionForegroundColor(cream)
             } else {
             VStack(spacing: 12) {
