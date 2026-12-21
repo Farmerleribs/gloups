@@ -4396,7 +4396,7 @@
       if (feed && feed.options) { opts.summary = !!feed.options.summary; opts.events = !!feed.options.events; }
       if (!active) {
         fill(box, 
-          h("p", { class: "small", text: "Un lien privé à ajouter une seule fois dans l'agenda de l'iPhone ou dans Outlook. Les rendez-vous s'y ajoutent ensuite automatiquement, avec un peu de délai." }),
+          h("p", { class: "small", text: "Un lien privé à ajouter une seule fois dans l'agenda de l'iPhone ou dans Outlook. Les rendez-vous s'y ajoutent ensuite automatiquement." }),
           h("button", { class: "btn primary full", onclick: create, text: "Créer le lien d'abonnement" }));
         return;
       }
