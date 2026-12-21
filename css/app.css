@@ -337,6 +337,11 @@ html.fab-open, html.fab-open body { overflow: hidden; }
 .wdot.hot { border-color: var(--pleurs); background: var(--pleurs); }
 .walert { position: absolute; right: 2px; margin-top: -15px; font-size: 10.5px; font-weight: 700; color: var(--pleurs); }
 .wax { position: absolute; left: 0; right: 0; bottom: -2px; display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+.wchart:has(.wax-dates) { margin-bottom: 8px; }
+.wax-dates { display: block; height: 14px; bottom: -10px; }
+.wax-dates span { position: absolute; top: 0; translate: -50% 0; white-space: nowrap; }
+.wax-dates span.first { translate: -16% 0; }
+.wax-dates span.last { translate: -84% 0; }
 /* Journal : mesures (poids, température) et listes de détail */
 button.item { width: 100%; border: 0; border-bottom: 1px solid #EFE8DA; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button.item:last-child { border-bottom: 0; }

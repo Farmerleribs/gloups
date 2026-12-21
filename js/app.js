@@ -3059,7 +3059,7 @@
         var dots = P.map(function (p) { return { x: X(p.t) / 320 * 100, y: Y(p.v) / 130 * 100 }; });
         var free = function (x, y, self) {
           return !boxes.some(function (b) { return Math.abs(b.x - x) < 13 && Math.abs(b.y - y) < 11; }) &&
-            !dots.some(function (d) { return d !== self && Math.abs(d.x - x) < 8.5 && Math.abs(d.y - y) < 9; }) && y > 3 && y < 97;
+            !dots.some(function (d) { return d !== self && Math.abs(d.x - x) < 8.5 && Math.abs(d.y - y) < 9; }) && y > 3 && y < (o.dates ? 86 : 97);
         };
         order.forEach(function (p) {
           var i = P.indexOf(p), px = dots[i].x, py = dots[i].y, up = py - 11.5, dn = py + 12.3;
@@ -3070,6 +3070,16 @@
         });
       }
       if (o.axis) wrap.append(h("div", { class: "wax" }, h("span", { text: o.axis[0] }), h("span", { text: o.axis[1] })));
+      // Dates en abscisse (poids, Axel 21/12) : 2 à 4 repères répartis sur la période, alignés sur les points
+      if (o.dates) {
+        var span = t1 - t0, n = span < 2 * DAY_MS ? 2 : span < 6 * DAY_MS ? 3 : 4, seen = {};
+        var ax = h("div", { class: "wax wax-dates", "aria-hidden": "true" });
+        for (var k = 0; k < n; k++) {
+          var tk = t0 + span * k / (n - 1), lb = shortDate(tk); if (seen[lb]) continue; seen[lb] = 1;
+          ax.append(h("span", { class: k === 0 ? "first" : k === n - 1 ? "last" : "", vars: { left: (X(tk) / 320 * 100) + "%" }, text: lb }));
+        }
+        wrap.append(ax);
+      }
       return wrap;
     }
     var weightL = (MEAS || []).filter(function (m) { return m.kind === "weight_g"; });
@@ -3103,7 +3113,7 @@
         temp7.length ? h("p", { class: "small muted", text: temp7.length + " relevé" + (temp7.length > 1 ? "s" : "") + " sur 7 jours" + (hot7 ? ", " + hot7 + " à 38 °C ou plus" : "") + ". Touchez un point pour le détail." }) : null),
       h("section", { class: "card chart" },
         h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Poids" }), headBtn("sante", lastW ? measVal(lastW) + " le " + shortDate(lastW.measured_at) : "aucune donnée", function () { sheetMeasList("weight_g"); })),
-        curve(weightL, { aria: weightL.length ? "Courbe de poids" : "Courbe de poids vide", empty: canWrite ? "Notez un poids avec Plus, puis Poids" : "Aucun poids noté", val: function (m) { return m.value / 1000; }, lbl: function (m) { return (m.value / 1000).toFixed(2).replace(".", ","); }, pad: 0.1 }),
+        curve(weightL, { aria: weightL.length ? "Courbe de poids" : "Courbe de poids vide", empty: canWrite ? "Notez un poids avec Plus, puis Poids" : "Aucun poids noté", val: function (m) { return m.value / 1000; }, lbl: function (m) { return (m.value / 1000).toFixed(2).replace(".", ","); }, pad: 0.1, dates: true }),
         weightL.length ? h("p", { class: "small muted", text: "En kilos. Touchez un point pour le détail." }) : null),
       signsCard(canWrite),
       foodBookCard(),
