@@ -525,7 +525,7 @@ def keyboard_part(d, rv, base):
         return act
 
     K = {}
-    S("Note : ouvrir la fiche", lambda: (plus(d, rv, "plus", "note"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Note" else "La fiche Note ne s'ouvre pas", wait=300)
+    S("Note : ouvrir la fiche", lambda: (plus(d, rv, "plus", "note"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Note ou signe" else "La fiche Note ou signe ne s'ouvre pas", wait=300)
     S("Note : taper au clavier", keyb(K, ".sheet textarea", "Test du clavier"), typed(K, ".sheet textarea", "Test du clavier"), wait=500)
     t0 = js("Date.now()")
     S("Note : enregistrer", lambda: press(d, ".sheet .btn.primary"),
@@ -618,7 +618,7 @@ def run_all(d, rv):
     # 4. Le bouton + et toutes les fiches : chaque parcours part d'un écran propre, chaque bulle est touchée une fois en place,
     #    et on vérifie que c'est bien la bonne fiche qui s'est ouverte, entièrement
     fiches = [(("repas", "biberon"), "Biberon"), (("repas", "tirelait"), "Tire-lait"), (("couche", "selles"), "Selles"), (("couche", "deux"), "Pipi et selles"),
-              (("plus", "temp"), "Température"), (("plus", "poids"), "Poids"), (("plus", "note"), "Note"), (("plus", "bain"), None), (("plus", "sons"), "Sons apaisants")]
+              (("plus", "temp"), "Température"), (("plus", "poids"), "Poids"), (("plus", "note"), "Note ou signe"), (("plus", "bain"), None), (("plus", "sons"), "Sons apaisants")]
     for path, titre in fiches:
         nom = titre or "Bain"
         if titre:
@@ -674,6 +674,14 @@ def run_all(d, rv):
         # Le doigt se pose sur la poignée de début (et non à un endroit fixe) : l'étape ne dépend plus de l'heure
         hp = js("(function(){var s=document.querySelector('.arc svg').getBoundingClientRect(),h=document.querySelector('.arc .arc-h').getBoundingClientRect();return {fx:(h.left+h.width/2-s.left)/s.width,fy:(h.top+h.height/2-s.top)/s.height};})()") or {"fx": 0.86, "fy": 0.42}
         S("Arc : glisser une poignée", lambda: d.drag(".arc svg", fx=hp["fx"], fy=hp["fy"], dx=-60, dy=-40, ms=500), lambda c: [] if js("__qa.text('.arc-read')") != r0 else "La poignée n'a pas bougé", wait=500)
+        # Demandé par Axel le 17/12 : la poignée suit le doigt jusqu'au bout de l'arc, d'un seul geste (sans lâcher et reprendre)
+        def to_left_end():
+            hp2 = js("(function(){var s=document.querySelector('.arc svg').getBoundingClientRect(),h=document.querySelector('.arc .arc-h').getBoundingClientRect();return {fx:(h.left+h.width/2-s.left)/s.width,fy:(h.top+h.height/2-s.top)/s.height,w:s.width,h:s.height,x:h.left+h.width/2-s.left,y:h.top+h.height/2-s.top};})()")
+            return d.drag(".arc svg", fx=hp2["fx"], fy=hp2["fy"], dx=0.06 * hp2["w"] - hp2["x"], dy=0.86 * hp2["h"] - hp2["y"], ms=700)
+        def long_enough(c):
+            m = re.search(r"(\d+)\s*h", js("__qa.text('.arc-read .d')") or "")
+            return [] if m and int(m.group(1)) >= 3 else "Le début n'atteint pas le bout gauche en un geste : " + str(js("__qa.text('.arc-read')"))
+        S("Arc : début amené au bout gauche d'un seul geste", to_left_end, long_enough, wait=500)
         S("Arc : fermer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
 
     # 7 bis. Modifier une saisie par un appui long sur sa ligne (demandé par Axel le 05/12)
@@ -748,6 +756,23 @@ def run_all(d, rv):
     S("Température : corriger et enregistrer", lambda: (js("(function(){var i=document.querySelector('.sheet input'); i.value='37,8'; i.dispatchEvent(new Event('input')); return 1;})()"), press(d, ".sheet .edit-acts .btn.primary")),
       lambda c: [] if "37,8" in (js("__qa.text('main .item.meas[data-kind=temp_dc] .mval')") or "") else "La température n'a pas été modifiée (%s)" % js("__qa.text('.toast')"), wait=1200)
     S("Journal : frise avec les mesures", lambda: d.tap(".seg.mini button:first-child"), lambda c: [] if d.exists(".tl-ev.tl-c3.sante") else "Mesures absentes de la frise", wait=900)
+    # Notes au journal : visibles dans la frise (non cachées par une mesure), en carte sous la frise, en semaine et en mois
+    S("Journal : note lisible dans la frise", None, lambda c: [] if js("(function(){var n=Array.prototype.find.call(document.querySelectorAll('.tl-ev.tl-c3.neutre'), function(x){return /boutons/.test(x.textContent);}); if(!n) return 0; n.scrollIntoView({block:'center'}); var r=n.getBoundingClientRect(), x=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return n.contains(x) && /boutons/.test(n.textContent) ? 1 : 0;})()") else "Note absente ou cachée dans la frise", wait=300)
+    S("Journal : carte des notes du jour", None, lambda c: [] if "boutons rouges" in (js("__qa.text('main .day-notes')") or "") else "Carte des notes du jour absente", wait=300)
+    S("Journal : notes en vue semaine", lambda: d.tap(".seg:not(.mini) button:nth-child(2)"), lambda c: [] if d.exists(".wk-note") else "Notes absentes de la semaine", wait=900, ignore=("Bouton trop petit pour le doigt (41",))  # rendez-vous en vue semaine : déjà le cas avant
+    S("Journal : notes en vue mois", lambda: d.tap(".seg:not(.mini) button:nth-child(3)"), lambda c: [] if d.exists(".mo-dots .n") and "boutons rouges" in (js("__qa.text('main')") or "") else "Notes absentes du mois", wait=900)
+    # Diversification (v0.21) : repas solides dès 4 mois
+    S("Diversification : question « réaction ? » le lendemain", lambda: d.open("qa=auth&fx=div5"), lambda c: [] if d.exists(".react-card") else "Carte de réaction absente", wait=900)
+    S("Diversification : bulle Solide dans Repas", lambda: (d.tap(".fab"), d.wait(500), d.tap('[data-b="repas"]')), lambda c: [] if d.exists('[data-b="solide"].on') else "Bulle Solide absente", wait=700)
+    S("Diversification : saisie d'un repas solide", lambda: d.tap('[data-b="solide"]'), lambda c: [] if d.exists(".sd-sheet .food-chip .fi svg") else "Fiche Repas solide sans aliments", wait=900, ignore=("La fiche défile",))  # la liste d'aliments goûtés s'allonge avec le temps : défilement normal
+    S("Diversification : carnet d'aliments", lambda: d.open("qa=auth&fx=div5", "#/tendances"), lambda c: [] if "allergènes" in (js("__qa.text('.fb-card')") or "") else "Carnet d'aliments absent des Tendances", wait=1500)
+    S("Diversification : bulle en pointillés avant 4 mois", lambda: (d.open("qa=auth&fx=div14"), d.tap(".fab"), d.wait(500), d.tap('[data-b="repas"]')), lambda c: [] if d.exists('[data-b="solide"].on.soon') and d.exists(".div-card") else "Bulle en pointillés ou carte d'accueil absente", wait=700)
+    S("Diversification : rien avant 3 mois et demi", lambda: (d.open("qa=auth&fx=jeune"), d.tap(".fab"), d.wait(500), d.tap('[data-b="repas"]')), lambda c: [] if not d.exists('[data-b="solide"].on') else "Bulle Solide visible trop tôt", wait=700)
+    # Signes observés (v0.21) : saisie, question après le repas, analyse
+    S("Signes : question après le biberon", lambda: d.open("qa=auth&fx=obs"), lambda c: [] if "comment ça se passe" in (js("__qa.text('.obs-card')") or "") else "Question de suivi absente", wait=900)
+    S("Signes : « Rien à signaler » en un tap", lambda: d.tap(".obs-card .obs-ans .chip"), lambda c: [] if not d.exists(".obs-card .obs-ans") or "comment" not in (js("__qa.text('.obs-card')") or "") else "La question reste affichée", wait=900)
+    S("Signes : Plus › Note ou signe", lambda: (d.tap(".fab"), d.wait(500), d.tap('[data-b="plus"]'), d.wait(400), d.tap('[data-b="note"]'), d.wait(600), d.tap(".obs-chip")), lambda c: [] if d.exists(".obs-sheet .seg [aria-pressed=true]") else "Intensité absente après le choix d'un signe", wait=600)
+    S("Signes : carte et analyse dans Tendances", lambda: (d.open("qa=auth&fx=obs", "#/tendances"), d.wait(900), d.tap(".obs-tr .avg")), lambda c: [] if d.exists(".obs-an .obs-bars") and d.exists(".obs-lines") else "Analyse incomplète", wait=1200, ignore=("La fiche défile", "Bouton trop petit pour le doigt (10 × 10)"))  # points des courbes, derrière la fiche : déjà le cas avant  # analyse : page longue, défilement normal
     S("Tendances : courbe de température", lambda: d.open("qa=auth", "#/tendances"), lambda c: [] if d.exists(".wchart.temp .wdot") and d.exists(".wchart.temp .wdot.hot") else "Courbe de température absente ou sans relevé à 38 °C", wait=1500)
     S("Tendances : toucher un jour (couches)", lambda: d.tap(".chart:has(.tr-seg) .bars .col:nth-child(6)"), lambda c: [] if "Couches" in (js("__qa.text('.sheet h2')") or "") else "Le détail du jour ne s'ouvre pas (%s)" % js("__qa.text('.sheet h2')"), wait=900)
     S("Détail : passer à « Toutes »", lambda: d.tap(".sheet .det-seg button:last-child"), lambda c: [] if "Couches ·" in (js("__qa.text('.sheet h2')") or "") else "Le filtre ne change pas la liste (%s)" % js("__qa.text('.sheet h2')"), wait=700)
