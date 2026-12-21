@@ -379,7 +379,7 @@ struct DayBottle: View {
     let child: String
     let d: GloupsTimerAttributes.DayState
     var body: some View {
-        let qs = d.qs.isEmpty ? [60, 90, 120, 150, 180, 210] : d.qs
+        let qs = d.qs.isEmpty ? [30, 60, 90, 120] : d.qs
         VStack(spacing: 13) {
             HStack(spacing: 14) {
                 iconDisc("waterbottle.fill")
@@ -392,14 +392,14 @@ struct DayBottle: View {
             }
             HStack(spacing: 0) {
                 ForEach(Array(qs.enumerated()), id: \.offset) { i, v in
-                    if i > 0 { Spacer(minLength: 4) }
+                    if i > 0 { Spacer(minLength: 8) }
                     Button(intent: GloupsQuickIntent(action: "bq:\(v)")) {
                         VStack(spacing: 1) {
-                            Text("\(v)").font(.system(size: 17, weight: .bold).monospacedDigit())
+                            Text("\(v)").font(.system(size: 19, weight: .bold).monospacedDigit())
                             Text("ml").font(.system(size: 10, weight: .semibold)).opacity(0.65)
                         }
                         .foregroundStyle(v == d.q ? green : cream)
-                        .frame(width: 48, height: 48)
+                        .frame(width: 56, height: 56)
                         .background(Circle().fill(v == d.q ? amber : Color.white.opacity(0.12)))
                         .overlay(Circle().stroke(amber.opacity(v == d.q ? 0.3 : 0), lineWidth: 3).padding(-3))
                     }.buttonStyle(.plain)

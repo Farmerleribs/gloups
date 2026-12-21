@@ -130,11 +130,11 @@ struct GloupsTimerAttributes: ActivityAttributes {
 enum GloupsDay {
     static let startedKey = "gloups.day.started"
 
-    // Six quantités proposées selon l'âge (Axel : à 1 semaine, de 30 à 120 ml), arrondies à 10 ml
+    // Quatre quantités en multiples de 30 ml (une mesure de lait), selon l'âge (Axel : 30, 60, 90, 120 à 1 semaine)
     static func steps(ageDays: Int?) -> [Int] {
         let a = ageDays ?? 30
-        let (lo, hi) = a < 21 ? (30, 120) : a < 45 ? (60, 150) : a < 90 ? (90, 180) : a < 150 ? (120, 210) : (150, 240)
-        return (0..<6).map { i in Int(((Double(lo) + Double(hi - lo) * Double(i) / 5) / 10).rounded()) * 10 }
+        let lo = a < 21 ? 30 : a < 45 ? 60 : a < 90 ? 90 : a < 150 ? 120 : 150
+        return (0..<4).map { lo + $0 * 30 }
     }
 
     @available(iOS 16.2, *)
@@ -142,8 +142,8 @@ enum GloupsDay {
         guard let d = s.day, let from = GloupsShared.date(d.from) else { return nil }
         let sleeping = s.sleepRunning == true
         let qs = steps(ageDays: d.ageDays)
-        let usual = d.bottleMl ?? qs[2]
-        let q = qs.min(by: { abs($0 - usual) < abs($1 - usual) }) ?? qs[2]
+        let usual = d.bottleMl ?? qs[1]
+        let q = qs.min(by: { abs($0 - usual) < abs($1 - usual) }) ?? qs[1]
         var ds = GloupsTimerAttributes.DayState(
             from: from, span: max(60, d.span ?? 900), sleeps: d.sleeps ?? [], feeds: d.feeds ?? [],
             nextAt: GloupsShared.date(d.nextAt), nextLo: GloupsShared.date(d.nextLo), nextHi: GloupsShared.date(d.nextHi),
