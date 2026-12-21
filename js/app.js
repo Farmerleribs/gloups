@@ -3691,7 +3691,17 @@
     }
     return null;
   }
-  function startSuivi(k) { return setSuivi(k, { from: new Date().toISOString(), days: 14, stop7: true }).then(function (r) { if (!r.error) { track("action", "suivi_" + k); toast("Suivi " + SIGNS[k][0].toLowerCase() + " : 14 jours"); route(); } }); }
+  function startSuivi(k, later) { return setSuivi(k, { from: new Date().toISOString(), days: 14, stop7: true }).then(function (r) { if (!r.error) { track("action", "suivi_" + k); toast("Questions sur " + SIGNS[k][0].toLowerCase() + " : 14 jours"); if (!later) route(); } return r; }); }
+  // Interrupteur instantané : il bascule (et s'anime) au toucher, l'enregistrement suit ; retour en arrière si l'envoi échoue
+  function toggleSuivi(sw, k, on) {
+    sw.setAttribute("aria-checked", on ? "false" : "true");
+    var row = sw.closest(".obs-trk"); if (row) row.classList.toggle("on", !on);
+    var t0 = Date.now();
+    (on ? setSuivi(k, null) : startSuivi(k, true)).then(function (r) {
+      if (r && r.error) { sw.setAttribute("aria-checked", on ? "true" : "false"); if (row) row.classList.toggle("on", on); return; }
+      setTimeout(route, Math.max(0, 320 - (Date.now() - t0))); // on laisse l'animation finir avant de redessiner
+    });
+  }
 
   // Réglage d'un suivi : moments et durée
   function sheetSuivi(k) {
@@ -3743,14 +3753,17 @@
       h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Signes observés" }), used.length ? h("button", { type: "button", class: "avg tap obs", onclick: function () { track("action", "analyse"); sheetAnalyse(used.indexOf("reflux") >= 0 ? "reflux" : used[0]); }, text: "Analyser ›" }) : null),
       grid, ins ? h("p", { class: "obs-pill" }, icon(ins[0], 16), h("span", { text: "Piste : " + ins[1] })) : null),
       canWrite ? h("section", { class: "card obs-follow" },
-        h("h2", { class: "title-m", text: "Suivre un signe" }),
-        h("p", { class: "small muted", text: "Gloups pose la question au bon moment : après les repas pour le reflux, le soir pour le ventre dur. 14 jours, puis il propose d'arrêter." }),
+        h("h2", { class: "title-m", text: "Questions de suivi" }),
+        h("p", { class: "small muted", text: "Activez un signe : pendant 14 jours, Gloups vous demande sur l'accueil s'il est revenu. Cela permet de le relier aux repas et au sommeil." }),
         ["reflux", "regurg", "gaz", "toux", "peau", "selles"].map(function (k) {
           var on = !!s[k];
-          return h("div", { class: "obs-trk" }, signIcon(k, 30),
-            h("button", { type: "button", class: "grow obs-trk-t", onclick: function () { if (on) sheetSuivi(k); }, disabled: !on },
-              h("b", { text: SIGNS[k][0] }), on ? h("span", { class: "small muted", text: s[k].days ? "jour " + Math.min(suiviDay(s[k]), s[k].days) + " sur " + s[k].days + " ›" : "jour " + suiviDay(s[k]) + " ›" } ) : null),
-            h("button", { type: "button", class: "switch-mini", role: "switch", "aria-checked": on ? "true" : "false", "aria-label": "Suivre : " + SIGNS[k][0], onclick: function () { if (on) setSuivi(k, null).then(function () { route(); }); else startSuivi(k); } }, h("span", { class: "switch", "aria-hidden": "true" })));
+          var when = { meal: "Question après les repas", evening: "Question le soir", day: "Question une fois par jour" }[SIGNS[k][2]];
+          var sw = h("button", { type: "button", class: "switch-mini", role: "switch", "aria-checked": on ? "true" : "false", "aria-label": "Questions sur : " + SIGNS[k][0], onclick: function () { toggleSuivi(sw, k, on); } }, h("span", { class: "switch", "aria-hidden": "true" }));
+          return h("div", { class: "obs-trk" + (on ? " on" : "") }, signIcon(k, 30),
+            // Toucher la ligne : réglages du suivi s'il est actif, sinon l'active (cible plus grande que l'interrupteur)
+            h("button", { type: "button", class: "grow obs-trk-t", onclick: function () { if (on) sheetSuivi(k); else toggleSuivi(sw, k, on); } },
+              h("b", { text: SIGNS[k][0] }), h("span", { class: "small muted", text: on ? (s[k].days ? "Jour " + Math.min(suiviDay(s[k]), s[k].days) + " sur " + s[k].days + " · réglages ›" : "Jour " + suiviDay(s[k]) + " · réglages ›") : when })),
+            sw);
         }),
         h("p", { class: "small muted", text: "Proposé tout seul après 3 signes identiques en une semaine." })) : null];
   }

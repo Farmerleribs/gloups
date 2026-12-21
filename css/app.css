@@ -1354,3 +1354,12 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .fi.si .d { stroke: var(--k); opacity: .5; }
 .obs-chips .chip .fi.si { margin-left: -6px; }
 .obs-chips .chip[aria-pressed="true"] .fi.si { --bg: #FFFDF8; }
+/* Questions de suivi : interrupteur immédiat, avec retour au toucher */
+.switch-mini, .obs-trk-t { touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.switch-mini { padding: 8px 0 8px 8px; }
+.switch-mini .switch::after { transition: transform .28s cubic-bezier(.34,1.4,.64,1), width .18s ease, left .18s ease; }
+.switch-mini:active .switch::after { width: 30px; }
+.switch-mini[aria-checked="true"]:active .switch::after { left: -3px; }
+.obs-trk-t:active { opacity: .6; }
+.obs-trk .fi.si { transition: transform .25s cubic-bezier(.34,1.4,.64,1); }
+.obs-trk.on .fi.si { transform: scale(1.08); }
