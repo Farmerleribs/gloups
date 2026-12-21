@@ -17,8 +17,8 @@ struct GloupsWidgetBundle: WidgetBundle {
         GloupsLockWidget()
         if #available(iOSApplicationExtension 18.0, *) {
             GloupsSleepControl()
-            GloupsBreastControl(side: "g")
-            GloupsBreastControl(side: "d")
+            GloupsBreastLeftControl()
+            GloupsBreastRightControl()
         }
         #if canImport(ActivityKit)
         GloupsTimerLiveActivity()
@@ -234,18 +234,26 @@ struct GloupsSleepControl: ControlWidget {
     }
 }
 
+// Une structure par côté : WidgetKit crée chaque commande sans paramètre (init() obligatoire)
 @available(iOSApplicationExtension 18.0, *)
-struct GloupsBreastControl: ControlWidget {
-    let side: String
-    var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "info.gloups.app.control.breast." + side) {
-            ControlWidgetButton(action: GloupsQuickIntent(action: side)) {
-                Label(side == "g" ? "Sein gauche" : "Sein droit", systemImage: "drop.fill")
-            }
+private func breastControl(_ side: String) -> some ControlWidgetConfiguration {
+    StaticControlConfiguration(kind: "info.gloups.app.control.breast." + side) {
+        ControlWidgetButton(action: GloupsQuickIntent(action: side)) {
+            Label(side == "g" ? "Sein gauche" : "Sein droit", systemImage: "drop.fill")
         }
-        .displayName(side == "g" ? "Gloups · Sein gauche" : "Gloups · Sein droit")
-        .description("Lance ou arrête la tétée de ce côté.")
     }
+    .displayName(side == "g" ? "Gloups · Sein gauche" : "Gloups · Sein droit")
+    .description("Lance ou arrête la tétée de ce côté.")
+}
+
+@available(iOSApplicationExtension 18.0, *)
+struct GloupsBreastLeftControl: ControlWidget {
+    var body: some ControlWidgetConfiguration { breastControl("g") }
+}
+
+@available(iOSApplicationExtension 18.0, *)
+struct GloupsBreastRightControl: ControlWidget {
+    var body: some ControlWidgetConfiguration { breastControl("d") }
 }
 
 // MARK: - Activité en direct : minuteur en cours sur l'écran verrouillé et dans la Dynamic Island
