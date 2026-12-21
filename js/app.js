@@ -74,6 +74,10 @@
   }
   var SVGNS = "http://www.w3.org/2000/svg";
   var ICONS = {
+    spoon: "M12 3c2.2 0 3.6 2 3.6 4.3S14.2 11.6 12 11.6 8.4 9.6 8.4 7.3 9.8 3 12 3zM12 11.6V21",
+    x: "M6 6l12 12M18 6L6 18",
+    alert: "M12 4l9 16H3zM12 10v4M12 17h.01",
+    phone: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z",
     bubble: "M4 6.5A3.5 3.5 0 0 1 7.5 3h9A3.5 3.5 0 0 1 20 6.5v6a3.5 3.5 0 0 1-3.5 3.5H11l-4.5 4v-4A3.5 3.5 0 0 1 4 12.5zM8.5 8.5h7M8.5 11.5h4",
     check: "M5 12.5l4.5 4.5L19 7.5",
     gear: "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.3 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4z",
@@ -215,6 +219,7 @@
       case "cry": return "Pleurs";
       case "bath": return "Bain";
       case "note": return "Note · " + (d.text || "");
+      case "feed.solid": return "Solide · " + (d.foods || []).map(function (x) { return x.name; }).join(", ");
       default: return ev.type;
     }
   }
@@ -376,7 +381,7 @@
     var r = await sb.from("events").select("*").eq("child_id", S.child.id).is("deleted_at", null)
       .or("started_at.gte." + since + ",ended_at.is.null").order("started_at", { ascending: false }).limit(4000);
     if (r.error) throw r.error;
-    S.events = r.data || [];
+    S.events = evsIn(r.data || []);
     S.evFrom = from; S.evChild = S.child.id;
     await loadSleepHist();
   }
@@ -447,7 +452,7 @@
       var d = Object.assign({}, data || {});
       if (group) d.twin_group = group;
       return {
-        id: uuid(), family_id: S.family.id, child_id: cid, type: type,
+        id: uuid(), family_id: S.family.id, child_id: cid, type: dbType(type),
         started_at: (opts.started || now).toISOString(),
         ended_at: opts.running ? null : (opts.ended || opts.started || now).toISOString(),
         data: d, source: "app"
@@ -456,6 +461,7 @@
     var r = await sb.from("events").insert(rows).select();
     if (r.error) { toast(errMsg(r.error), { error: true }); return null; }
     track("log", type + (group ? ":tous" : ""));
+    evsIn(r.data);
     var mine = (r.data || []).find(function (x) { return x.child_id === S.child.id; }) || r.data[0];
     mine._rows = r.data || [mine];
     S.events.unshift(mine);
@@ -512,7 +518,7 @@
     route();
     if (!silent) toast("Saisie supprimée", { action: { label: "Rétablir", fn: async function () {
       var u = await sb.from("events").update({ deleted_at: null }).eq("id", ev.id).select().single();
-      if (!u.error) { S.events.push(u.data); S.events.sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); }); route(); }
+      if (!u.error) { S.events.push(evIn(u.data)); S.events.sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); }); route(); }
     } } });
   }
   // Âge de la dernière saisie, pour que son animation continue sans repartir de zéro si l'écran est redessiné
@@ -521,7 +527,7 @@
     var a = Date.now() - S.fresh.t;
     return a < 1600 ? a : null;
   }
-  function replaceEvent(ev) { S.events = S.events.map(function (x) { return x.id === ev.id ? ev : x; }); }
+  function replaceEvent(ev) { evIn(ev); S.events = S.events.map(function (x) { return x.id === ev.id ? ev : x; }); }
   function running() { return S.events.filter(function (e) { return !e.ended_at; }); }
   function lastOf(pred) { return S.events.find(function (e) { return pred(e) && e.ended_at; }) || S.events.find(pred) || null; }
 
@@ -1058,6 +1064,8 @@
           h("a", { href: "#/famille", class: "mstack", "aria-label": "Membres de la famille" }, membersInit),
           syncBadge())),
       sootheCard(),
+      reactionCard(canWrite),
+      divSoonCard(canWrite),
       !sleeping ? napCard(canWrite) : null,
       nextApptCard(),
       h("section", { class: "stack", vars: { gap: "8px" } },
@@ -1189,7 +1197,7 @@
   var BUB = {
     repas: ["Repas", "repas", "bottle", 60], sommeil: ["Sommeil", "sommeil", "moon", 60], couche: ["Couche", "couche", "diaper", 60],
     pleurs: ["Pleurs", "pleurs", "wave", 60], plus: ["Plus", "neutre", "dots", 60],
-    g: ["Sein gauche", "repas", "G", 78], d: ["Sein droit", "repas", "D", 78], biberon: ["Biberon", "repas", "bottle", 58], tirelait: ["Tire-lait", "repas", "drop", 58],
+    g: ["Sein gauche", "repas", "G", 78], d: ["Sein droit", "repas", "D", 78], biberon: ["Biberon", "repas", "bottle", 58], tirelait: ["Tire-lait", "repas", "drop", 58], solide: ["Solide", "repas", "spoon", 58],
     pipi: ["Pipi", "couche", "drop", 64], deux: ["Les deux", "couche", "diaper", 64], selles: ["Selles", "couche", "diaper", 64],
     bain: ["Bain", "sante", "bath", 56], temp: ["Température", "sante", "temp", 56], poids: ["Poids", "sante", "scale", 56], note: ["Note", "neutre", "note", 56], sons: ["Sons", "sommeil", "music", 56]
   };
@@ -1201,6 +1209,8 @@
   var LEVELS = {
     root: arc(["repas", "sommeil", "couche", "pleurs", "plus"]),
     repas: { g: [-92, -112], d: [92, -112], biberon: [-46, -218], tirelait: [46, -218] },
+    // Avec les repas solides (dès 4 mois) : cinq bulles en éventail
+    repas5: { g: [-112, -70], d: [-84, -178], biberon: [6, -228], solide: [92, -166], tirelait: [114, -62] },
     couche: { pipi: [-104, -96], deux: [0, -168], selles: [104, -96] },
     plus: arc(["bain", "temp", "poids", "note", "sons"])
   };
@@ -1233,6 +1243,7 @@
       case "d": then(function () { dockBreast("right"); }); return;
       case "biberon": then(sheetBottle); return;
       case "tirelait": then(sheetPump); return;
+      case "solide": then(function () { if (divOn(S.child)) sheetSolid(); else sheetDivEarly(); }); return;
       case "pipi": then(function () { logEvent("diaper", { pee: true, poo: false }); }); return;
       case "selles": then(function () { sheetPoo(false); }); return;
       case "deux": then(function () { sheetPoo(true); }); return;
@@ -1280,7 +1291,16 @@
     if (!fab.el) return;
     if (l && !fab.canWrite) l = null;
     fab.level = l;
-    var cur = l ? LEVELS[l] : {}, keys = Object.keys(cur);
+    var soon = l === "repas" ? divSoon(S.child) : null;
+    var cur = l ? LEVELS[l === "repas" && (soon || divOn(S.child)) ? "repas5" : l] : {}, keys = Object.keys(cur);
+    // Bulle « Solide » en pointillés dans les 2 semaines avant les 4 mois
+    var sol = fab.bubbles.solide;
+    if (sol) {
+      sol.btn.classList.toggle("soon", !!soon);
+      var tag = sol.btn.querySelector(".sug");
+      if (soon) { if (!tag) { tag = h("span", { class: "sug" }); sol.btn.querySelector(".disc").append(tag); } tag.textContent = "dans " + soon + NB + "j"; }
+      else if (tag) tag.remove();
+    }
     var k = Math.min(1, Math.max(0.72, (window.innerWidth / 2 - 52) / 135));
     var sug = suggestedSide(), sleeping = runningOf("sleep"), crying = runningOf("cry");
     fab.bubbles.sommeil.lbl.textContent = sleeping ? "Réveil" : "Sommeil";
@@ -1469,7 +1489,8 @@
         h("label", { class: "field" }, h("span", { text: "Prénom" }), name),
         h("label", { class: "field" }, h("span", { text: "Date de naissance" }), born)),
       h("div", { class: "field" }, h("span", { text: "Couleur" }), colors),
-      save));
+      save,
+      divSetting(c)));
   }
   // Recadrage rond : glisser pour centrer, pincer ou curseur pour zoomer ; sortie 256 × 256 (WebP si possible, sinon JPEG)
   function cropPhoto(src, done) {
@@ -2302,6 +2323,10 @@
       var place = selectField("Lieu", PLACES, null, d0.place);
       parts.unshift(place.el);
       getData = function () { return { place: place.value() || undefined }; };
+    } else if (e.type === "feed.solid") {
+      var sp = solidEditParts(d0);
+      parts.unshift.apply(parts, sp.els);
+      getData = sp.data;
     } else if (e.type === "note") {
       var ta = h("textarea", { class: "input", maxlength: 500 }); ta.value = d0.text || "";
       parts.unshift(ta);
@@ -3065,9 +3090,373 @@
         h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Poids" }), headBtn("sante", lastW ? measVal(lastW) + " le " + shortDate(lastW.measured_at) : "aucune donnée", function () { sheetMeasList("weight_g"); })),
         curve(weightL, { aria: weightL.length ? "Courbe de poids" : "Courbe de poids vide", empty: canWrite ? "Notez un poids avec Plus, puis Poids" : "Aucun poids noté", val: function (m) { return m.value / 1000; }, lbl: function (m) { return (m.value / 1000).toFixed(2).replace(".", ","); }, pad: 0.1 }),
         weightL.length ? h("p", { class: "small muted", text: "En kilos. Touchez un point pour le détail." }) : null),
+      foodBookCard(),
       notesCard(canWrite),
       h("p", { class: "small muted", text: "Repères indicatifs, à discuter avec la sage-femme ou le pédiatre. Sommeil : National Sleep Foundation (0 à 3 mois). Repas : AFPA, premier mois. Couches : Manuel MSD." })));
     appEl.append(dock("tendances", canWrite));
+  }
+
+  /* ---------- Diversification : repas solides dès 4 mois (v0.21, bêta) ----------
+     Les repas solides sont des notes « augmentées » (data.kind = "solid") : la version 0.20 et l'app iPhone
+     les lisent comme des notes (« Note · Repas solide · Carotte »), sans rien changer à la base. */
+  var VTYPE = { solid: "feed.solid", obs: "obs" };
+  function evIn(e) { if (e && e.type === "note" && e.data && VTYPE[e.data.kind]) e.type = VTYPE[e.data.kind]; return e; }
+  function evsIn(list) { (list || []).forEach(evIn); return list || []; }
+  function dbType(t) { return t === "feed.solid" || t === "obs" ? "note" : t; }
+  CAT["feed.solid"] = "repas";
+  EDIT_TITLE["feed.solid"] = "Repas solide";
+
+  var FAMILIES = [["legumes", "Légumes"], ["fruits", "Fruits"], ["feculents", "Féculents"], ["proteines", "Protéines"], ["laitiers", "Laitages"]];
+  var FAM_COLOR = { legumes: "#4E8A55", fruits: "#C2543F", feculents: "#A8661A", proteines: "#B75A4A", laitiers: "#5A50A0" };
+  // 9 allergènes majeurs proposés dès le début de la diversification (repères PNNS / SFP)
+  var ALLERGENS = [["lait", "Lait", "yaourt"], ["gluten", "Gluten (blé)", "ble"], ["oeuf", "Œuf", "oeuf"], ["poisson", "Poisson", "saumon"], ["arachide", "Arachide", "arachide"],
+    ["coque", "Fruits à coque", "noix"], ["soja", "Soja", null], ["sesame", "Sésame", null], ["crustaces", "Crustacés", "crevette"]];
+  // id, nom, famille, allergène, ordre de proposition (les plus courants d'abord)
+  var FOODS = [
+    ["carotte", "Carotte", "legumes"], ["courgette", "Courgette", "legumes"], ["patate", "Patate douce", "legumes"], ["haricots", "Haricots verts", "legumes"],
+    ["potiron", "Potiron", "legumes"], ["pois", "Petits pois", "legumes"], ["epinards", "Épinards", "legumes"], ["brocoli", "Brocoli", "legumes"],
+    ["panais", "Panais", "legumes"], ["poireau", "Poireau", "legumes"], ["betterave", "Betterave", "legumes"], ["chou_fleur", "Chou-fleur", "legumes"], ["tomate", "Tomate", "legumes"],
+    ["pomme", "Pomme", "fruits"], ["poire", "Poire", "fruits"], ["banane", "Banane", "fruits"], ["peche", "Pêche", "fruits"], ["abricot", "Abricot", "fruits"],
+    ["mangue", "Mangue", "fruits"], ["prune", "Prune", "fruits"], ["avocat", "Avocat", "fruits"], ["fraise", "Fraise", "fruits"], ["kiwi", "Kiwi", "fruits"],
+    ["pdt", "Pomme de terre", "feculents"], ["riz", "Riz", "feculents"], ["ble", "Pâtes (blé)", "feculents", "gluten"], ["semoule", "Semoule", "feculents", "gluten"],
+    ["pain", "Pain", "feculents", "gluten"], ["avoine", "Flocons d'avoine", "feculents", "gluten"], ["quinoa", "Quinoa", "feculents"], ["polenta", "Polenta", "feculents"],
+    ["lentilles", "Lentilles corail", "proteines"], ["poulet", "Poulet", "proteines"], ["oeuf", "Œuf", "proteines", "oeuf"], ["saumon", "Saumon", "proteines", "poisson"],
+    ["cabillaud", "Cabillaud", "proteines", "poisson"], ["boeuf", "Bœuf", "proteines"], ["jambon", "Jambon blanc", "proteines"], ["tofu", "Tofu", "proteines", "soja"],
+    ["arachide", "Beurre de cacahuète", "proteines", "arachide"], ["noix", "Poudre d'amande", "proteines", "coque"], ["sesame", "Purée de sésame", "proteines", "sesame"],
+    ["crevette", "Crevette", "proteines", "crustaces"],
+    ["yaourt", "Yaourt nature", "laitiers", "lait"], ["fromage_blanc", "Fromage blanc", "laitiers", "lait"], ["fromage", "Fromage", "laitiers", "lait"], ["beurre", "Beurre", "laitiers", "lait"]
+  ].map(function (f, i) { return { id: f[0], name: f[1], fam: f[2], allergen: f[3] || null, rank: i }; });
+  var FOOD = {}; FOODS.forEach(function (f) { FOOD[f.id] = f; });
+  var FOOD_SVG = {"carotte":["#E07A3A","#4E8A55","","<path class=\"m\" d=\"M28 13c5 0 9 4 8 9L15 39c-1.6 1.3-3.6-.6-2.3-2.3L22 17c1.2-2.5 3.4-4 6-4z\"/> <path class=\"a\" d=\"M30 14c-1.5-4-.5-8 2.5-10 2 3 1.5 7-.5 10z\"/><path class=\"a\" d=\"M33 16.5c3-2.5 7-3.2 10-1.2-2 3-6 4-10 2.2z\"/> <path class=\"d\" d=\"M27 21l-3-1.5M22 28l-3-1.5\"/>"],"courgette":["#3F7A4A","#9BB65E","","<path class=\"m\" d=\"M10 36c-2-2-1-5 2-7L31 12c3-2 6-2 7 0 1 2 0 5-3 7L16 37c-2 1.6-4.5 1-6-1z\"/> <path class=\"a\" d=\"M36.5 11.5l3.5-3.5 2.5 2.5-3.5 3.5z\"/> <path class=\"d\" d=\"M15 31l14-12\"/>"],"patate":["#B75A4A","#E9925A","","<path class=\"m\" d=\"M7 26c0-7 7-12 17-12s17 4 17 10-7 12-17 12S7 32 7 26z\"/> <path class=\"d\" d=\"M15 21h2.5M30 31h2.5M33 20h2\"/>"],"epinards":["#3D7A4E","#2B5E3C","","<path class=\"a\" d=\"M22 39h4v6h-4z\"/> <path class=\"m\" d=\"M24 5c10 4 15 13 13 22-2 8-8 12-13 12S13 35 11 27C9 18 14 9 24 5z\"/> <path class=\"d\" d=\"M24 12v25M24 20l-6-4M24 20l6-4M24 28l-8-5M24 28l8-5\"/>"],"pois":["#8DB860","#4E8A55","","<path class=\"m\" d=\"M5 27c9-9 29-13 38-8-6 11-28 17-38 8z\"/> <circle class=\"a\" cx=\"15\" cy=\"25\" r=\"4\"/><circle class=\"a\" cx=\"24\" cy=\"22.5\" r=\"4\"/><circle class=\"a\" cx=\"33\" cy=\"21\" r=\"3.6\"/> <path class=\"d\" d=\"M43 19c1-3 3-4 4-4\"/>"],"pomme":["#C2543F","#4E8A55","","<path class=\"m\" d=\"M24 15c-4-3-12-3-14 4-2 8 3 21 9 21 2 0 3-1 5-1s3 1 5 1c6 0 11-13 9-21-2-7-10-7-14-4z\"/> <path class=\"a\" d=\"M25 13c1-5 5-8 10-7-1 5-5 8-10 7z\"/> <path class=\"d\" d=\"M24 15c0-3-.6-6-2-8\"/>"],"poire":["#B9B04A","#4E8A55","","<path class=\"m\" d=\"M24 12c-3 0-5 3-5 7 0 3-7 6-7 13 0 6 5 10 12 10s12-4 12-10c0-7-7-10-7-13 0-4-2-7-5-7z\"/> <path class=\"a\" d=\"M25 10c2-4 6-5 9-4-2 4-5 5-9 4z\"/> <path class=\"d\" d=\"M24 12c0-2 0-4-1-6\"/>"],"banane":["#E2B23C","#8A5212","","<path class=\"m\" d=\"M10 16c1 13 10 22 23 21 4 0 7-2 8-4-1-1-3 0-5 0-11 1-18-6-20-17-1-4-6-4-6 0z\"/> <path class=\"a\" d=\"M9 16l1-5 5 1-1 4z\"/><path class=\"a\" d=\"M39 33l3 1.5-1 2.5-3-1z\"/> <path class=\"d\" d=\"M15 21c3 7 9 11 17 12\"/>"],"riz":["#A8661A","#FFFDF8","#F5E4C8","<path class=\"a\" d=\"M10 24c0-6 6-10 14-10s14 4 14 10z\"/> <path class=\"m\" d=\"M6 24h36c0 9-8 16-18 16S6 33 6 24z\"/> <path class=\"d\" d=\"M18 19l2 1M25 17h2M30 20l2 1M22 21.5l1.5.5\"/>"],"lentilles":["#D9743C","#B85A2A","","<ellipse class=\"m\" cx=\"17\" cy=\"20\" rx=\"6\" ry=\"4.5\"/><ellipse class=\"m\" cx=\"31\" cy=\"18\" rx=\"6\" ry=\"4.5\"/> <ellipse class=\"m\" cx=\"24\" cy=\"30\" rx=\"7\" ry=\"5.2\"/><ellipse class=\"a\" cx=\"12\" cy=\"33\" rx=\"5\" ry=\"3.8\"/><ellipse class=\"a\" cx=\"36\" cy=\"31\" rx=\"5\" ry=\"3.8\"/>"],"poulet":["#C68A4A","#FFFDF8","#F5E4C8","<path class=\"a\" d=\"M20 24l4 4-7.5 7.5a3.2 3.2 0 1 1-4.5 4.5 3.2 3.2 0 1 1-4.5-4.5 3.2 3.2 0 1 1 4.5-4.5z\"/> <path class=\"m\" d=\"M21 27c-4-6-1-16 7-18 8-2 14 5 12 12-2 7-11 10-19 6z\"/> <path class=\"d\" d=\"M30 13c3 0 6 3 6 6\"/>"],"oeuf":["#FFFDF8","#E8A93A","#F5E4C8","<path class=\"m\" d=\"M24 5c7 0 13 12 13 21s-6 16-13 16-13-7-13-16S17 5 24 5z\"/> <circle class=\"a\" cx=\"24\" cy=\"30\" r=\"6.5\"/>"],"saumon":["#E58A6B","#C9604A","","<path class=\"a\" d=\"M36 20l7-6v20l-7-6z\"/> <path class=\"m\" d=\"M5 24c6-9 21-12 32-4v8c-11 8-26 5-32-4z\"/> <path class=\"d\" d=\"M18 17c2 4 2 10 0 14M24 19v10M29 20v8\"/><circle class=\"e\" cx=\"11.5\" cy=\"22.5\" r=\"1.6\"/>"],"yaourt":["#FFFDF8","#5A50A0","#E6E2F5","<path class=\"m\" d=\"M12 14h24l-3 26c0 1-1 2-2 2H17c-1 0-2-1-2-2z\"/> <path class=\"a\" d=\"M9.5 9.5h29v5h-29z\"/> <path class=\"d\" d=\"M14 23h20\"/>"],"ble":["#D4A24A","#A8661A","","<path class=\"d\" d=\"M24 44V10\"/> <path class=\"m\" d=\"M23.5 16c-4-2-5.5-6-4.5-9.5 4 1 5.5 5 4.5 9.5zM24.5 16c4-2 5.5-6 4.5-9.5-4 1-5.5 5-4.5 9.5z\"/> <path class=\"m\" d=\"M23.5 25c-4-2-5.5-6-4.5-9.5 4 1 5.5 5 4.5 9.5zM24.5 25c4-2 5.5-6 4.5-9.5-4 1-5.5 5-4.5 9.5z\"/> <path class=\"m\" d=\"M23.5 34c-4-2-5.5-6-4.5-9.5 4 1 5.5 5 4.5 9.5zM24.5 34c4-2 5.5-6 4.5-9.5-4 1-5.5 5-4.5 9.5z\"/>"],"arachide":["#C99A62","#8A5212","","<path class=\"m\" d=\"M24 5c6 0 9 4 9 9 0 3-2.5 5-2.5 9s2.5 6 2.5 9c0 6-3 10-9 10s-9-4-9-10c0-3 2.5-5 2.5-9S15 17 15 14c0-5 3-9 9-9z\"/> <path class=\"d\" d=\"M20 26h8M19 34h10M21 31h6\"/>"],"noix":["#B98552","#8A5212","","<path class=\"m\" d=\"M24 8c9 0 16 7 16 16s-7 16-16 16S8 33 8 24 15 8 24 8z\"/> <path class=\"d\" d=\"M24 9v30M15 17c3 2 3 5 0 7M33 17c-3 2-3 5 0 7M16 30c2-1 4 0 5 2M32 30c-2-1-4 0-5 2\"/>"],"crevette":["#E57B5A","#C9604A","","<path class=\"a\" d=\"M17 36l-7 6h10z\"/> <path class=\"m\" d=\"M35 12c-11-2-23 4-24 16-.7 7 4 11 9 9.5 3-1 3-5 0-6-3 0-4-3-3-6 2-6 9-9 16-7.5z\"/> <path class=\"d\" d=\"M22 15.5l2 4M16 20l3.5 2.5M13 27h4M35 12c4-1 7 1 9 4M33 12.5c2-3 5-5 9-5\"/><circle class=\"e\" cx=\"31\" cy=\"14.5\" r=\"1.4\"/>"]};
+  function foodOf(x) { return FOOD[x.id] || { id: x.id, name: x.name, fam: x.fam || "legumes", allergen: x.allergen || null, custom: true }; }
+  // Pictogramme « pastille » (piste B choisie par Axel le 21/12) ; aliment sans dessin : cuillère aux couleurs de sa famille
+  function foodIcon(f, size) {
+    size = size || 28;
+    var d = FOOD_SVG[f.id], el = document.createElement("span");
+    el.className = "fi" + (d && d[0] === "#FFFDF8" ? " w" : "");
+    el.setAttribute("aria-hidden", "true");
+    el.style.width = el.style.height = size + "px";
+    if (d) { el.style.setProperty("--c", d[0]); el.style.setProperty("--k", d[1]); if (d[2]) el.style.setProperty("--bg", d[2]); }
+    else { var c = FAM_COLOR[f.fam] || "#A8661A"; el.style.setProperty("--c", c); el.style.setProperty("--k", c); }
+    var inner = Math.round(size * 0.74);
+    // Dessins constants du code (aucune donnée saisie) : innerHTML sans risque
+    el.innerHTML = '<svg width="' + inner + '" height="' + inner + '" viewBox="0 0 48 48">' + (d ? d[3] : '<circle class="m" cx="24" cy="15" r="8.5"/><path class="m" d="M21.5 22h5l-1 20c0 1.5-3 1.5-3 0z"/>') + "</svg>";
+    return el;
+  }
+
+  // Réglages par enfant, dans families.settings (déjà synchronisé entre parents) : diversif[enfant] = auto | on | off
+  function famSet(key, childId, val) {
+    var st = Object.assign({}, S.family.settings || {}), m = Object.assign({}, st[key] || {});
+    if (val === undefined) delete m[childId]; else m[childId] = val;
+    st[key] = m;
+    return sb.from("families").update({ settings: st }).eq("id", S.family.id).then(function (r) { if (!r.error) S.family.settings = st; return r; });
+  }
+  function famGet(key, childId) { var m = S.family && S.family.settings && S.family.settings[key]; return m ? m[childId] : undefined; }
+  function divMode(c) { return famGet("diversif", c.id) || "auto"; }
+  function fourMonths(c) {
+    if (!c || !c.birth_date) return null;
+    var b = new Date(c.birth_date + "T00:00:00"); return new Date(b.getFullYear(), b.getMonth() + 4, b.getDate());
+  }
+  function divOn(c) {
+    if (!c) return false;
+    var m = divMode(c); if (m === "on") return true; if (m === "off") return false;
+    var f = fourMonths(c); return !!f && Date.now() >= f.getTime();
+  }
+  // Jours avant les 4 mois, pendant les 2 dernières semaines seulement (bulle en pointillés, carte d'accueil)
+  function divSoon(c) {
+    if (!c || divMode(c) !== "auto" || divOn(c)) return null;
+    var f = fourMonths(c); if (!f) return null;
+    var d = Math.ceil((f - startOfDay(new Date())) / DAY_MS);
+    return d >= 1 && d <= 14 ? d : null;
+  }
+  function fourLabel(c) { var f = fourMonths(c); return f ? f.getDate() + (f.getDate() === 1 ? "er" : "") + " " + MONTHS_LONG[f.getMonth()] : "à 4 mois"; }
+  var MONTHS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  async function setDivMode(c, m, quiet) {
+    var r = await famSet("diversif", c.id, m === "auto" ? undefined : m);
+    if (r.error) { toast(errMsg(r.error), { error: true }); return false; }
+    track("action", "diversif_" + m);
+    if (!quiet) toast(m === "on" ? "Repas solides activés pour " + c.first_name : m === "off" ? "Repas solides désactivés" : "Repas solides : automatiques dès 4 mois");
+    return true;
+  }
+
+  // Historique complet des repas solides de l'enfant (le carnet remonte au-delà des 7 jours chargés)
+  var SOLIDS = { child: null, rows: null, at: 0 };
+  async function loadSolids(force) {
+    if (!S.child) return [];
+    if (!force && SOLIDS.child === S.child.id && SOLIDS.rows && Date.now() - SOLIDS.at < 5 * 60000) return SOLIDS.rows;
+    var r = await sb.from("events").select("*").eq("child_id", S.child.id).eq("type", "note").eq("data->>kind", "solid").is("deleted_at", null)
+      .order("started_at", { ascending: true }).limit(3000);
+    if (r.error) return SOLIDS.rows || [];
+    SOLIDS = { child: S.child.id, rows: evsIn(r.data || []), at: Date.now() };
+    return SOLIDS.rows;
+  }
+  // Repas solides connus : historique + saisies récentes (dédoublonnés)
+  function solidRows() {
+    var seen = {}, out = [];
+    (SOLIDS.child === (S.child && S.child.id) ? SOLIDS.rows || [] : []).concat(S.events.filter(function (e) { return e.type === "feed.solid"; })).forEach(function (e) {
+      if (seen[e.id]) return; seen[e.id] = 1; out.push(e);
+    });
+    var live = {}; S.events.forEach(function (e) { live[e.id] = e; });
+    return out.map(function (e) { return live[e.id] || e; }).sort(function (a, b) { return new Date(a.started_at) - new Date(b.started_at); });
+  }
+  // Carnet : un aliment = première fois, nombre de fois, goût, réaction
+  function foodBook() {
+    var book = {};
+    solidRows().forEach(function (e) {
+      var d = e.data || {};
+      (d.foods || []).forEach(function (x) {
+        var b = book[x.id] || (book[x.id] = { food: foodOf(x), first: e.started_at, firstEv: e, n: 0, likes: [], refused: 0, reaction: null });
+        b.n++; if (d.liked) b.likes.push(d.liked);
+        b.refused = d.liked === 1 ? b.refused + 1 : d.liked === 3 ? 0 : b.refused;
+        if (d.reaction && d.reaction !== "none" && x.first) b.reaction = { code: d.reaction, at: e.started_at };
+      });
+    });
+    return book;
+  }
+  var REACTIONS = { none: "Rien à signaler", skin: "Plaques ou boutons", vomit: "Vomissements", other: "Autre" };
+  var QTY = { taste: "Goûté", some: "Quelques cuillères", all: "Tout mangé" };
+  function solidText(d) {
+    var names = (d.foods || []).map(function (x) { return x.name + (x.first ? " (1re fois)" : ""); }).join(", ");
+    return ("Repas solide · " + names + (d.qty ? " · " + QTY[d.qty].toLowerCase() : "")).slice(0, 500);
+  }
+  function likedFace(v, size) {
+    var s = size || 20, mouth = v === 3 ? "M8.5 14c1.8 2 5.2 2 7 0" : v === 1 ? "M8.5 16c1.8-2 5.2-2 7 0" : "M9 15h6";
+    var svg = document.createElementNS(SVGNS, "svg");
+    svg.setAttribute("width", s); svg.setAttribute("height", s); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "1.8"); svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("aria-hidden", "true");
+    ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M9 9.5v.5M15 9.5v.5", mouth].forEach(function (p) { var e = document.createElementNS(SVGNS, "path"); e.setAttribute("d", p); svg.appendChild(e); });
+    return svg;
+  }
+  var LIKED = { 1: "Pas aimé", 2: "Bof", 3: "Aimé" };
+
+  /* Saisie d'un repas solide */
+  async function sheetSolid() {
+    var picked = {}, qty = null, liked = null, q = "";
+    var book = foodBook(), tried = Object.keys(book).map(function (k) { return book[k]; }).sort(function (a, b) { return b.n - a.n; });
+    var search = h("input", { class: "input", type: "search", placeholder: "Chercher un aliment", "aria-label": "Chercher un aliment", autocomplete: "off" });
+    var lists = h("div", { class: "stack sd-lists" });
+    var info = h("p", { class: "sd-info", hidden: true, text: "Première fois : demain, Gloups vous demandera s'il y a eu une réaction." });
+    var save = h("button", { class: "btn primary full", disabled: true });
+    function chip(f, first) {
+      var on = !!picked[f.id];
+      return h("button", { type: "button", class: "chip food-chip" + (first ? " new" : ""), "aria-pressed": on ? "true" : "false", onclick: function () {
+        if (picked[f.id]) delete picked[f.id]; else picked[f.id] = { id: f.id, name: f.name, fam: f.fam, allergen: f.allergen || undefined, first: !book[f.id] || undefined };
+        draw();
+      } }, foodIcon(f, 26), h("span", { text: f.name }), f.allergen ? h("span", { class: "alg", text: "allergène" }) : null);
+    }
+    function draw() {
+      var n = norm(q), match = function (f) { return !n || norm(f.name).indexOf(n) >= 0; };
+      var tr = tried.filter(function (b) { return match(b.food); }).map(function (b) { return chip(b.food, false); });
+      var nw = FOODS.filter(function (f) { return !book[f.id] && match(f); });
+      if (!n) nw = nw.slice(0, tried.length ? 5 : 8);
+      // Aliment déjà coché mais masqué par la recherche ou la liste courte : il reste visible
+      Object.keys(picked).forEach(function (id) { var f = foodOf(picked[id]); if (!book[id] && nw.indexOf(f) < 0 && (!FOOD[id] || !match(f) || n === "")) { if (FOOD[id] && nw.indexOf(FOOD[id]) < 0) nw.unshift(FOOD[id]); else if (!FOOD[id]) nw.unshift(f); } });
+      var nwEls = nw.map(function (f) { return chip(f, true); });
+      var exact = n && FOODS.concat(tried.map(function (b) { return b.food; })).some(function (f) { return norm(f.name) === n; });
+      if (n && !exact) nwEls.push(h("button", { type: "button", class: "chip food-chip add", onclick: function () {
+        var nm = q.trim().slice(0, 40); nm = nm.charAt(0).toUpperCase() + nm.slice(1);
+        var id = "x_" + norm(nm).replace(/[^a-z0-9]+/g, "_");
+        picked[id] = { id: id, name: nm, fam: "legumes", first: !book[id] || undefined };
+        search.value = ""; q = ""; draw();
+      } }, icon("plus", 16), h("span", { text: "Ajouter « " + q.trim().slice(0, 40) + " »" })));
+      lists.replaceChildren(
+        tr.length ? h("div", { class: "field" }, h("span", { text: "Déjà goûtés" }), h("div", { class: "chips" }, tr)) : null,
+        h("div", { class: "field" }, h("span", { text: tried.length ? "À découvrir" : "Premiers aliments" }), nwEls.length ? h("div", { class: "chips" }, nwEls) : h("span", { class: "small muted", text: "Aucun aliment trouvé." })));
+      var ids = Object.keys(picked), firsts = ids.filter(function (id) { return picked[id].first; });
+      info.hidden = !firsts.length;
+      save.disabled = !ids.length;
+      save.textContent = ids.length ? "Enregistrer " + ids.length + " aliment" + (ids.length > 1 ? "s" : "") : "Choisissez un aliment";
+    }
+    search.addEventListener("input", function () { q = search.value; draw(); });
+    var qSeg = h("div", { class: "seg", role: "group", "aria-label": "Quantité" });
+    function drawQ() { qSeg.replaceChildren.apply(qSeg, Object.keys(QTY).map(function (k) { return h("button", { type: "button", "aria-pressed": qty === k ? "true" : "false", onclick: function () { qty = qty === k ? null : k; drawQ(); }, text: QTY[k] }); })); }
+    var faces = h("div", { class: "faces", role: "group", "aria-label": "Il a aimé ?" });
+    function drawL() { faces.replaceChildren.apply(faces, [1, 2, 3].map(function (v) { return h("button", { type: "button", class: "face f" + v, "aria-pressed": liked === v ? "true" : "false", "aria-label": LIKED[v], onclick: function () { liked = liked === v ? null : v; drawL(); } }, likedFace(v, 24)); })); }
+    var t = timeChooser();
+    save.onclick = async function () {
+      var foods = Object.keys(picked).map(function (id) { var x = Object.assign({}, picked[id]); Object.keys(x).forEach(function (k) { if (x[k] === undefined) delete x[k]; }); return x; });
+      if (!foods.length) return;
+      var d = { kind: "solid", foods: foods };
+      if (qty) d.qty = qty; if (liked) d.liked = liked;
+      d.text = solidText(d);
+      var ev = await logEvent("feed.solid", d, { started: t.value() });
+      if (ev) SOLIDS.at = 0;
+    };
+    drawQ(); drawL(); draw();
+    openSheet("Repas solide", h("div", { class: "stack sd-sheet" }, entryPicker(), search, lists,
+      h("div", { class: "field" }, h("span", null, "Quantité ", h("span", { class: "muted", text: "(facultatif)" })), qSeg),
+      h("div", { class: "row between sd-liked" }, h("span", { class: "small", text: "Il a aimé ?" }), faces),
+      info, t.el, save));
+    if (SOLIDS.child !== S.child.id || !SOLIDS.rows) { await loadSolids(); book = foodBook(); tried = Object.keys(book).map(function (k) { return book[k]; }).sort(function (a, b) { return b.n - a.n; }); Object.keys(picked).forEach(function (id) { if (book[id]) delete picked[id].first; }); draw(); }
+  }
+  function norm(s) { return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").trim(); }
+
+  /* Avant 4 mois : explication, puis activation si le médecin l'a conseillé */
+  function sheetDivEarly(c) {
+    c = c || S.child;
+    openSheet("Diversification", h("div", { class: "stack div-early" },
+      h("span", { class: "div-ic", "aria-hidden": "true" }, icon("spoon", 26)),
+      h("h3", { class: "title-l", text: "Commencer la diversification plus tôt ?" }),
+      h("p", { text: "On conseille de ne pas commencer avant 4 mois. Si votre médecin vous l'a proposé (par exemple pour un bébé né prématuré), vous pouvez activer les repas solides dès maintenant." }),
+      h("p", { class: "small muted div-note", text: "Vous pourrez changer d'avis dans la fiche de " + c.first_name + ", rubrique Diversification." }),
+      h("button", { class: "btn primary full", onclick: async function () { if (await setDivMode(c, "on")) { closeSheet(); route(); } }, text: "Activer maintenant" }),
+      h("button", { class: "btn full", onclick: async function () { await famSet("divcard", c.id, true); closeSheet(); route(); }, text: "Attendre 4 mois" })));
+  }
+  // Carte d'accueil, une seule fois, dans les 2 semaines avant les 4 mois
+  function divSoonCard(canWrite) {
+    var c = S.child, d = divSoon(c);
+    if (!d || !canWrite || S.role !== "parent" || famGet("divcard", c.id)) return null;
+    var hide = function () { famSet("divcard", c.id, true).then(function () { route(); }); };
+    return h("section", { class: "card div-card" },
+      h("div", { class: "div-head" }, h("span", { class: "div-ic", "aria-hidden": "true" }, icon("spoon", 22)),
+        h("span", { class: "grow" }, h("span", { class: "k", text: "Diversification · " + (d >= 7 ? "dans " + Math.round(d / 7) + " semaine" + (d >= 11 ? "s" : "") : "dans " + d + " jour" + (d > 1 ? "s" : "")) }), h("b", { text: "Bientôt les premières cuillères" })),
+        h("button", { class: "x", "aria-label": "Masquer", onclick: hide }, icon("x", 18))),
+      h("p", { class: "small", text: "Gloups ajoutera les repas solides à 4 mois. Votre médecin vous a conseillé de commencer plus tôt ?" }),
+      h("div", { class: "big2" },
+        h("button", { class: "btn primary", onclick: async function () { if (await setDivMode(c, "on")) route(); }, text: "Activer maintenant" }),
+        h("button", { class: "btn", onclick: hide, text: "J'attends 4 mois" })));
+  }
+  // Le lendemain d'une première fois : « Une réaction depuis ? »
+  function reactionCard(canWrite) {
+    if (!canWrite) return null;
+    var today = startOfDay(new Date()).getTime();
+    var e = S.events.filter(function (x) {
+      if (x.type !== "feed.solid" || !x.data || x.data.reaction) return false;
+      var t = new Date(x.started_at).getTime();
+      return t < today && t >= today - 3 * DAY_MS && (x.data.foods || []).some(function (f) { return f.first; });
+    }).sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); })[0];
+    if (!e) return null;
+    var firsts = e.data.foods.filter(function (f) { return f.first; }), fn = firsts.map(function (f) { return f.name.toLowerCase(); }).join(", ");
+    return h("section", { class: "card react-card" },
+      h("div", { class: "div-head" }, firsts.length === 1 ? foodIcon(foodOf(firsts[0]), 40) : h("span", { class: "div-ic", "aria-hidden": "true" }, icon("spoon", 22)),
+        h("span", { class: "grow" }, h("span", { class: "k", text: dayLabel(e.started_at) + " à " + hhmm(e.started_at) + " · " + (firsts.length === 1 ? "première fois : " : "premières fois : ") + fn }), h("b", { text: "Une réaction depuis ?" }))),
+      h("div", { class: "react-grid" }, Object.keys(REACTIONS).map(function (k) {
+        return h("button", { type: "button", class: "btn" + (k === "none" ? "" : " soft"), onclick: function () { setReaction(e, k); }, text: REACTIONS[k] });
+      })));
+  }
+  async function setReaction(e, k) {
+    var d = Object.assign({}, e.data, { reaction: k });
+    var r = await sb.from("events").update({ data: d }).eq("id", e.id).select().single();
+    if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+    replaceEvent(r.data); SOLIDS.at = 0; track("action", "reaction_" + k);
+    route();
+    if (k === "none") { toast("C'est noté : rien à signaler"); return; }
+    var names = e.data.foods.filter(function (f) { return f.first; }).map(function (f) { return f.name; }).join(", ");
+    openSheet("Réaction notée", h("div", { class: "stack" },
+      h("p", { class: "react-warn", text: names + " marqué « à surveiller ». Parlez-en au médecin avant de le reproposer." }),
+      h("p", { class: "react-15" }, icon("phone", 18), h("span", { text: "Gêne pour respirer, gonflement du visage ou des lèvres : appelez le 15." })),
+      h("button", { class: "btn primary full", onclick: closeSheet, text: "Compris" })));
+  }
+
+  /* Carnet d'aliments (Tendances) */
+  function foodBookCard() {
+    var c = S.child, rows = solidRows();
+    if (!divOn(c) && !rows.length) return null;
+    if (SOLIDS.child !== c.id || !SOLIDS.rows) loadSolids().then(function () { if (location.hash === "#/tendances") route(); });
+    var book = foodBook(), n = Object.keys(book).length, alg = algDone(book);
+    var since = rows.length ? Math.max(1, Math.round((Date.now() - new Date(rows[0].started_at)) / (7 * DAY_MS))) : 0;
+    return h("section", { class: "card chart fb-card" },
+      h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Carnet d'aliments" }), h("button", { type: "button", class: "avg tap repas", onclick: function () { track("action", "carnet"); sheetFoodBook(); }, text: "Ouvrir ›" })),
+      h("button", { type: "button", class: "fb-hero", onclick: function () { sheetFoodBook(); } },
+        h("span", { class: "fb-n" }, h("b", { text: String(n) }), h("span", { text: n ? "aliment" + (n > 1 ? "s" : "") + " découvert" + (n > 1 ? "s" : "") + (since ? " en " + since + " semaine" + (since > 1 ? "s" : "") : "") : "Pas encore de repas solide" })),
+        h("span", { class: "fb-alg" }, h("b", { text: alg + " / 9" }), h("span", { text: "allergènes" }))),
+      n ? null : h("p", { class: "small muted", text: "Pour noter un repas : bouton +, Repas, puis Solide." }));
+  }
+  function algDone(book) { return ALLERGENS.filter(function (a) { return Object.keys(book).some(function (k) { return book[k].food.allergen === a[0]; }); }).length; }
+  async function sheetFoodBook() {
+    await loadSolids();
+    var fam = "all", body = h("div", { class: "stack" });
+    function draw() {
+      var book = foodBook(), list = Object.keys(book).map(function (k) { return book[k]; }).sort(function (a, b) { return new Date(a.first) - new Date(b.first); });
+      var shown = list.filter(function (b) { return fam === "all" || b.food.fam === fam; });
+      var tabs = h("div", { class: "chips fb-tabs" }, [["all", "Tous"]].concat(FAMILIES).map(function (f) {
+        return h("button", { type: "button", class: "chip", "aria-pressed": fam === f[0] ? "true" : "false", onclick: function () { fam = f[0]; draw(); }, text: f[1] });
+      }));
+      body.replaceChildren(
+        h("button", { type: "button", class: "fb-hero", onclick: sheetAllergens },
+          h("span", { class: "fb-n" }, h("b", { text: String(list.length) }), h("span", { text: "aliment" + (list.length > 1 ? "s" : "") + " découvert" + (list.length > 1 ? "s" : "") })),
+          h("span", { class: "fb-alg" }, h("b", { text: algDone(book) + " / 9" }), h("span", { text: "allergènes ›" }))),
+        tabs,
+        shown.length ? h("div", { class: "list fb-list" }, shown.map(function (b) {
+          var avg = b.likes.length ? Math.round(b.likes.reduce(function (s, v) { return s + v; }, 0) / b.likes.length) : null, t = new Date(b.first);
+          return h("div", { class: "item fb-row" }, foodIcon(b.food, 36),
+            h("span", { class: "what" }, h("b", { text: b.food.name }),
+              h("span", { text: "1re fois le " + t.getDate() + NB + MONTHS[t.getMonth()] + " · " + b.n + " fois" }),
+              b.reaction ? h("span", { class: "tag warn", text: REACTIONS[b.reaction.code] + " · à surveiller" }) : b.refused >= 3 ? h("span", { class: "tag", text: "Refusé " + b.refused + " fois · à reproposer" }) : null),
+            avg ? h("span", { class: "face f" + avg, "aria-label": LIKED[avg] }, likedFace(avg, 22)) : null);
+        })) : h("p", { class: "small muted", text: list.length ? "Aucun aliment de cette famille pour l'instant." : "Les aliments apparaîtront ici après le premier repas solide." }),
+        h("p", { class: "small muted", text: "Un aliment refusé peut demander 8 à 10 essais avant d'être accepté : n'hésitez pas à le reproposer." }));
+    }
+    draw();
+    openSheet("Carnet d'aliments", body);
+  }
+  function sheetAllergens() {
+    var book = foodBook(), c = S.child, done = algDone(book);
+    var allergies = (famGet("allergies", c.id) || []).slice();
+    var box = h("div", { class: "stack" });
+    function draw() {
+      box.replaceChildren(
+        h("p", { class: "small muted", text: "Ils peuvent être proposés dès le début de la diversification, entre 4 et 6 mois, un nouveau à la fois." }),
+        h("div", { class: "alg-bar", role: "img", "aria-label": done + " sur 9" }, h("span", { vars: { width: (done / 9 * 100).toFixed(1) + "%" } }), h("b", { text: done + " sur 9" })),
+        h("div", { class: "list alg-list" }, ALLERGENS.map(function (a) {
+          var hits = Object.keys(book).map(function (k) { return book[k]; }).filter(function (b) { return b.food.allergen === a[0]; }).sort(function (x, y) { return new Date(x.first) - new Date(y.first); });
+          var warn = hits.filter(function (b) { return b.reaction; })[0], first = hits[0];
+          var st = warn ? "warn" : first ? "ok" : "todo";
+          return h("div", { class: "item alg-row " + st },
+            h("span", { class: "alg-st", "aria-hidden": "true" }, st === "ok" ? icon("check", 16) : st === "warn" ? icon("alert", 16) : null),
+            h("span", { class: "what" }, h("b", { text: a[1] }),
+              h("span", { text: warn ? "le " + new Date(warn.reaction.at).getDate() + NB + MONTHS[new Date(warn.reaction.at).getMonth()] + " · " + REACTIONS[warn.reaction.code].toLowerCase() + ", à surveiller" : first ? "introduit le " + new Date(first.first).getDate() + NB + MONTHS[new Date(first.first).getMonth()] + " (" + first.food.name.toLowerCase() + ")" : "pas encore proposé" })));
+        })),
+        h("section", { class: "card alg-known" },
+          h("div", { class: "row between" }, h("span", { class: "stack", vars: { gap: "0" } }, h("b", { text: "Allergies connues" }), h("span", { class: "small muted", text: allergies.length ? allergies.join(", ") : "aucune pour l'instant" })),
+            S.role === "parent" ? h("button", { class: "btn small", onclick: addAllergy, text: "Ajouter" }) : null),
+          allergies.length && S.role === "parent" ? h("div", { class: "chips" }, allergies.map(function (x) {
+            return h("button", { type: "button", class: "chip", "aria-label": "Retirer " + x, onclick: function () { allergies = allergies.filter(function (y) { return y !== x; }); saveAll(); } }, x, " ×");
+          })) : null),
+        h("p", { class: "small muted", text: "Allergies dans la famille : demandez conseil au médecin avant de commencer." }));
+    }
+    function addAllergy() {
+      var inp = h("input", { class: "input", maxlength: 40, placeholder: "Ex. protéines de lait de vache", "aria-label": "Allergie" });
+      box.append(h("div", { class: "row", vars: { gap: "8px" } }, inp, h("button", { class: "btn primary", onclick: function () { var v = inp.value.trim(); if (!v) return; allergies.push(v); saveAll(); }, text: "OK" })));
+      inp.focus();
+    }
+    function saveAll() { famSet("allergies", c.id, allergies.length ? allergies : undefined).then(function (r) { if (r.error) toast(errMsg(r.error), { error: true }); draw(); }); }
+    draw();
+    openSheet("Allergènes majeurs", box);
+  }
+
+  // Fiche de l'enfant : Automatique dès 4 mois / Activée / Désactivée
+  function divSetting(c) {
+    var mode = divMode(c), seg = h("div", { class: "seg div-seg", role: "group", "aria-label": "Diversification" }), note = h("p", { class: "small muted" });
+    function draw() {
+      seg.replaceChildren.apply(seg, [["auto", "Auto", "dès 4 mois"], ["on", "Activée"], ["off", "Désactivée"]].map(function (o) {
+        return h("button", { type: "button", "aria-pressed": mode === o[0] ? "true" : "false", onclick: async function () {
+          var was = mode; mode = o[0]; draw();
+          if (!(await setDivMode(c, mode, true))) { mode = was; draw(); }
+        } }, o[1], o[2] ? h("small", { text: o[2] }) : null);
+      }));
+      var f = fourMonths(c), before = f && Date.now() < f.getTime();
+      note.textContent = mode === "off" ? "La bulle « Solide » n'apparaît pas. Les repas déjà notés restent dans le carnet."
+        : mode === "on" ? (before ? "Activée avant 4 mois : à faire seulement sur conseil du médecin." : "Les repas solides sont disponibles dans le bouton +, Repas.")
+        : before ? "Les repas solides apparaîtront le " + fourLabel(c) + ", aux 4 mois de " + c.first_name + "." : "Les repas solides sont disponibles depuis les 4 mois de " + c.first_name + ".";
+    }
+    draw();
+    return h("section", { class: "card div-set" },
+      h("div", { class: "div-head" }, h("span", { class: "div-ic", "aria-hidden": "true" }, icon("spoon", 22)),
+        h("span", { class: "grow" }, h("b", { text: "Diversification" }), h("span", { class: "small muted", text: "Repas solides, carnet d'aliments, allergènes" }))),
+      seg, note);
+  }
+  // Modifier un repas solide : quantité, goût (les aliments se corrigent en supprimant puis en notant de nouveau)
+  function solidEditParts(d0) {
+    var qty = d0.qty || null, liked = d0.liked || null;
+    var qSeg = h("div", { class: "seg", role: "group", "aria-label": "Quantité" }), faces = h("div", { class: "faces" });
+    function draw() {
+      qSeg.replaceChildren.apply(qSeg, Object.keys(QTY).map(function (k) { return h("button", { type: "button", "aria-pressed": qty === k ? "true" : "false", onclick: function () { qty = qty === k ? null : k; draw(); }, text: QTY[k] }); }));
+      faces.replaceChildren.apply(faces, [1, 2, 3].map(function (v) { return h("button", { type: "button", class: "face f" + v, "aria-pressed": liked === v ? "true" : "false", "aria-label": LIKED[v], onclick: function () { liked = liked === v ? null : v; draw(); } }, likedFace(v, 24)); }));
+    }
+    draw();
+    return { els: [h("div", { class: "chips" }, (d0.foods || []).map(function (x) { return h("span", { class: "chip food-chip ro" }, foodIcon(foodOf(x), 26), h("span", { text: x.name })); })), qSeg, h("div", { class: "row between sd-liked" }, h("span", { class: "small", text: "Il a aimé ?" }), faces)],
+      data: function () { var d = { qty: qty || undefined, liked: liked || undefined }; d.text = solidText(Object.assign({}, d0, { qty: qty })); return d; } };
   }
 
   /* ---------- Notes : les retrouver ---------- */
@@ -3104,7 +3493,7 @@
     q.addEventListener("input", draw);
     openSheet("Notes de " + S.child.first_name, h("div", { class: "stack det-sheet" }, q, body));
     var r = await sb.from("events").select("id, type, started_at, ended_at, created_by, data, child_id, family_id").eq("child_id", S.child.id).eq("type", "note").is("deleted_at", null).order("started_at", { ascending: false }).limit(1000);
-    all = (r.error ? S.events.filter(function (e) { return e.type === "note"; }) : (r.data || [])).slice().sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); });
+    all = (r.error ? S.events.filter(function (e) { return e.type === "note"; }) : evsIn(r.data || []).filter(function (e) { return e.type === "note"; })).slice().sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); });
     draw();
   }
 
@@ -3266,7 +3655,7 @@
     evLoading = false;
     if (r.error) return;
     var ids = {}; S.events.forEach(function (e) { ids[e.id] = 1; });
-    S.events = S.events.concat((r.data || []).filter(function (e) { return !ids[e.id]; })).sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); });
+    S.events = S.events.concat(evsIn(r.data || []).filter(function (e) { return !ids[e.id]; })).sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); });
     S.evFrom = from;
     if (location.hash === "#/journal") screenJournal();
   }
@@ -3316,6 +3705,10 @@
       inDay(d0, isFeed).forEach(function (x) {
         var d = x.e.data || {}, t = x.e.type === "feed.bottle" ? (d.ml != null ? d.ml + NB + "ml" : "Biberon") : ({ left: "G", right: "D", both: "G+D" }[d.side] || "Sein") + " " + (x.e.ended_at ? Math.round(x.min) + "'" : "...");
         grid.append(block(1, x.a, x.b, "repas", t, 20, x.e));
+      });
+      startsIn(d0, function (e) { return e.type === "feed.solid"; }).forEach(function (e) {
+        var a = (new Date(e.started_at) - d0) / 3600000;
+        grid.append(block(1, a, a, "repas", "Solide", 20, e));
       });
       startsIn(d0, function (e) { return e.type === "diaper"; }).forEach(function (e) {
         var a = (new Date(e.started_at) - d0) / 3600000, d = e.data || {};
@@ -3418,7 +3811,7 @@
       var k = startOfDay(new Date(e.started_at)).getTime();
       if (k < start || k >= addDays(mEnd, 7)) return;
       var m = marks[k] || (marks[k] = {});
-      if (e.type === "sleep") m.s = 1; else if (isFeed(e)) m.f = 1; else if (e.type === "diaper") m.c = 1; else if (e.type === "note") m.n = 1;
+      if (e.type === "sleep") m.s = 1; else if (isFeed(e) || e.type === "feed.solid") m.f = 1; else if (e.type === "diaper") m.c = 1; else if (e.type === "note") m.n = 1;
     });
     var cells = [];
     for (var d = start, n = 0; d < mEnd || n % 7 !== 0; d = addDays(d, 1), n++) {
