@@ -714,6 +714,14 @@
     return null;
   }
   function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  /* ---------- App iPhone sur l'App Store (v0.21.1) : badge officiel Apple, jamais redessiné ---------- */
+  var APP_STORE_URL = "https://apps.apple.com/fr/app/gloups-le-carnet-de-b%C3%A9b%C3%A9/id6846200652";
+  // Badge proposé sur iPhone et sur ordinateur ; pas dans l'app elle-même, ni sur Android (version web)
+  function wantsAppStore() { return !NATIVE.isNative && !/Android/.test(navigator.userAgent); }
+  function appStoreBadge(where, big) {
+    return h("a", { class: "as-badge" + (big ? " big" : ""), href: APP_STORE_URL, rel: "noopener", onclick: function () { track("action", "appstore_" + where); } },
+      h("img", { src: "icons/app-store-fr.svg", alt: "Télécharger dans l'App Store", width: big ? 177 : 152, height: big ? 56 : 48, draggable: "false" }));
+  }
   // Adresse à ouvrir dehors : gloups.info, avec l'invitation et la source si présentes
   function outUrl() {
     var q = new URLSearchParams(), inv = lsGet("gloups.invite"), src = lsGet("gloups.src");
@@ -763,6 +771,20 @@
     clearInterval(WL.timer);
     var name = INAPP_NAMES[kind] || "Cette app";
     track("screen", "inapp_" + kind);
+    if (isIOS() && wantsAppStore()) {
+      mount(h("main", { class: "wl inapp as", "data-k": "inapp" },
+        h("div", { class: "ia-body" },
+          h("span", { class: "ia-logo", "aria-hidden": "true" }, wlBaby(64)),
+          h("h1", { class: "ia-title", text: "Bienvenue sur Gloups" }),
+          h("p", { class: "ia-text", text: "Le carnet de bébé pour toute la famille. Installez l'app iPhone, gratuite, puis connectez-vous en un tap." }),
+          appStoreBadge("inapp_" + kind, true)),
+        h("div", { class: "ia-foot" },
+          h("button", { class: "ia-skip", type: "button", onclick: function () {
+            WL.inappSkip = true; try { sessionStorage.setItem("gloups.inapp", "1"); } catch (e) {}
+            track("action", "inapp_continuer"); screenWelcome();
+          }, text: "Continuer sur le web" }))));
+      return;
+    }
     mount(h("main", { class: "wl inapp", "data-k": "inapp" },
       isIOS() ? inAppArrow() : null,
       h("div", { class: "ia-body" },
@@ -793,7 +815,8 @@
         h("div", { class: "wl-center wl-in" },
           h("div", { class: "wl-baby" }, wlBaby(150), zz),
           h("h1", { class: "wl-title wl-in", vars: { "--d": ".15s" }, text: "Gloups" }),
-          h("p", { class: "wl-tag wl-in", vars: { "--d": ".3s" } }, "Le carnet de bébé", h("br"), "pour toute la famille."))),
+          h("p", { class: "wl-tag wl-in", vars: { "--d": ".3s" } }, "Le carnet de bébé", h("br"), "pour toute la famille."),
+          wantsAppStore() && !isStandalone() ? h("div", { class: "as-hero wl-in", vars: { "--d": ".45s" } }, appStoreBadge("accueil")) : null)),
       wlCarousel(),
       h("div", { class: "wl-foot wl-in", vars: { "--d": ".8s" } }, googleButton(), legal())));
   }
@@ -5085,11 +5108,17 @@
       }, text: "Installer Gloups" }),
       h("span", { class: "small muted", text: "Si rien ne s'affiche : menu ⋮ puis « Ajouter à l'écran d'accueil »." }));
     else if (b === "safari") content = safariGuide();
+    var asCard = !isStandalone() && wantsAppStore() && b !== "android" ? h("div", { class: "card as-card" },
+      h("b", { text: b === "desktop" ? "Sur iPhone : l'app Gloups" : "Le plus simple : l'app iPhone" }),
+      h("span", { class: "small", text: "Gratuite sur l'App Store, avec le même compte et la même famille." }),
+      appStoreBadge("installer")) : null;
+    if (asCard && ia && isIOS()) content = null;
     else content = h("ol", { class: "steps" }, steps[b].map(function (s, i) { return h("li", null, h("span", { class: "n", text: i + 1 }), h("span", { class: "t" }, h("b", { text: s[0] }), h("span", { text: s[1] }))); }));
     mount(h("main", { class: "screen plain" },
       h("a", { href: "#/", class: "row small", vars: { "text-decoration": "none", "font-weight": "650" } }, icon("back", 18), "Retour"),
       h("div", { class: "row" }, logo(), h("h1", { class: "title-l", text: "Mettez Gloups sur l'écran d'accueil" })),
       h("p", { class: "muted", text: "Une seule fois, 30 secondes. Ensuite Gloups s'ouvre en plein écran, déjà connecté." }),
+      asCard, asCard && content ? h("span", { class: "eyebrow", text: "Ou en version web" }) : null,
       h("span", { class: "small muted", text: "Détecté : " + (ia ? "navigateur intégré à " + (INAPP_NAMES[ia] || "une app") : names[b]) }), ia ? null : seg, content,
       S.family ? h("div", { class: "card ok small", text: "Votre famille est déjà enregistrée : depuis l'icône, vous retrouvez tout." }) : null,
       h("button", { class: "btn ghost", onclick: function () { lsSet("gloups.installHidden", "1"); location.hash = "#/"; }, text: "Plus tard, continuer dans le navigateur" })));
