@@ -58,6 +58,23 @@
     events.push(sol("s5", 60 * 24 * 5, [F_("pomme", "Pomme", true), F_("carotte", "Carotte")], { liked: 3, qty: "all", reaction: "none" }));
     events.push(sol("s6", 60 * 22, [F_("oeuf", "Œuf", true, "oeuf")], { liked: 2, qty: "some" }));
   }
+  // Signes : suivi du reflux depuis 9 jours ; reflux après les biberons de lait infantile, plus rares après les tétées
+  if (has("obs")) {
+    var ob = function (id, m, d) { return ev(id, "note", m, m, Object.assign({ kind: "obs", text: "signe" }, d)); };
+    for (var od = 1; od <= 13; od++) {
+      var ob0 = od * 1440;
+      [ob0 - 150, ob0 - 400, ob0 - 650, ob0 - 900, ob0 - 1200].forEach(function (m, k) {
+        var e0 = events.filter(function (x) { return x.id === "h" + od + "f" + k; })[0]; if (!e0) return;
+        var end = (Date.now() - Date.parse(e0.ended_at || e0.started_at)) / 60000, hr = new Date(Date.parse(e0.ended_at || e0.started_at)).getHours();
+        if (hr >= 22 || hr < 7) return;
+        var meal = { id: e0.id, type: e0.type, what: (e0.type === "feed.bottle" ? "le biberon" : "la tétée"), gap: 35 };
+        var refl = e0.type === "feed.bottle" ? (od + k) % 3 !== 0 : (od + k) % 5 === 0;
+        events.push(ob("o" + od + k, end - (refl ? 20 + (od * 7 + k * 11) % 50 : 35), refl ? { sign: "reflux", level: 1 + (od + k) % 3, meal: meal, q: "meal" } : { sign: "none", of: "reflux", meal: meal, q: "meal" }));
+      });
+    }
+    events.push(ob("orr", 60 * 24 * 2 + 300, { sign: "regurg", level: 1 }));
+    events.push(ev("ob1", "feed.bottle", 45, 45, { ml: 150, milk: "formula", brand: "Infantile AR" }));
+  }
   if (has("empty")) events = [];
   // Mesures : poids et températures (une à 38,2 °C il y a 2 jours, une ce matin)
   var mz = function (id, kind, value, m, method, by) { return { id: id, family_id: F, child_id: CH, kind: kind, value: value, method: method, measured_at: iso(m), created_by: by || U }; };
@@ -177,7 +194,7 @@
       return ok(ml.slice().sort(function (a, b) { return a.measured_at < b.measured_at ? 1 : -1; }));
     }
     if (has_("/rest/v1/profiles")) return ok([{ id: U, first_name: "Axel" }]);
-    if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: has("noconsent") ? { twins: true } : { twins: true, health_consent: { at: "2026-12-01T10:00:00Z", by: "u1" } } } }]);
+    if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: has("noconsent") ? { twins: true } : Object.assign({ twins: true, health_consent: { at: "2026-12-01T10:00:00Z", by: "u1" } }, has("obs") ? { suivi: (function () { var o = {}; o[CH] = { reflux: { from: iso(60 * 24 * 8), days: 14, stop7: true } }; return o; })(), milks: ["Infantile AR"] } : {}) } }]);
     if (has_("/rest/v1/family_members")) return ok([{ user_id: U, role: "parent", status: "active", profiles: { first_name: "Axel" } }, { user_id: C2, role: "parent", status: "active", profiles: { first_name: "Capucine" } }]);
     if (has_("/rest/v1/event_photos")) {
       window.__qaPhotos = window.__qaPhotos || {};

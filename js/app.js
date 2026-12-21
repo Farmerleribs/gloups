@@ -76,6 +76,11 @@
   var ICONS = {
     spoon: "M12 3c2.2 0 3.6 2 3.6 4.3S14.2 11.6 12 11.6 8.4 9.6 8.4 7.3 9.8 3 12 3zM12 11.6V21",
     x: "M6 6l12 12M18 6L6 18",
+    up: "M12 19V6M6.5 11.5L12 6l5.5 5.5M6 3h12",
+    bubble2: "M9 14a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM16.5 19a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
+    swirl: "M12 12a2 2 0 1 1 2-2c0 3-3 5-6 4.5S3.5 11 4.5 8 9 3.5 12.5 4 19 8 18.5 12 14 19.5 10 19.5",
+    cough: "M4 9h6M4 13h9M4 17h6M16 8c2.5 1 3.5 3 3.5 5s-1 4-3.5 5",
+    spots: "M8 8h.01M15 7h.01M11 12h.01M17 13h.01M7 15h.01M13 17h.01",
     alert: "M12 4l9 16H3zM12 10v4M12 17h.01",
     phone: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z",
     bubble: "M4 6.5A3.5 3.5 0 0 1 7.5 3h9A3.5 3.5 0 0 1 20 6.5v6a3.5 3.5 0 0 1-3.5 3.5H11l-4.5 4v-4A3.5 3.5 0 0 1 4 12.5zM8.5 8.5h7M8.5 11.5h4",
@@ -212,13 +217,14 @@
     var d = ev.data || {};
     switch (ev.type) {
       case "feed.breast": return "Tétée " + (SIDE[d.side] || "");
-      case "feed.bottle": return "Biberon" + (d.ml != null ? " " + d.ml + NB + "ml" : "") + (d.milk === "breastmilk" ? " · lait maternel" : d.milk === "formula" ? " · lait infantile" : "");
+      case "feed.bottle": return "Biberon" + (d.ml != null ? " " + d.ml + NB + "ml" : "") + (d.brand ? " · " + d.brand.toLowerCase() : d.milk === "breastmilk" ? " · lait maternel" : d.milk === "formula" ? " · lait infantile" : "");
       case "feed.pump": return "Tire-lait" + (d.ml != null ? " " + d.ml + NB + "ml" : "") + (d.side ? " · " + SIDE[d.side] : "");
       case "sleep": return "Sommeil" + (d.place ? " · " + PLACES[d.place] : "");
       case "diaper": return "Couche · " + (d.pee && d.poo ? "pipi et selles" : d.poo ? "selles" : "pipi") + (d.color ? " · " + COLORS[d.color] : "") + (d.texture ? " · " + TEXTURES[d.texture] : "");
       case "cry": return "Pleurs";
       case "bath": return "Bain";
       case "note": return "Note · " + (d.text || "");
+      case "obs": return obsLabel(d) + (d.meal ? " · " + d.meal.gap + NB + "min après " + d.meal.what.replace(/ de \d\d:\d\d$/, "") : "");
       case "feed.solid": return "Solide · " + (d.foods || []).map(function (x) { return x.name; }).join(", ");
       default: return ev.type;
     }
@@ -1065,6 +1071,7 @@
           syncBadge())),
       sootheCard(),
       reactionCard(canWrite),
+      suiviCard(canWrite),
       divSoonCard(canWrite),
       !sleeping ? napCard(canWrite) : null,
       nextApptCard(),
@@ -1199,7 +1206,7 @@
     pleurs: ["Pleurs", "pleurs", "wave", 60], plus: ["Plus", "neutre", "dots", 60],
     g: ["Sein gauche", "repas", "G", 78], d: ["Sein droit", "repas", "D", 78], biberon: ["Biberon", "repas", "bottle", 58], tirelait: ["Tire-lait", "repas", "drop", 58], solide: ["Solide", "repas", "spoon", 58],
     pipi: ["Pipi", "couche", "drop", 64], deux: ["Les deux", "couche", "diaper", 64], selles: ["Selles", "couche", "diaper", 64],
-    bain: ["Bain", "sante", "bath", 56], temp: ["Température", "sante", "temp", 56], poids: ["Poids", "sante", "scale", 56], note: ["Note", "neutre", "note", 56], sons: ["Sons", "sommeil", "music", 56]
+    bain: ["Bain", "sante", "bath", 56], temp: ["Température", "sante", "temp", 56], poids: ["Poids", "sante", "scale", 56], note: ["Note ou signe", "neutre", "note", 56], sons: ["Sons", "sommeil", "music", 56]
   };
   function arc(ids) {
     var o = {}, n = ids.length;
@@ -1250,7 +1257,7 @@
       case "bain": then(function () { logEvent("bath", {}); }); return;
       case "temp": then(sheetTemp); return;
       case "poids": then(sheetWeight); return;
-      case "note": then(sheetNote); return;
+      case "note": then(function () { sheetObs(); }); return;
       case "sons": then(function () { sheetSounds(); }); return;
     }
   }
@@ -1846,26 +1853,22 @@
   function sheetBottle() {
     // Départ = quantité du dernier biberon de l'enfant (7 derniers jours en mémoire, sinon on le cherche en base)
     var last = (S.events || []).find(function (e) { return e.type === "feed.bottle" && e.data && e.data.ml != null; }) || null;
-    var milkV = null;
-    var milkSeg = h("div", { class: "seg bd-milkseg", role: "group", "aria-label": "Lait" });
-    function drawMilk() {
-      milkSeg.replaceChildren.apply(milkSeg, [["breastmilk", "Lait maternel"], ["formula", "Lait infantile"]].map(function (o) {
-        return h("button", { type: "button", "aria-pressed": milkV === o[0] ? "true" : "false", onclick: function () { milkV = milkV === o[0] ? null : o[0]; drawMilk(); }, text: o[1] });
-      }));
-    }
-    function useLast(e) { last = e; if (e.data.milk === "breastmilk" || e.data.milk === "formula") milkV = e.data.milk; drawMilk(); }
+    // v0.21 : laits et biberons ajoutés par les parents (ex. Infantile AR, anti-colique), comparés dans l'analyse des signes
+    var mp = milkPicker(), milkSeg = mp.el;
+    function drawMilk() {}
+    function useLast(e) { last = e; if (e.data.milk === "breastmilk" || e.data.milk === "formula") mp.set(e.data.milk, e.data.brand); if (e.data.teat) mp.setTeat(e.data.teat); }
     var same = h("button", { type: "button", class: "bd-same", hidden: true, onclick: function () { if (last) dial.set(last.data.ml); } });
     function drawSame(v) {
       same.hidden = !last || v === last.data.ml;
       if (last) same.replaceChildren("Comme le dernier", h("b", { text: last.data.ml + NB + "ml" }));
     }
-    var save = h("button", { class: "btn primary full", onclick: function () { var d = { ml: dial.value() }; if (milkV) d.milk = milkV; logEvent("feed.bottle", d, { started: t.value() }); } });
+    var save = h("button", { class: "btn primary full", onclick: function () { var d = { ml: dial.value() }; if (mp.milk()) d.milk = mp.milk(); if (mp.brand()) d.brand = mp.brand(); if (mp.teat()) d.teat = mp.teat(); logEvent("feed.bottle", d, { started: t.value() }); } });
     var dial = bottleDial(last ? last.data.ml : 90, function (v) { save.textContent = "Enregistrer · " + v + NB + "ml"; drawSame(v); });
     dial.zone.append(same);
     var t = timeChooser();
     if (last) useLast(last); else drawMilk();
     drawSame(dial.value());
-    openSheet("Biberon", h("div", { class: "stack bd-sheet" }, entryPicker(), dial.el, milkSeg, t.el, save));
+    openSheet("Biberon", h("div", { class: "stack bd-sheet" }, entryPicker(), dial.el, milkSeg, mp.teatEl, t.el, save));
     if (!last && S.child) {
       sb.from("events").select("started_at,data").eq("child_id", S.child.id).eq("type", "feed.bottle").is("deleted_at", null)
         .order("started_at", { ascending: false }).limit(1).then(function (r) {
@@ -2294,13 +2297,10 @@
       parts.push(h("p", { class: "small muted", text: "Noté " + dayLabel(e.started_at).toLowerCase() + " à " + hhmm(e.started_at) + (e.ended_at && timed ? " jusqu'à " + hhmm(e.ended_at) : "") + ". L'heure se modifie jusqu'à 24 h après la saisie." }));
     }
     if (e.type === "feed.bottle") {
-      var milkV = d0.milk || null, milkSeg = h("div", { class: "seg bd-milkseg", role: "group", "aria-label": "Lait" });
-      var drawMilk = function () { milkSeg.replaceChildren.apply(milkSeg, [["breastmilk", "Lait maternel"], ["formula", "Lait infantile"]].map(function (o) {
-        return h("button", { type: "button", "aria-pressed": milkV === o[0] ? "true" : "false", onclick: function () { milkV = milkV === o[0] ? null : o[0]; drawMilk(); }, text: o[1] }); })); };
-      drawMilk();
+      var emp = milkPicker(d0.milk === "other" ? null : d0.milk, d0.brand); emp.setTeat(d0.teat);
       var bd = bottleDial(d0.ml != null ? d0.ml : 90);
-      parts.unshift(bd.el, milkSeg);
-      getData = function () { var d = { ml: bd.value() }; if (milkV) d.milk = milkV; else d.milk = undefined; return d; };
+      parts.unshift(bd.el, emp.el, emp.teatEl);
+      getData = function () { return { ml: bd.value(), milk: emp.milk() || (d0.milk === "other" ? "other" : undefined), brand: emp.brand() || undefined, teat: emp.teat() || undefined }; };
     } else if (e.type === "feed.pump") {
       var pml = selectField("Quantité", { 20: "20 ml", 40: "40 ml", 60: "60 ml", 80: "80 ml", 100: "100 ml", 120: "120 ml", 150: "150 ml" }, null, d0.ml);
       var pside = selectField("Côté", { left: "Gauche", right: "Droit", both: "Les deux" }, null, d0.side);
@@ -2323,6 +2323,16 @@
       var place = selectField("Lieu", PLACES, null, d0.place);
       parts.unshift(place.el);
       getData = function () { return { place: place.value() || undefined }; };
+    } else if (e.type === "obs") {
+      var osg = d0.sign, olv = d0.level || 2, oSeg = h("div", { class: "chips obs-chips" }), lSeg = h("div", { class: "seg" });
+      var ota = h("textarea", { class: "input", maxlength: 400, placeholder: "Précisions (facultatif)" }); ota.value = d0.note || "";
+      var drawO = function () {
+        oSeg.replaceChildren.apply(oSeg, Object.keys(SIGNS).concat(d0.sign === "none" || d0.sign === "autre" ? [d0.sign] : []).map(function (k) { return h("button", { type: "button", class: "chip obs-chip", "aria-pressed": osg === k ? "true" : "false", onclick: function () { osg = k; drawO(); } }, SIGNS[k] ? icon(SIGNS[k][1], 16) : null, h("span", { text: SIGNS[k] ? SIGNS[k][0] : signName(d0) })); }));
+        lSeg.hidden = osg === "none" || d0.night;
+        lSeg.replaceChildren.apply(lSeg, [1, 2, 3].map(function (v) { return h("button", { type: "button", "aria-pressed": olv === v ? "true" : "false", onclick: function () { olv = v; drawO(); }, text: LEVELS3[v] }); }));
+      };
+      drawO(); parts.unshift(oSeg, lSeg, ota);
+      getData = function () { var nd = Object.assign({}, d0, { sign: osg, level: osg === "none" ? undefined : d0.night ? d0.level : olv, note: ota.value.trim() || undefined }); return { sign: nd.sign, level: nd.level, note: nd.note, text: obsText(nd, nd.note) }; };
     } else if (e.type === "feed.solid") {
       var sp = solidEditParts(d0);
       parts.unshift.apply(parts, sp.els);
@@ -3090,6 +3100,7 @@
         h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Poids" }), headBtn("sante", lastW ? measVal(lastW) + " le " + shortDate(lastW.measured_at) : "aucune donnée", function () { sheetMeasList("weight_g"); })),
         curve(weightL, { aria: weightL.length ? "Courbe de poids" : "Courbe de poids vide", empty: canWrite ? "Notez un poids avec Plus, puis Poids" : "Aucun poids noté", val: function (m) { return m.value / 1000; }, lbl: function (m) { return (m.value / 1000).toFixed(2).replace(".", ","); }, pad: 0.1 }),
         weightL.length ? h("p", { class: "small muted", text: "En kilos. Touchez un point pour le détail." }) : null),
+      signsCard(canWrite),
       foodBookCard(),
       notesCard(canWrite),
       h("p", { class: "small muted", text: "Repères indicatifs, à discuter avec la sage-femme ou le pédiatre. Sommeil : National Sleep Foundation (0 à 3 mois). Repas : AFPA, premier mois. Couches : Manuel MSD." })));
@@ -3459,6 +3470,419 @@
       data: function () { var d = { qty: qty || undefined, liked: liked || undefined }; d.text = solidText(Object.assign({}, d0, { qty: qty })); return d; } };
   }
 
+  /* ---------- Signes observés (reflux…) corrélés aux repas et au sommeil (v0.21, bêta) ----------
+     Un signe est une note « augmentée » (data.kind = "obs") : lisible comme une note par la 0.20 et l'app iPhone. */
+  CAT.obs = "obs"; CAT_COLOR.obs = "#8F3B66";
+  EDIT_TITLE.obs = "Modifier le signe";
+  // id : nom, icône, moment de la question de suivi (meal = après chaque repas, evening = le soir, day = une fois par jour)
+  var SIGNS = {
+    reflux: ["Reflux", "up", "meal"], regurg: ["Régurgitation", "drop", "meal"], rot: ["Rot difficile", "bubble2", "meal"],
+    gaz: ["Ventre dur, gaz", "swirl", "evening"], hoquet: ["Hoquet", "wave", "meal"], toux: ["Toux", "cough", "day"],
+    peau: ["Rougeurs", "spots", "day"], selles: ["Selles inhabituelles", "diaper", "day"]
+  };
+  var LEVELS3 = { 1: "léger", 2: "moyen", 3: "fort" };
+  var SIGN_Q = { gaz: "du ventre dur ou des gaz", toux: "de la toux", peau: "des rougeurs", selles: "des selles inhabituelles" };
+  function signName(d) { return d.sign === "autre" ? (d.label || "Autre signe") : d.sign === "none" ? "Rien à signaler" : (SIGNS[d.sign] || [d.sign])[0]; }
+  function obsLabel(d) {
+    if (d.sign === "none") return "Rien à signaler" + (d.of && SIGNS[d.of] ? " (" + SIGNS[d.of][0].toLowerCase() + ")" : "");
+    return signName(d) + (d.night ? " · cette nuit" : "") + (d.level ? " · " + (d.night ? (d.level >= 3 ? "plusieurs" : "1 ou 2") : LEVELS3[d.level]) : "");
+  }
+  function obsText(d, extra) {
+    var t = obsLabel(d) + (d.meal ? " · " + d.meal.gap + NB + "min après " + d.meal.what : "") + (extra ? " · " + extra : "");
+    return t.slice(0, 500);
+  }
+  // Repas : tétée terminée, biberon, repas solide ; heure de référence = fin du repas
+  function isMeal(e) { return e.type === "feed.breast" || e.type === "feed.bottle" || e.type === "feed.solid"; }
+  function mealEnd(e) { return new Date(e.ended_at || e.started_at).getTime(); }
+  function mealWhat(e) { var d = e.data || {}; return e.type === "feed.bottle" ? "le biberon de " + hhmm(e.started_at) : e.type === "feed.solid" ? "le repas solide de " + hhmm(e.started_at) : "la tétée de " + hhmm(e.started_at); }
+  // Le signe se rattache seul au repas qui précède (jusqu'à 2 h avant)
+  function mealBefore(t, kid) {
+    var best = null;
+    S.events.forEach(function (e) {
+      if (!isMeal(e) || (kid && e.child_id !== kid) || !e.ended_at && e.type === "feed.breast") return;
+      var m = mealEnd(e); if (m <= t && t - m <= 2 * 3600000 && (!best || m > mealEnd(best))) best = e;
+    });
+    return best;
+  }
+  function mealRef(e, t) { return { id: e.id, type: e.type, what: mealWhat(e), gap: Math.max(0, Math.round((t - mealEnd(e)) / 60000)) }; }
+  function obsRows(from) { return S.events.filter(function (e) { return e.type === "obs" && (!from || new Date(e.started_at).getTime() >= from); }); }
+
+  /* Plus > Note ou signe */
+  function sheetObs(preset) {
+    var sign = preset || null, level = 2, label = "";
+    var chips = h("div", { class: "chips obs-chips" }), lvl = h("div", { class: "seg", role: "group", "aria-label": "Intensité" });
+    var lvlBox = h("div", { class: "field" }, h("span", { text: "Intensité" }), lvl);
+    var other = h("input", { class: "input", maxlength: 40, placeholder: "Quel signe ?", "aria-label": "Autre signe", hidden: true });
+    var ta = h("textarea", { class: "input obs-ta", rows: 2, maxlength: 400, placeholder: "Sans signe choisi : une simple note..." });
+    var t = timeChooser(), when = h("div", { class: "obs-when" }), save = h("button", { class: "btn primary full" });
+    // Heure et précisions repliées : la fiche tient sur un petit écran (iPhone SE) ; un toucher les déplie
+    var tBox = h("div", { class: "obs-fold" }), tFold = h("button", { type: "button", class: "obs-foldbtn", onclick: function () { tFold.remove(); tBox.append(t.el); }, text: "Heure : maintenant ›" });
+    tBox.append(tFold);
+    var taOpen = false, taBtn = h("button", { type: "button", class: "obs-foldbtn", onclick: function () { taOpen = true; draw(); ta.focus(); }, text: "+ Ajouter une précision" });
+    function linked() { var w = t.value().getTime(); var m = mealBefore(w, S.child && S.child.id); return m ? mealRef(m, w) : null; }
+    function draw() {
+      chips.replaceChildren.apply(chips, Object.keys(SIGNS).concat(["autre"]).map(function (k) {
+        return h("button", { type: "button", class: "chip obs-chip" + (k === "autre" ? " add" : ""), "aria-pressed": sign === k ? "true" : "false", onclick: function () { sign = sign === k ? null : k; draw(); if (sign === "autre") other.focus(); } },
+          icon(k === "autre" ? "plus" : SIGNS[k][1], 16), h("span", { text: k === "autre" ? "Autre" : SIGNS[k][0] }));
+      }));
+      lvl.replaceChildren.apply(lvl, [1, 2, 3].map(function (v) { return h("button", { type: "button", "aria-pressed": level === v ? "true" : "false", onclick: function () { level = v; draw(); }, text: LEVELS3[v].charAt(0).toUpperCase() + LEVELS3[v].slice(1) }); }));
+      lvlBox.hidden = !sign; other.hidden = sign !== "autre";
+      var showTa = !sign || taOpen || ta.value.trim(); ta.hidden = !showTa; taBtn.hidden = !!showTa;
+      var m = sign ? linked() : null;
+      when.replaceChildren(m ? h("span", { class: "obs-meal" }, icon("bottle", 16), h("span", null, h("b", { text: m.gap + NB + "min après " + m.what.replace(/ de \d\d:\d\d$/, "") }))) : null);
+      save.textContent = sign ? "Enregistrer · " + (sign === "autre" ? (other.value.trim() || "autre signe") : SIGNS[sign][0]) + " " + LEVELS3[level] : "Enregistrer la note";
+    }
+    other.addEventListener("input", draw);
+    t.el.addEventListener("pointerup", function () { setTimeout(draw, 350); });
+    t.el.addEventListener("keyup", draw);
+    save.onclick = function () {
+      var txt = ta.value.trim();
+      if (!sign) { if (txt) logEvent("note", { text: txt }); else toast("Choisissez un signe ou écrivez une note.", { error: true }); return; }
+      if (sign === "autre" && !other.value.trim()) { other.focus(); return; }
+      var w = t.value(), d = { kind: "obs", sign: sign, level: level };
+      if (sign === "autre") d.label = other.value.trim().slice(0, 40);
+      var m = linked(); if (m) d.meal = m;
+      if (txt) d.note = txt;
+      d.text = obsText(d, txt);
+      logEvent("obs", d, { started: w });
+    };
+    draw();
+    openSheet("Note ou signe", h("div", { class: "stack obs-sheet" }, entryPicker(),
+      h("div", { class: "field" }, h("span", { text: "Qu'avez-vous remarqué ?" }), chips), other, lvlBox, ta, h("div", { class: "obs-wrow" }, when, taBtn, tBox), save));
+  }
+  // Réponse rapide depuis une carte de l'accueil
+  async function quickObs(d, at) {
+    d = Object.assign({ kind: "obs" }, d); d.text = obsText(d);
+    return logEvent("obs", d, at ? { started: at } : {});
+  }
+
+  /* Suivi d'un signe : families.settings.suivi[enfant][signe] = { from, days (0 = sans fin), stop7 } */
+  function suivi(c) { return famGet("suivi", (c || S.child).id) || {}; }
+  function tracked(kind) { var s = suivi(); return Object.keys(s).filter(function (k) { return !kind || (SIGNS[k] && SIGNS[k][2] === kind); }); }
+  function setSuivi(sign, conf) {
+    var s = Object.assign({}, suivi()); if (conf) s[sign] = conf; else delete s[sign];
+    return famSet("suivi", S.child.id, Object.keys(s).length ? s : undefined).then(function (r) { if (r.error) toast(errMsg(r.error), { error: true }); return r; });
+  }
+  function suiviDay(conf) { return Math.floor((startOfDay(new Date()) - startOfDay(new Date(conf.from))) / DAY_MS) + 1; }
+  function isNight(t) { var hr = new Date(t).getHours(); return hr >= 22 || hr < 7; }
+  function todayObs(pred) { var t0 = startOfDay(new Date()).getTime(); return obsRows(t0).some(function (e) { return pred(e.data || {}); }); }
+
+  // Une seule carte de suivi à la fois, la plus utile maintenant
+  function suiviCard(canWrite) {
+    if (!canWrite || !S.child) return null;
+    var now = Date.now(), hr = new Date().getHours(), meal = tracked("meal"), s = suivi();
+    var card = function (title, right, q, answers, foot) {
+      return h("section", { class: "card obs-card" },
+        h("div", { class: "row between" }, h("span", { class: "k", text: title }), right ? h("span", { class: "small obs-r", text: right }) : null),
+        h("b", { class: "obs-q", text: q }),
+        h("div", { class: "chips obs-ans" }, answers.map(function (a) { return h("button", { type: "button", class: "chip", onclick: a[1] }, a[2] ? icon(a[2], 16) : null, a[0]); })),
+        foot ? h("p", { class: "small obs-foot", text: foot }) : null);
+    };
+    var dayTxt = function (k) { var c = s[k]; return c.days ? "jour " + Math.min(suiviDay(c), c.days) + " sur " + c.days : "jour " + suiviDay(c); };
+    // 1. Après un repas : de 30 min à 2 h après, sauf la nuit, avant le repas suivant et l'endormissement
+    if (meal.length) {
+      var last = S.events.filter(function (e) { return isMeal(e) && e.child_id === S.child.id && (e.ended_at || e.type !== "feed.breast"); }).sort(function (a, b) { return mealEnd(b) - mealEnd(a); })[0];
+      if (last) {
+        var end = mealEnd(last), age = now - end;
+        var slept = S.events.some(function (e) { return e.type === "sleep" && new Date(e.started_at).getTime() >= end; });
+        var answered = obsRows(end - 60000).some(function (e) { return e.data && e.data.meal && e.data.meal.id === last.id; });
+        if (age >= 30 * 60000 && age <= 120 * 60000 && !isNight(end) && !slept && !answered) {
+          var ref = mealRef(last, now), main = meal.indexOf("reflux") >= 0 ? "reflux" : meal[0];
+          var opts = [["Rien à signaler", function () { quickObs({ sign: "none", of: main, q: "meal", meal: ref }); }, "check"]];
+          ["reflux", "regurg"].concat(meal).filter(function (k, i, a) { return a.indexOf(k) === i; }).forEach(function (k) {
+            opts.push([SIGNS[k][0], function () { quickObs({ sign: k, level: 2, q: "meal", meal: ref }); }, SIGNS[k][1]]);
+          });
+          opts.push(["Autre...", function () { sheetObs(); }]);
+          return card("Suivi " + (main === "reflux" ? "du reflux" : "· " + SIGNS[main][0].toLowerCase()), "un tap suffit",
+            "Depuis " + mealWhat(last) + ", comment ça se passe ?", opts, "Noter aussi « rien », c'est ce qui permet de comparer.");
+        }
+      }
+      // 2. Le matin : une seule question pour la nuit
+      if (hr >= 7 && hr < 12 && !todayObs(function (d) { return d.night; })) {
+        var mk = meal[0];
+        var night = function (lv) { return function () { quickObs(lv ? { sign: mk, level: lv, night: true, q: "night" } : { sign: "none", of: mk, night: true, q: "night" }); }; };
+        return card("Suivi " + (mk === "reflux" ? "du reflux" : "· " + SIGNS[mk][0].toLowerCase()), dayTxt(mk), "Cette nuit, des " + (mk === "reflux" ? "reflux" : SIGNS[mk][0].toLowerCase()) + " ?",
+          [["Aucun", night(0)], ["1 ou 2", night(1)], ["Plusieurs", night(3)]]);
+      }
+    }
+    // 3. Le soir (ventre dur, gaz) ; 4. une fois par jour en fin de journée (toux, rougeurs, selles)
+    var daily = tracked("evening").concat(tracked("day"));
+    for (var i = 0; i < daily.length; i++) {
+      var k = daily[i];
+      if (hr < 18) continue;
+      if (todayObs(function (d) { return d.q === "daily" && (d.sign === k || d.of === k); })) continue;
+      var ans = function (lv) { return function () { quickObs(lv ? { sign: k, level: lv, q: "daily" } : { sign: "none", of: k, q: "daily" }); }; };
+      return card("Suivi · " + SIGNS[k][0].toLowerCase(), dayTxt(k), "Aujourd'hui, " + SIGN_Q[k] + " ?", [["Non", ans(0)], ["Un peu", ans(1)], [k === "gaz" ? "Souvent" : "Beaucoup", ans(3)]]);
+    }
+    // 5. Fin du suivi : durée atteinte, ou aucun signe depuis 7 jours
+    var keys = Object.keys(s);
+    for (var j = 0; j < keys.length; j++) {
+      var kk = keys[j], c = s[kk], dd = suiviDay(c);
+      var quiet = c.stop7 !== false && dd > 7 && !obsRows(now - 7 * DAY_MS).some(function (e) { return e.data && e.data.sign === kk; });
+      if ((c.days && dd > c.days) || quiet) {
+        return h("section", { class: "card obs-end" },
+          h("span", { class: "k ok", text: "Suivi " + (kk === "reflux" ? "du reflux" : "· " + SIGNS[kk][0].toLowerCase()) + " · terminé" }),
+          h("b", { class: "obs-q", text: quiet ? "Aucun signe depuis 7 jours. On arrête les questions ?" : "Assez de données pour comparer. On arrête les questions ?" }),
+          h("p", { class: "small muted", text: "L'analyse reste dans Tendances. Vous pourrez relancer le suivi, par exemple après un changement de lait." }),
+          h("div", { class: "big2" },
+            h("button", { class: "btn primary", onclick: function () { setSuivi(kk, null).then(function () { toast("Suivi arrêté"); route(); }); }, text: "Arrêter" }),
+            h("button", { class: "btn", onclick: function () { setSuivi(kk, Object.assign({}, c, { days: dd + 6, stop7: quiet ? false : c.stop7 })).then(function () { route(); }); }, text: "Encore 7 jours" })));
+      }
+    }
+    // 6. Proposition : 3 signes identiques en une semaine, sans suivi en cours
+    var cnt = {};
+    obsRows(now - 7 * DAY_MS).forEach(function (e) { var sg = e.data && e.data.sign; if (SIGNS[sg] && !s[sg]) cnt[sg] = (cnt[sg] || 0) + 1; });
+    var prop = Object.keys(cnt).filter(function (k2) { return cnt[k2] >= 3 && !famGet("suiviNo", S.child.id + ":" + k2); })[0];
+    if (prop && S.role === "parent") {
+      return h("section", { class: "card obs-card" },
+        h("span", { class: "k", text: cnt[prop] + " × " + SIGNS[prop][0].toLowerCase() + " cette semaine" }),
+        h("b", { class: "obs-q", text: "Suivre " + (prop === "reflux" ? "le reflux" : SIGNS[prop][0].toLowerCase()) + " pendant 14 jours ?" }),
+        h("p", { class: "small", text: "Gloups posera une question au bon moment pour voir ce qui change avec les repas et le sommeil." }),
+        h("div", { class: "big2" },
+          h("button", { class: "btn primary", onclick: function () { startSuivi(prop); }, text: "Suivre" }),
+          h("button", { class: "btn", onclick: function () { famSet("suiviNo", S.child.id + ":" + prop, true).then(function () { route(); }); }, text: "Non merci" })));
+    }
+    return null;
+  }
+  function startSuivi(k) { return setSuivi(k, { from: new Date().toISOString(), days: 14, stop7: true }).then(function (r) { if (!r.error) { track("action", "suivi_" + k); toast("Suivi " + SIGNS[k][0].toLowerCase() + " : 14 jours"); route(); } }); }
+
+  // Réglage d'un suivi : moments et durée
+  function sheetSuivi(k) {
+    var c = suivi()[k];
+    if (!c) { startSuivi(k); return; }
+    var dd = suiviDay(c), from = new Date(c.from).getTime();
+    var meals = S.events.filter(function (e) { return isMeal(e) && e.child_id === S.child.id && mealEnd(e) >= from && !isNight(mealEnd(e)); });
+    var ids = {}; obsRows(from).forEach(function (e) { if (e.data && e.data.meal) ids[e.data.meal.id] = 1; });
+    var done = meals.filter(function (e) { return ids[e.id]; }).length;
+    var end = c.days ? new Date(startOfDay(new Date(c.from)).getTime() + (c.days - 1) * DAY_MS) : null;
+    var dSeg = h("div", { class: "seg", role: "group", "aria-label": "Durée des questions" });
+    function drawD() { dSeg.replaceChildren.apply(dSeg, [[7, "7 jours"], [14, "14 jours"], [30, "30 jours"], [0, "Sans fin"]].map(function (o) {
+      return h("button", { type: "button", "aria-pressed": c.days === o[0] ? "true" : "false", onclick: function () { c = Object.assign({}, c, { days: o[0] }); setSuivi(k, c); drawD(); }, text: o[1] }); })); }
+    drawD();
+    var rule = function (ic, t1, t2) { return h("div", { class: "obs-rule" }, h("span", { class: "obs-ic" }, icon(ic, 18)), h("span", null, h("b", { text: t1 }), h("span", { class: "small muted", text: t2 }))); };
+    var kind = SIGNS[k][2];
+    openSheet("Suivi " + (k === "reflux" ? "du reflux" : "· " + SIGNS[k][0].toLowerCase()), h("div", { class: "stack" },
+      h("section", { class: "card" },
+        h("div", { class: "row between" }, h("b", { text: c.days ? "Jour " + Math.min(dd, c.days) + " sur " + c.days : "Jour " + dd }), end ? h("span", { class: "small muted", text: "jusqu'au " + end.getDate() + NB + MONTHS[end.getMonth()] }) : null),
+        c.days ? h("div", { class: "alg-bar obs-bar" }, h("span", { vars: { width: Math.min(100, dd / c.days * 100).toFixed(0) + "%" } })) : null,
+        kind === "meal" ? h("p", { class: "small muted", text: done + " repas renseigné" + (done > 1 ? "s" : "") + " · " + (meals.length - done) + " sans réponse." }) : null),
+      h("section", { class: "card" },
+        kind === "meal" ? [rule("bottle", "30 min après chaque repas", "La question reste jusqu'à 2 h après, au repas suivant ou à l'endormissement."),
+          rule("moon", "Rien la nuit", "Une seule question le matin : « Cette nuit, des " + SIGNS[k][0].toLowerCase() + " ? »")]
+          : rule("moon", kind === "evening" ? "Une question le soir" : "Une question par jour, en fin de journée", "À partir de 18 h, sur l'accueil."),
+        rule("check", "Sans réponse, rien n'est compté", "Seul « Rien à signaler » compte comme un repas sans " + SIGNS[k][0].toLowerCase() + ".")),
+      h("div", { class: "field" }, h("span", { text: "Durée des questions" }), dSeg),
+      switchBtn(c.stop7 !== false, "Arrêter si aucun signe pendant 7 jours", null, function (v) { c = Object.assign({}, c, { stop7: v }); setSuivi(k, c); }),
+      h("button", { class: "btn full", onclick: function () { setSuivi(k, null).then(function () { closeSheet(); toast("Suivi arrêté"); route(); }); }, text: "Arrêter les questions maintenant" }),
+      h("p", { class: "small muted center", text: "Les signes déjà notés restent, et Plus › Note ou signe marche toujours." })));
+  }
+
+  /* Tendances : signes observés sur 7 jours, suivre un signe */
+  function signsCard(canWrite) {
+    var days = last7(), rows = obsRows(days[0]);
+    var used = Object.keys(SIGNS).filter(function (k) { return rows.some(function (e) { return e.data && e.data.sign === k; }); });
+    var s = suivi();
+    Object.keys(s).forEach(function (k) { if (used.indexOf(k) < 0) used.push(k); });
+    var grid = used.length ? h("div", { class: "obs-grid", vars: { "--rows": used.length } },
+      h("span"), days.map(function (d, i) { return h("span", { class: "obs-dh", text: i === 6 ? "auj." : DAYS[new Date(d).getDay()].replace(".", "") }); }),
+      used.map(function (k) {
+        return [h("span", { class: "obs-rh", text: SIGNS[k][0].split(",")[0] })].concat(days.map(function (d) {
+          var n = rows.filter(function (e) { var t = new Date(e.started_at).getTime(); return e.data.sign === k && t >= d && t < d + DAY_MS; }).reduce(function (a, e) { return a + (e.data.night ? (e.data.level >= 3 ? 3 : 1) : 1); }, 0);
+          return h("span", { class: "obs-cell", vars: { "--a": Math.min(1, n / 5).toFixed(2) }, text: n ? String(n) : "" });
+        }));
+      })) : h("p", { class: "small muted", text: canWrite ? "Aucun signe noté ces 7 derniers jours. Pour en noter un : Plus, puis Note ou signe." : "Aucun signe noté ces 7 derniers jours." });
+    var ins = used.length ? insights(used.indexOf("reflux") >= 0 ? "reflux" : used[0], 14)[0] : null;
+    return [h("section", { class: "card chart obs-tr" },
+      h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Signes observés" }), used.length ? h("button", { type: "button", class: "avg tap obs", onclick: function () { track("action", "analyse"); sheetAnalyse(used.indexOf("reflux") >= 0 ? "reflux" : used[0]); }, text: "Analyser ›" }) : null),
+      grid, ins ? h("p", { class: "obs-pill" }, icon(ins[0], 16), h("span", { text: "Piste : " + ins[1] })) : null),
+      canWrite ? h("section", { class: "card obs-follow" },
+        h("h2", { class: "title-m", text: "Suivre un signe" }),
+        h("p", { class: "small muted", text: "Gloups pose la question au bon moment : après les repas pour le reflux, le soir pour le ventre dur. 14 jours, puis il propose d'arrêter." }),
+        ["reflux", "regurg", "gaz", "toux", "peau", "selles"].map(function (k) {
+          var on = !!s[k];
+          return h("div", { class: "obs-trk" }, h("span", { class: "obs-ic" }, icon(SIGNS[k][1], 16)),
+            h("button", { type: "button", class: "grow obs-trk-t", onclick: function () { if (on) sheetSuivi(k); }, disabled: !on },
+              h("b", { text: SIGNS[k][0] }), on ? h("span", { class: "small muted", text: s[k].days ? "jour " + Math.min(suiviDay(s[k]), s[k].days) + " sur " + s[k].days + " ›" : "jour " + suiviDay(s[k]) + " ›" } ) : null),
+            h("button", { type: "button", class: "switch-mini", role: "switch", "aria-checked": on ? "true" : "false", "aria-label": "Suivre : " + SIGNS[k][0], onclick: function () { if (on) setSuivi(k, null).then(function () { route(); }); else startSuivi(k); } }, h("span", { class: "switch", "aria-hidden": "true" })));
+        }),
+        h("p", { class: "small muted", text: "Proposé tout seul après 3 signes identiques en une semaine." })) : null];
+  }
+
+  /* Analyse : avant (le repas), combien de temps après, après (le sommeil), derniers épisodes */
+  function mealGroup(e) {
+    var d = e.data || {};
+    if (e.type === "feed.breast") return "Tétée";
+    if (e.type === "feed.solid") return "Repas solide";
+    if (d.brand) return d.brand;
+    return d.milk === "breastmilk" ? "Lait maternel" : d.milk === "formula" ? "Lait infantile" : "Biberon";
+  }
+  function analyse(k, nDays) {
+    var from = startOfDay(new Date()).getTime() - (nDays - 1) * DAY_MS, now = Date.now();
+    var obs = obsRows(from), meals = S.events.filter(function (e) { return isMeal(e) && mealEnd(e) >= from && (e.ended_at || e.type !== "feed.breast"); }).sort(function (a, b) { return mealEnd(a) - mealEnd(b); });
+    var sleeps = S.events.filter(function (e) { return e.type === "sleep"; }).sort(function (a, b) { return new Date(a.started_at) - new Date(b.started_at); });
+    var hits = obs.filter(function (e) { return e.data.sign === k && !e.data.night; });
+    // Résultat de chaque repas : signe (rattaché ou dans les 2 h), « rien », ou sans réponse
+    var res = meals.map(function (m, i) {
+      var end = mealEnd(m), next = meals[i + 1] ? mealEnd(meals[i + 1]) : Infinity, lim = Math.min(end + 2 * 3600000, next);
+      var hit = hits.filter(function (e) { var t = new Date(e.started_at).getTime(); return (e.data.meal && e.data.meal.id === m.id) || (!e.data.meal && t >= end && t <= lim); })[0];
+      var none = !hit && obs.some(function (e) { return e.data.sign === "none" && e.data.meal && e.data.meal.id === m.id; });
+      var sl = sleeps.filter(function (s) { var t = new Date(s.started_at).getTime(); return t >= end && t < end + 3 * 3600000; })[0];
+      var lying = sl ? (new Date(sl.started_at).getTime() - end) / 60000 <= 20 : false;
+      return { m: m, hit: hit, none: none, ans: !!hit || none, group: mealGroup(m), ml: m.type === "feed.bottle" && m.data && m.data.ml != null ? m.data.ml : null, lying: lying, nap: sl && sl.ended_at ? (new Date(sl.ended_at) - new Date(sl.started_at)) / 60000 : null };
+    });
+    var ans = res.filter(function (r) { return r.ans; });
+    var rate = function (list) { return list.length ? list.filter(function (r) { return r.hit; }).length / list.length : 0; };
+    var groups = {};
+    ans.forEach(function (r) { (groups[r.group] = groups[r.group] || []).push(r); });
+    var gaps = hits.map(function (e) { var m = e.data.meal ? e.data.meal.gap : null; if (m == null) { var mm = mealBefore(new Date(e.started_at).getTime()); m = mm ? (new Date(e.started_at).getTime() - mealEnd(mm)) / 60000 : null; } return m; }).filter(function (x) { return x != null; });
+    // Nuits : réveils (endormissements après le premier, entre 21 h et 7 h), avec ou sans signe le soir (après 18 h)
+    var nights = [];
+    for (var d = from; d < now - DAY_MS / 2; d += DAY_MS) {
+      var a = d + 21 * 3600000, b = d + 31 * 3600000; if (b > now) continue;
+      var ss = sleeps.filter(function (s) { var t = new Date(s.started_at).getTime(); return t >= a && t < b; });
+      if (!ss.length) continue;
+      var ev = obs.some(function (e) { var t = new Date(e.started_at).getTime(); return e.data.sign === k && t >= d + 18 * 3600000 && t < b; });
+      nights.push({ wakes: ss.length - 1, sign: ev });
+    }
+    return { res: res, ans: ans, hits: hits, none: obs.filter(function (e) { return e.data.sign === "none"; }).length, groups: groups, rate: rate, gaps: gaps, nights: nights, from: from, meals: meals, sleeps: sleeps };
+  }
+  function avgOf(l) { return l.length ? l.reduce(function (a, b) { return a + b; }, 0) / l.length : null; }
+  function wakes(nS, nN, nm) {
+    var a = avgOf(nS.map(function (n) { return n.wakes; })), b = avgOf(nN.map(function (n) { return n.wakes; })), mx = Math.max(a, b, 1);
+    return h("div", { class: "obs-bars" }, [["Nuits avec " + nm + " le soir", a, nS.length], ["Nuits sans", b, nN.length]].map(function (r) {
+      return h("div", { class: "obs-brow sl" }, h("span", { class: "l" }, r[0], h("small", { text: " " + r[2] })), h("span", { class: "b" }, h("span", { vars: { width: (r[1] / mx * 100).toFixed(0) + "%" } })), h("b", { text: dec(r[1]) }));
+    }), h("p", { class: "small muted", text: "Nombre moyen de réveils par nuit." }));
+  }
+  function pc100(x) { return Math.round(x * 100) + NB + "%"; }
+  function insights(k, nDays) {
+    var A = analyse(k, nDays), out = [], nm = SIGNS[k] ? SIGNS[k][0].toLowerCase() : k;
+    var g = Object.keys(A.groups).filter(function (x) { return A.groups[x].length >= 4; }).map(function (x) { return [x, A.rate(A.groups[x]), A.groups[x]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    if (g.length >= 2 && g[0][1] >= 1.5 * g[g.length - 1][1] && g[0][1] > 0) {
+      var hi = g[0], lo = g[g.length - 1], cnt = function (x) { return x[2].filter(function (r) { return r.hit; }).length + " sur " + x[2].length; };
+      out.push(["bottle", "plus de " + nm + " après " + (hi[0] === "Tétée" ? "une tétée" : hi[0] === "Repas solide" ? "un repas solide" : "un biberon de " + hi[0].toLowerCase()) + " (" + cnt(hi) + ") qu'après " + (lo[0] === "Tétée" ? "une tétée" : lo[0] === "Repas solide" ? "un repas solide" : "un biberon de " + lo[0].toLowerCase()) + " (" + cnt(lo) + ")."]);
+    }
+    var ly = A.ans.filter(function (r) { return r.lying; }), up = A.ans.filter(function (r) { return !r.lying; });
+    if (ly.length >= 4 && up.length >= 4 && A.rate(ly) >= 1.5 * A.rate(up) && A.rate(ly) > 0)
+      out.push(["moon", "quand il s'endort moins de 20 min après le repas, le " + nm + " est " + (A.rate(up) ? (A.rate(ly) / A.rate(up) >= 1.9 ? "deux fois" : "nettement") : "nettement") + " plus fréquent."]);
+    var big = A.ans.filter(function (r) { return r.ml != null && r.ml > 130; }), small = A.ans.filter(function (r) { return r.ml != null && r.ml <= 130; });
+    if (big.length >= 4 && small.length >= 4 && A.rate(big) >= 1.5 * A.rate(small) && A.rate(big) > 0)
+      out.push(["bottle", "plus de " + nm + " après les biberons de plus de 130 ml (" + pc100(A.rate(big)) + " contre " + pc100(A.rate(small)) + ")."]);
+    return out;
+  }
+  function bars(rows) {
+    return h("div", { class: "obs-bars" }, rows.map(function (r) {
+      return h("div", { class: "obs-brow" }, h("span", { class: "l" }, r[0], h("small", { text: " " + r[2] })), h("span", { class: "b" }, h("span", { vars: { width: (r[1] * 100).toFixed(0) + "%" } })), h("b", { text: pc100(r[1]) }));
+    }));
+  }
+  async function sheetAnalyse(k) {
+    await ensureEvents(startOfDay(new Date()).getTime() - 13 * DAY_MS);
+    var sel = k, box = h("div", { class: "stack obs-an" });
+    function draw() {
+      var A = analyse(sel, 14), nm = SIGNS[sel][0].toLowerCase(), ins = insights(sel, 14);
+      var avail = Object.keys(SIGNS).filter(function (x) { return obsRows(A.from).some(function (e) { return e.data.sign === x; }); });
+      if (avail.indexOf(sel) < 0) avail.unshift(sel);
+      var grp = Object.keys(A.groups).sort(function (a, b) { return A.rate(A.groups[b]) - A.rate(A.groups[a]); }).map(function (x) { return [x, A.rate(A.groups[x]), A.groups[x].length]; });
+      var big = A.ans.filter(function (r) { return r.ml != null && r.ml > 130; }), small = A.ans.filter(function (r) { return r.ml != null && r.ml <= 130; });
+      var ly = A.ans.filter(function (r) { return r.lying; }), up = A.ans.filter(function (r) { return !r.lying; });
+      var B = [[0, 15, "0-15 min"], [15, 30, "15-30"], [30, 60, "30-60"], [60, 120, "1-2 h"], [120, 1e9, "+2 h"]].map(function (b) { return [b[2], A.gaps.filter(function (g) { return g >= b[0] && g < b[1]; }).length]; });
+      var bmax = Math.max.apply(null, B.map(function (b) { return b[1]; }).concat([1]));
+      var napHit = avgOf(A.ans.filter(function (r) { return r.hit && r.nap; }).map(function (r) { return r.nap; })), napNo = avgOf(A.ans.filter(function (r) { return !r.hit && r.nap; }).map(function (r) { return r.nap; }));
+      var nS = A.nights.filter(function (n) { return n.sign; }), nN = A.nights.filter(function (n) { return !n.sign; });
+      var enough = A.ans.length >= 20;
+      var last = A.hits.slice().sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); }).slice(0, 6);
+      box.replaceChildren(
+        avail.length > 1 ? h("div", { class: "chips fb-tabs" }, avail.map(function (x) { return h("button", { type: "button", class: "chip", "aria-pressed": sel === x ? "true" : "false", onclick: function () { sel = x; draw(); }, text: SIGNS[x][0] }); })) : null,
+        h("div", { class: "chips obs-sum" }, h("span", { class: "chip ro hl", text: A.hits.length + " " + nm }), h("span", { class: "chip ro", text: A.ans.length + " repas suivis" }), h("span", { class: "chip ro", text: A.none + " « rien à signaler »" })),
+        h("section", { class: "card" }, h("h3", { class: "title-m", text: "Ce qu'on remarque" }),
+          ins.length ? ins.map(function (x) { return h("p", { class: "obs-pill" }, icon(x[0], 16), h("span", { text: x[1].charAt(0).toUpperCase() + x[1].slice(1) })); })
+            : h("p", { class: "small muted", text: A.ans.length < 12 ? "Pas encore assez de repas renseignés pour comparer (" + A.ans.length + " sur 12 au moins). Répondez aussi « Rien à signaler » : c'est ce qui permet de comparer." : "Aucune différence nette pour l'instant entre les repas." }),
+          h("p", { class: "small muted", text: "Des pistes à vérifier avec le pédiatre, pas un diagnostic." })),
+        h("section", { class: "card" }, h("h3", { class: "title-m", text: "Avant : le repas" }), h("p", { class: "small muted", text: "Part des repas suivis d'un " + nm + " dans les 2 h" }),
+          grp.length ? [h("b", { class: "small", text: "Type de repas" }), bars(grp)] : h("p", { class: "small muted", text: "Aucun repas renseigné." }),
+          big.length && small.length ? [h("b", { class: "small", text: "Quantité au biberon" }), bars([["Plus de 130 ml", A.rate(big), big.length], ["130 ml ou moins", A.rate(small), small.length]])] : null,
+          ly.length && up.length ? [h("b", { class: "small", text: "Couché après le repas" }), bars([["Dans les 20 min", A.rate(ly), ly.length], ["Plus tard", A.rate(up), up.length]])] : null,
+          h("div", { class: "row between" }, h("span", { class: "small muted", text: "Le chiffre gris : nombre de repas comparés." }), h("span", { class: "obs-tag" + (enough ? " ok" : ""), text: enough ? "assez de données" : "à confirmer" }))),
+        A.gaps.length ? h("section", { class: "card" }, h("h3", { class: "title-m", text: "Combien de temps après ?" }),
+          h("div", { class: "obs-hist" }, B.map(function (b) { return h("div", { class: "c" }, h("span", { class: "bar", vars: { height: (b[1] / bmax * 100).toFixed(0) + "%" } }), h("span", { class: "x", text: b[0] })); }))) : null,
+        napHit != null && napNo != null || A.nights.length ? h("section", { class: "card" }, h("h3", { class: "title-m", text: "Après : le sommeil" }),
+          napHit != null && napNo != null ? h("div", { class: "obs-naps" },
+            h("div", { class: "a" }, h("span", { text: "Après un " + nm }), h("b", { text: dur(napHit) }), h("small", { text: "sieste suivante" })),
+            h("div", null, h("span", { text: "Sans " + nm }), h("b", { text: dur(napNo) }), h("small", { text: "sieste suivante" }))) : null,
+          nS.length && nN.length ? wakes(nS, nN, nm) : null,
+          A.nights.length ? h("p", { class: "small muted", text: "Sur " + A.nights.length + " nuit" + (A.nights.length > 1 ? "s" : "") + " seulement." }) : null) : null,
+        last.length ? h("section", { class: "card" }, h("h3", { class: "title-m", text: "Les derniers " + nm }),
+          h("p", { class: "small muted", text: "Chaque ligne recale un " + nm + " à 0, avec ce qui s'est passé 3 h avant et 3 h après." }),
+          h("div", { class: "obs-lines" }, last.map(function (e) { return epLine(e, A); }), h("div", { class: "obs-lx" }, h("span", { text: "−3 h" }), h("span", { text: nm }), h("span", { text: "+3 h" })))) : null,
+        h("button", { class: "btn primary full", onclick: function () { pediatre(sel, A, ins); } }, icon("share", 18), " Préparer une fiche pour le pédiatre"),
+        h("p", { class: "small muted center", text: "Résumé à partager : chiffres, épisodes, notes des parents." }));
+    }
+    draw();
+    openSheet(SIGNS[k][0] + " · 14 jours", box);
+  }
+  function epLine(e, A) {
+    var t = new Date(e.started_at).getTime(), a = t - 3 * 3600000, span = 6 * 3600000, pos = function (x) { return Math.max(0, Math.min(100, (x - a) / span * 100)).toFixed(1) + "%"; };
+    var line = h("div", { class: "obs-track" });
+    A.sleeps.forEach(function (s) { var s0 = new Date(s.started_at).getTime(), s1 = s.ended_at ? new Date(s.ended_at).getTime() : Date.now(); if (s1 > a && s0 < a + span) line.append(h("span", { class: "sl", vars: { left: pos(s0), width: ((Math.min(s1, a + span) - Math.max(s0, a)) / span * 100).toFixed(1) + "%" } })); });
+    A.meals.forEach(function (m) { var x = mealEnd(m); if (x > a && x < a + span) line.append(h("span", { class: "ml", vars: { left: pos(x) } })); });
+    line.append(h("span", { class: "ob", vars: { left: "50%" } }));
+    var d = new Date(t), day = startOfDay(d).getTime() === startOfDay(new Date()).getTime() ? "auj." : startOfDay(d).getTime() === startOfDay(new Date()).getTime() - DAY_MS ? "hier" : DAYS[d.getDay()];
+    return h("div", { class: "obs-line" }, h("span", { class: "w", text: day + " " + hhmm(d) }), line);
+  }
+  function pediatre(k, A, ins) {
+    var c = S.child, nm = SIGNS[k][0].toLowerCase(), notes = A.hits.filter(function (e) { return e.data.note; }).slice(-5);
+    var lines = ["Gloups · " + c.first_name + (ageLabel(c) ? " (" + ageLabel(c) + ")" : "") + " · " + SIGNS[k][0] + " sur 14 jours", "",
+      A.hits.length + " " + nm + " notés, " + A.ans.length + " repas renseignés, " + A.none + " « rien à signaler »."];
+    Object.keys(A.groups).forEach(function (g) { var l = A.groups[g]; lines.push("- " + g + " : " + pc100(A.rate(l)) + " des repas suivis d'un " + nm + " (" + l.length + " repas)"); });
+    if (A.gaps.length) lines.push("Délai après le repas : médiane " + Math.round(A.gaps.slice().sort(function (a, b) { return a - b; })[Math.floor(A.gaps.length / 2)]) + " min.");
+    if (ins.length) { lines.push("", "Pistes :"); ins.forEach(function (x) { lines.push("- " + x[1]); }); }
+    lines.push("", "Derniers épisodes :");
+    A.hits.slice(-8).reverse().forEach(function (e) { lines.push("- " + fmtDayLong(e.started_at) + " " + hhmm(e.started_at) + " : " + obsLabel(e.data) + (e.data.meal ? ", " + e.data.meal.gap + " min après " + e.data.meal.what : "")); });
+    if (notes.length) { lines.push("", "Notes des parents :"); notes.forEach(function (e) { lines.push("- " + e.data.note); }); }
+    lines.push("", "Des pistes notées par les parents, pas un diagnostic.");
+    var txt = lines.join("\n");
+    track("action", "fiche_pediatre");
+    if (navigator.share) navigator.share({ title: "Gloups · " + SIGNS[k][0], text: txt }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast("Fiche copiée : collez-la dans un message ou un e-mail."); });
+    else toast("Partage impossible sur cet appareil.", { error: true });
+  }
+
+  /* Biberon : laits et biberons ajoutés par les parents (comparés dans l'analyse) */
+  function famList(key) { return (S.family && S.family.settings && S.family.settings[key]) || []; }
+  function addFamList(key, v) {
+    var st = Object.assign({}, S.family.settings || {}), l = (st[key] || []).slice();
+    if (l.indexOf(v) < 0) l.push(v); st[key] = l;
+    return sb.from("families").update({ settings: st }).eq("id", S.family.id).then(function (r) { if (!r.error) S.family.settings = st; return r; });
+  }
+  // Puces du lait : maternel, infantile, et les laits ajoutés (enregistrés « lait infantile » + leur nom)
+  function milkPicker(init, initBrand) {
+    var milk = init || null, brand = initBrand || null, box = h("div", { class: "stack", vars: { gap: "8px" } });
+    var teat = null, tbox = h("div", { class: "chips" });
+    function draw() {
+      var opts = [["breastmilk", null, "Lait maternel"], ["formula", null, "Lait infantile"]].concat(famList("milks").map(function (b) { return ["formula", b, b]; }));
+      box.replaceChildren(h("div", { class: "chips milk-chips", role: "group", "aria-label": "Lait" }, opts.map(function (o) {
+        var on = milk === o[0] && (brand || null) === o[1];
+        return h("button", { type: "button", class: "chip" + (o[1] ? " custom" : ""), "aria-pressed": on ? "true" : "false", onclick: function () { if (on) { milk = null; brand = null; } else { milk = o[0]; brand = o[1]; } draw(); }, text: o[2] });
+      }), h("button", { type: "button", class: "chip add", "aria-label": "Ajouter un lait", onclick: function () { askName("Nom du lait", "Ex. Infantile AR", function (v) { addFamList("milks", v).then(function () { milk = "formula"; brand = v; draw(); }); }); } }, icon("plus", 14), " Lait"), tShown ? null : tOpen));
+      var tops = ["Classique", "Anti-colique", "Épaissi"].concat(famList("teats"));
+      tbox.replaceChildren.apply(tbox, tops.map(function (t2) { return h("button", { type: "button", class: "chip", "aria-pressed": teat === t2 ? "true" : "false", onclick: function () { teat = teat === t2 ? null : t2; draw(); }, text: t2 }); })
+        .concat([h("button", { type: "button", class: "chip add", onclick: function () { askName("Type de biberon", "Ex. tétine 2e âge", function (v) { addFamList("teats", v).then(function () { teat = v; draw(); }); }); } }, icon("plus", 14), " Ajouter")]));
+    }
+    // Type de biberon : replié tant qu'on ne s'en sert pas, pour garder la fiche courte
+    var tField = h("div", { class: "field" }, h("span", null, "Biberon ", h("span", { class: "muted", text: "(facultatif)" })), tbox);
+    var tShown = false, teatEl = h("div", { class: "teat-wrap" });
+    var tOpen = h("button", { type: "button", class: "chip add teat-open", onclick: function () { showT(); }, text: "+ Type de biberon" });
+    function showT() { tShown = true; if (tOpen.parentNode) tOpen.remove(); teatEl.replaceChildren(tField); }
+    draw();
+    return { el: box, teatEl: teatEl, showTeat: showT, milk: function () { return milk; }, brand: function () { return brand; }, teat: function () { return teat; }, setTeat: function (t2) { teat = t2 || null; if (teat) showT(); draw(); }, set: function (m, b) { milk = m || null; brand = b || null; draw(); } };
+  }
+  function askName(title, ph, done) {
+    var inp = h("input", { class: "input", maxlength: 30, placeholder: ph, "aria-label": title });
+    var bd = h("div", { class: "ask-name" }, h("b", { text: title }), inp, h("div", { class: "big2" },
+      h("button", { class: "btn", type: "button", onclick: function () { bd.remove(); }, text: "Annuler" }),
+      h("button", { class: "btn primary", type: "button", onclick: function () { var v = inp.value.trim(); if (!v) { inp.focus(); return; } bd.remove(); done(v.charAt(0).toUpperCase() + v.slice(1)); }, text: "Ajouter" })));
+    var sh = document.querySelector(".sheet"); (sh || document.body).append(bd); inp.focus();
+  }
+
   /* ---------- Notes : les retrouver ---------- */
   function noteRow(e, canWrite, sameDay) {
     var who = S.profiles[e.created_by], t = new Date(e.started_at);
@@ -3714,10 +4138,10 @@
         var a = (new Date(e.started_at) - d0) / 3600000, d = e.data || {};
         grid.append(block(2, a, a, "couche" + (d.poo ? " poo" : ""), d.pee && d.poo ? "les deux" : d.poo ? "selles" : "pipi", 20, e));
       });
-      inDay(d0, function (e) { return ["cry", "bath", "note", "feed.pump"].indexOf(e.type) >= 0; }).forEach(function (x) {
-        var t = x.e.type === "note" ? ((x.e.data && x.e.data.text) || "Note") : { cry: "Pleurs", bath: "Bain", "feed.pump": "Tire-lait" }[x.e.type];
+      inDay(d0, function (e) { return ["cry", "bath", "note", "feed.pump", "obs"].indexOf(e.type) >= 0; }).forEach(function (x) {
+        var t = x.e.type === "note" ? ((x.e.data && x.e.data.text) || "Note") : x.e.type === "obs" ? obsLabel(x.e.data || {}) : { cry: "Pleurs", bath: "Bain", "feed.pump": "Tire-lait" }[x.e.type];
         if (x.e.type === "cry" && x.e.ended_at && x.min >= 1) t += " " + Math.round(x.min) + "'";
-        grid.append(block(3, x.a, x.b, x.e.type === "cry" ? "pleurs" : x.e.type === "note" ? "neutre" : "sante", t, 20, x.e));
+        grid.append(block(3, x.a, x.b, x.e.type === "cry" ? "pleurs" : x.e.type === "note" ? "neutre" : x.e.type === "obs" ? "obs" : "sante", t, 20, x.e));
       });
       dayMeas.forEach(function (m) {
         var a = (new Date(m.measured_at) - d0) / 3600000;
@@ -4235,7 +4659,7 @@
   function screenBetaGate() {
     mount(h("main", { class: "screen plain" }, logo("s"),
       h("h1", { class: "title-l", text: "Version bêta" }),
-      h("p", { class: "muted", text: S.user ? "Cette version d'essai est réservée à l'équipe Gloups." : "Connectez-vous d'abord sur gloups.info, puis revenez sur cette page." }),
+      h("p", { class: "muted", text: S.user ? "Cette version d'essai est réservée à la famille de l'équipe Gloups." : "Connectez-vous d'abord sur gloups.info, puis revenez sur cette page." }),
       h("a", { href: "/", class: "btn primary", text: "Ouvrir Gloups" })));
   }
 
@@ -4812,7 +5236,8 @@
     // Menu + ouvert : un rafraîchissement (chaque minute, saisie de l'autre parent, choix de l'enfant) ne doit pas le refermer
     if (fab.el && fab.level) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
     if (!S.user) { if (BETA) { screenBetaGate(); return; } screenWelcome(); return; }
-    if (BETA && S.isAdmin !== true) { screenBetaGate(); return; }
+    // Bêta : le compte admin et les membres de sa famille (Axel, 21/12 : « Capucine aura la même version bêta que moi »)
+    if (BETA && S.isAdmin !== true && !(S.family && S.family.settings && S.family.settings.beta === true)) { screenBetaGate(); return; }
     if (!S.profile || !S.profile.first_name) { screenName(); return; }
     var pendingInvite = lsGet("gloups.invite");
     if (pendingInvite) {
@@ -5010,7 +5435,15 @@
         loadAvis();
         if (lsGet("gloups.src")) sb.rpc("api_v1_set_source", { p_src: lsGet("gloups.src") }).then(function (r) { if (!r.error) lsSet("gloups.src", null); }, function () {});
         // Version bêta (gloups.info/beta/) : réservée au compte administrateur, vérifié avant d'afficher quoi que ce soit
-        if (BETA) { var ra = await sb.rpc("api_admin_is_admin"); S.isAdmin = !ra.error && ra.data === true; }
+        if (BETA) {
+          var ra = await sb.rpc("api_admin_is_admin"); S.isAdmin = !ra.error && ra.data === true;
+          // L'admin ouvre la bêta à sa famille : les autres parents de la famille y ont accès aussi
+          if (S.isAdmin && S.family && S.role === "parent" && !(S.family.settings && S.family.settings.beta === true)) {
+            var stb = Object.assign({}, S.family.settings || {}, { beta: true });
+            var ub = await sb.from("families").update({ settings: stb }).eq("id", S.family.id);
+            if (!ub.error) S.family.settings = stb;
+          }
+        }
         sb.rpc("api_admin_is_admin").then(function (r) { var was = S.isAdmin; S.isAdmin = !r.error && r.data === true; if (S.isAdmin !== was && (location.hash === "#/famille" || location.hash === "#/admin")) route(); });
       }
     } catch (e) {

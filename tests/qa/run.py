@@ -525,7 +525,7 @@ def keyboard_part(d, rv, base):
         return act
 
     K = {}
-    S("Note : ouvrir la fiche", lambda: (plus(d, rv, "plus", "note"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Note" else "La fiche Note ne s'ouvre pas", wait=300)
+    S("Note : ouvrir la fiche", lambda: (plus(d, rv, "plus", "note"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Note ou signe" else "La fiche Note ou signe ne s'ouvre pas", wait=300)
     S("Note : taper au clavier", keyb(K, ".sheet textarea", "Test du clavier"), typed(K, ".sheet textarea", "Test du clavier"), wait=500)
     t0 = js("Date.now()")
     S("Note : enregistrer", lambda: press(d, ".sheet .btn.primary"),
@@ -618,7 +618,7 @@ def run_all(d, rv):
     # 4. Le bouton + et toutes les fiches : chaque parcours part d'un écran propre, chaque bulle est touchée une fois en place,
     #    et on vérifie que c'est bien la bonne fiche qui s'est ouverte, entièrement
     fiches = [(("repas", "biberon"), "Biberon"), (("repas", "tirelait"), "Tire-lait"), (("couche", "selles"), "Selles"), (("couche", "deux"), "Pipi et selles"),
-              (("plus", "temp"), "Température"), (("plus", "poids"), "Poids"), (("plus", "note"), "Note"), (("plus", "bain"), None), (("plus", "sons"), "Sons apaisants")]
+              (("plus", "temp"), "Température"), (("plus", "poids"), "Poids"), (("plus", "note"), "Note ou signe"), (("plus", "bain"), None), (("plus", "sons"), "Sons apaisants")]
     for path, titre in fiches:
         nom = titre or "Bain"
         if titre:
@@ -768,6 +768,11 @@ def run_all(d, rv):
     S("Diversification : carnet d'aliments", lambda: d.open("qa=auth&fx=div5", "#/tendances"), lambda c: [] if "allergènes" in (js("__qa.text('.fb-card')") or "") else "Carnet d'aliments absent des Tendances", wait=1500)
     S("Diversification : bulle en pointillés avant 4 mois", lambda: (d.open("qa=auth&fx=div14"), d.tap(".fab"), d.wait(500), d.tap('[data-b="repas"]')), lambda c: [] if d.exists('[data-b="solide"].on.soon') and d.exists(".div-card") else "Bulle en pointillés ou carte d'accueil absente", wait=700)
     S("Diversification : rien avant 3 mois et demi", lambda: (d.open("qa=auth&fx=jeune"), d.tap(".fab"), d.wait(500), d.tap('[data-b="repas"]')), lambda c: [] if not d.exists('[data-b="solide"].on') else "Bulle Solide visible trop tôt", wait=700)
+    # Signes observés (v0.21) : saisie, question après le repas, analyse
+    S("Signes : question après le biberon", lambda: d.open("qa=auth&fx=obs"), lambda c: [] if "comment ça se passe" in (js("__qa.text('.obs-card')") or "") else "Question de suivi absente", wait=900)
+    S("Signes : « Rien à signaler » en un tap", lambda: d.tap(".obs-card .obs-ans .chip"), lambda c: [] if not d.exists(".obs-card .obs-ans") or "comment" not in (js("__qa.text('.obs-card')") or "") else "La question reste affichée", wait=900)
+    S("Signes : Plus › Note ou signe", lambda: (d.tap(".fab"), d.wait(500), d.tap('[data-b="plus"]'), d.wait(400), d.tap('[data-b="note"]'), d.wait(600), d.tap(".obs-chip")), lambda c: [] if d.exists(".obs-sheet .seg [aria-pressed=true]") else "Intensité absente après le choix d'un signe", wait=600)
+    S("Signes : carte et analyse dans Tendances", lambda: (d.open("qa=auth&fx=obs", "#/tendances"), d.wait(900), d.tap(".obs-tr .avg")), lambda c: [] if d.exists(".obs-an .obs-bars") and d.exists(".obs-lines") else "Analyse incomplète", wait=1200, ignore=("La fiche défile", "Bouton trop petit pour le doigt (10 × 10)"))  # points des courbes, derrière la fiche : déjà le cas avant  # analyse : page longue, défilement normal
     S("Tendances : courbe de température", lambda: d.open("qa=auth", "#/tendances"), lambda c: [] if d.exists(".wchart.temp .wdot") and d.exists(".wchart.temp .wdot.hot") else "Courbe de température absente ou sans relevé à 38 °C", wait=1500)
     S("Tendances : toucher un jour (couches)", lambda: d.tap(".chart:has(.tr-seg) .bars .col:nth-child(6)"), lambda c: [] if "Couches" in (js("__qa.text('.sheet h2')") or "") else "Le détail du jour ne s'ouvre pas (%s)" % js("__qa.text('.sheet h2')"), wait=900)
     S("Détail : passer à « Toutes »", lambda: d.tap(".sheet .det-seg button:last-child"), lambda c: [] if "Couches ·" in (js("__qa.text('.sheet h2')") or "") else "Le filtre ne change pas la liste (%s)" % js("__qa.text('.sheet h2')"), wait=700)
