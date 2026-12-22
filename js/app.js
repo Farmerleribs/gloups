@@ -4729,6 +4729,7 @@
         NATIVE.isNative && NATIVE.widget ? switchBtn(lsGet("gloups.daycard") === "1", "Carte sur l'écran verrouillé", "Dernier repas et boutons Repas, Couche, Dodo, sans déverrouiller", function (v) {
           lsSet("gloups.daycard", v ? "1" : null); track("action", v ? "carte_jour_on" : "carte_jour_off"); nativeSync();
         }) : null,
+        carteOk() && S.role !== "lecture" ? carteSwitch() : null,
         ALARM && S.role !== "lecture" ? ALARM.settings() : null),
       agendaSection(),
       h("section", { class: "card" }, h("b", { class: "title-m", text: "Aide" }),
@@ -5348,7 +5349,8 @@
   // App iPhone : résumé pour le widget d'écran d'accueil et minuteur sur l'écran verrouillé
   var nativeSyncT = null;
   function nativeSync() {
-    if (!NATIVE.isNative || !NATIVE.widget) return;
+    if (!NATIVE.isNative) { carteSync(); return; }
+    if (!NATIVE.widget) return;
     clearTimeout(nativeSyncT);
     nativeSyncT = setTimeout(function () {
       try {
@@ -5406,6 +5408,66 @@
       } catch (x) { /* le widget ne doit jamais gêner l'app */ }
     }, 400);
   }
+  // Android (site installé ou Chrome) : la même carte, en notification. Dessin et boutons dans js/carte.js.
+  function carteOk() { return /Android/.test(navigator.userAgent) && "serviceWorker" in navigator && "Notification" in window; }
+  function carteOn() { return carteOk() && lsGet("gloups.daycard") === "1" && Notification.permission === "granted"; }
+  function carteSend(msg) { return navigator.serviceWorker.ready.then(function (r) { if (r.active) r.active.postMessage(msg); }).catch(function () {}); }
+  function carteSwitch() {
+    var b = switchBtn(carteOn(), "Carte sur l'écran verrouillé", "Dernier repas et boutons pour noter, sans déverrouiller", async function (v) {
+      if (v) {
+        var p = "denied"; try { p = await Notification.requestPermission(); } catch (e) { /* refusé */ }
+        if (p !== "granted") {
+          lsSet("gloups.daycard", null); b.replaceWith(carteSwitch());
+          toast("Notifications bloquées. Autorisez-les pour Gloups dans les réglages de Chrome, puis réessayez.", { error: true }); return;
+        }
+      }
+      lsSet("gloups.daycard", v ? "1" : null); track("action", v ? "carte_jour_on" : "carte_jour_off"); carteShown = false; carteSync();
+      if (v) toast("Carte affichée. Verrouillez le téléphone pour la voir.");
+    });
+    return b;
+  }
+  var carteT = null, carteShown = false;
+  function carteSync() {
+    if (!carteOk()) return;
+    clearTimeout(carteT);
+    carteT = setTimeout(async function () {
+      try {
+        if (!carteOn() || !S.user || !S.family || !S.child || !S.events || !fab.canWrite) {
+          if (carteShown !== null && (carteShown || !S.user || !carteOn())) { carteShown = null; carteSend({ carte: null }); }
+          return;
+        }
+        var se = (await sb.auth.getSession()).data.session; if (!se) return;
+        var now = Date.now(), from = now - 12 * 3600000, ms = function (t) { return new Date(t).getTime(); };
+        var mine = S.events.filter(function (e) { return e.child_id === S.child.id; });
+        var isFeed = function (e) { return CAT[e.type] === "repas"; };
+        var feed = mine.find(function (e) { return isFeed(e) && e.ended_at; });
+        var bottle = mine.find(function (e) { return e.type === "feed.bottle" && e.data && e.data.ml != null; });
+        var side = mine.find(function (e) { return e.type === "feed.breast" && e.data && (e.data.side === "left" || e.data.side === "right"); });
+        var runB = mine.find(function (e) { return !e.ended_at && e.type === "feed.breast"; }), runS = mine.find(function (e) { return !e.ended_at && e.type === "sleep"; });
+        // Sans biberon noté : 2e des quantités proposées sur iPhone selon l'âge
+        var age = S.child.birth_date ? (now - ms(S.child.birth_date + "T12:00:00")) / 86400000 : 30;
+        var usual = age < 21 ? 60 : age < 45 ? 90 : age < 90 ? 120 : age < 150 ? 150 : 180;
+        carteShown = true;
+        carteSend({
+          acces: { url: CFG.supabaseUrl, key: CFG.supabaseKey, token: se.access_token, exp: se.expires_at || 0 },
+          carte: {
+            child: S.child.first_name, childId: S.child.id, familyId: S.family.id,
+            feedAt: feed ? ms(feed.ended_at) : null, feedLabel: feed ? (feed.type === "feed.bottle" && feed.data && feed.data.ml != null ? "Biberon " + feed.data.ml + NB + "ml" : label(feed).replace("Tétée ", "Sein ")) : null,
+            bottleMl: bottle ? Math.max(30, Math.min(330, Math.round(+bottle.data.ml / 10) * 10)) : usual,
+            milk: bottle && (bottle.data.milk === "breastmilk" || bottle.data.milk === "formula") ? bottle.data.milk : null,
+            nextSide: side && side.data.side === "left" ? "right" : "left",
+            breast: runB ? { id: runB.id, side: runB.data && runB.data.side || "both", at: ms(runB.started_at) } : null,
+            sleep: runS ? { id: runS.id, at: ms(runS.started_at) } : null,
+            feeds: mine.filter(function (e) { return isFeed(e) && ms(e.started_at) > from; }).map(function (e) { return ms(e.started_at); }).slice(0, 30),
+            sleeps: mine.filter(function (e) { return e.type === "sleep" && e.ended_at && ms(e.ended_at) > from; }).map(function (e) { return [ms(e.started_at), ms(e.ended_at)]; }).slice(0, 24)
+          }
+        });
+      } catch (x) { /* la carte ne doit jamais gêner l'app */ }
+    }, 400);
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) {
+    if (e.data && e.data.gloups === "carte-envoyee" && S.family) refresh();
+  });
   async function flushWidgetQueue(ops) {
     if (!ops || !ops.length) return;
     for (var i = 0; i < ops.length; i++) {
@@ -5671,6 +5733,7 @@
     if (S.channel) sb.removeChannel(S.channel);
     await sb.auth.signOut();
     ["gloups.family", "gloups.child"].forEach(function (k) { lsSet(k, null); });
+    if (carteOk()) { carteShown = null; carteSend({ carte: null, efface: true }); }
     S.user = null; S.family = null; route();
   }
 
