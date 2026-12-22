@@ -98,6 +98,8 @@
       localStorage.setItem("sb-xdyiaitqqfetcrlhtzjw-auth-token", JSON.stringify({ access_token: "x.y.z", refresh_token: "r", expires_at: Math.floor(NOW / 1000) + 86400, expires_in: 86400, token_type: "bearer", user: USER }));
       localStorage.setItem("gloups.tour." + U, "done");
       localStorage.setItem("gloups.installHidden", "1");
+      // Invitation vers l'App Store : seulement avec fx=appstore (sinon elle s'ouvrirait pendant les autres étapes)
+      if (has("appstore")) localStorage.removeItem("gloups.asInvite"); else localStorage.setItem("gloups.asInvite", '{"done":true}');
     } else {
       localStorage.removeItem("sb-xdyiaitqqfetcrlhtzjw-auth-token");
     }
