@@ -975,6 +975,10 @@
       fab = document.querySelector(".fab-root.shown.can-write .fab"),
       avatar = q(".top .cav");
     if (dock) add(dock, "barre");
+    // minuteurs en cours et message en bas de l'écran : ils arrivent avec la barre
+    [document.querySelector(".pills"), document.getElementById("toast-root")].forEach((el) => {
+      if (el) add(el, "barre");
+    });
     if (fab) add(fab, "plus");
     parts = {
       blocks: blocks,

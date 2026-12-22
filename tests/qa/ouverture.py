@@ -14,7 +14,7 @@ NAMES = ["jour", "tetee", "bain", "bulles", "trait"]
 LAYOUT = """() => [...document.querySelectorAll('#app main > *, #app .tile, #app .cav, #app .strip > *, .fab, .dock-wrap')].map(e => {
   const r = e.getBoundingClientRect(), s = getComputedStyle(e);
   return [e.className, Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), e.matches('.now') ? '1' : s.opacity, s.visibility].join(' ') })"""
-LEFT = """() => [...document.querySelectorAll('#app *, .fab, .fab *')].filter(e => ['opacity', 'transform', 'scale', 'visibility'].some(p => e.style[p]) && !e.closest('.dock')).map(e => e.className).slice(0, 5)"""
+LEFT = """() => [...document.querySelectorAll('#app *, .fab, .fab *, .pills, #toast-root')].filter(e => ['opacity', 'transform', 'scale', 'visibility'].some(p => e.style[p]) && !e.closest('.dock')).map(e => e.className).slice(0, 5)"""
 GONE = "() => !document.getElementById('ouverture')"
 CASES = [(n, "ouv=%d" % i, "") for i, n in enumerate(NAMES)]
 CASES += [("%s-%s" % (n, k), "ouv=%d&%s" % (i, q), h) for i, n in enumerate(NAMES) for k, q, h in (("journal", "", "#/journal"), ("vide", "fx=empty", ""), ("deconnecte", "qa=anon", ""))]
