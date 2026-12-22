@@ -5174,24 +5174,26 @@
     var st = asInviteState();
     lsSet(ASI.KEY, JSON.stringify({ n: (st.n || 0) + 1, at: Date.now() }));
     track("action", "appstore_popup_vue");
-    var point = function (ic, title, text) {
-      return h("li", null, h("span", { class: "ic", "aria-hidden": "true" }, icon(ic, 20)), h("span", null, h("b", { text: title }), h("span", { text: text })));
-    };
     var badge = appStoreBadge("popup", true);
     badge.addEventListener("click", function () { lsSet(ASI.KEY, JSON.stringify({ done: true })); setTimeout(closeSheet, 400); });
+    var later = function () { track("action", "appstore_popup_plus_tard"); closeSheet(); };
     var mail = S.user.email;
-    openSheet("Gloups est sur l'App Store", h("div", { class: "asi" },
-      h("p", { class: "asi-lead", text: "L'app iPhone est gratuite et ajoute ce que le site ne peut pas faire :" }),
-      h("ul", { class: "asi-list" },
-        point("home", "Sur l'écran d'accueil", "Un widget avec le dernier repas et le sommeil, et des boutons pour lancer une tétée ou une sieste."),
-        point("pause", "Sur l'écran verrouillé", "Le minuteur en cours, à arrêter sans ouvrir l'app.")),
-      h("div", { class: "asi-keep" },
-        h("b", { text: "Vous gardez toutes vos saisies" }),
-        h("p", null, "Dans l'app, touchez ", h("b", { text: "Continuer avec Google" }), mail ? " et choisissez le même compte qu'ici :" : " et choisissez le même compte qu'ici."),
-        mail ? h("span", { class: "asi-mail", text: mail }) : null,
-        h("p", { class: "small", text: "N'utilisez pas « Continuer avec Apple » : cela peut créer un nouveau compte, vide." })),
-      badge,
-      h("button", { class: "btn ghost full", type: "button", onclick: function () { track("action", "appstore_popup_plus_tard"); closeSheet(); }, text: "Plus tard" })));
+    clearTimeout(toastTimer); toastRoot.replaceChildren();
+    var card = h("section", { class: "asi", role: "dialog", "aria-modal": "true", "aria-labelledby": "asi-t" },
+      h("div", { class: "asi-hero" }, h("img", { class: "asi-icon", src: "icons/icon.svg", alt: "", width: 92, height: 92, draggable: "false" })),
+      h("div", { class: "asi-body" },
+        h("h2", { id: "asi-t", class: "asi-title", text: "Gloups est arrivé sur l'App\u00a0Store" }),
+        h("p", { class: "asi-lead", text: "L'application officielle pour iPhone est disponible gratuitement, avec un widget pour l'écran d'accueil et le minuteur sur l'écran verrouillé." }),
+        h("div", { class: "asi-keep" },
+          h("p", null, "Téléchargez-la, puis connectez-vous avec ", h("b", { text: "le même compte Google" }), mail ? "\u00a0:" : "."),
+          mail ? h("span", { class: "asi-mail", text: mail }) : null,
+          h("p", { text: "Vous y retrouverez toutes vos saisies." })),
+        badge,
+        h("p", { class: "asi-note", text: "Se connecter avec Apple peut créer un nouveau compte, vide." }),
+        h("button", { class: "btn ghost full", type: "button", onclick: later, text: "Plus tard" })));
+    var bd = h("div", { class: "backdrop asi-bd", onclick: function (e) { if (e.target === bd) later(); } }, card);
+    fill(sheetRoot, bd);
+    document.documentElement.classList.add("sheet-open");
   }
 
   /* ---------- Visite guidée au premier lancement (v0.10.0) ---------- */

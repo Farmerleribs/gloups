@@ -1375,16 +1375,19 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .as-card .as-badge { margin-top: 8px; }
 .inapp.as .ia-body { gap: 18px; }
 .inapp.as .ia-skip { font-size: 15px; font-weight: 650; text-decoration: none; color: var(--ink); min-height: 48px; }
-/* Invitation vers l'app de l'App Store, dans la web app sur iPhone (v0.21.2) */
-.asi { display: flex; flex-direction: column; gap: 14px; }
-.asi-lead { font-size: 15px; line-height: 1.45; }
-.asi-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.asi-list li { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.4; }
-.asi-list .ic { flex: none; width: 40px; height: 40px; border-radius: 13px; background: var(--ok-bg); color: var(--green); display: flex; align-items: center; justify-content: center; }
-.asi-list li > span:last-child { display: flex; flex-direction: column; gap: 1px; color: var(--muted); }
-.asi-list b { color: var(--ink); font-size: 15px; }
-.asi-keep { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; line-height: 1.45; }
-.asi-keep > b { font-size: 16px; color: var(--ok); }
-.asi-keep .small { color: var(--muted); }
-.asi-mail { align-self: flex-start; max-width: 100%; overflow-wrap: anywhere; background: var(--ok-bg); color: var(--green); font-weight: 700; border-radius: 12px; padding: 6px 12px; }
-@media (max-height: 720px) { .asi { gap: 9px; } .asi-list { gap: 7px; } .asi-list .ic { width: 36px; height: 36px; } .asi-keep { padding: 10px 14px; gap: 5px; line-height: 1.38; } .asi .as-badge.big img { height: 48px; } }
+/* Annonce « Gloups est arrivé sur l'App Store », dans la web app sur iPhone (v0.21.2) */
+.asi-bd { align-items: center; padding: calc(16px + var(--safe-top)) 20px calc(16px + var(--safe-bottom)); }
+.asi { width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: var(--bg); border-radius: 30px; box-shadow: 0 24px 60px rgba(30,42,36,.28); text-align: center; animation: asi-in .42s cubic-bezier(.2,.9,.3,1.1) both; }
+.backdrop.closing .asi { animation: asi-out .22s cubic-bezier(.4,0,1,1) forwards; }
+@keyframes asi-in { from { opacity: 0; transform: translateY(16px) scale(.94); } }
+@keyframes asi-out { to { opacity: 0; transform: scale(.96); } }
+.asi-hero { background: var(--green); padding: 30px 0 28px; display: flex; justify-content: center; }
+.asi-icon { display: block; border-radius: 22px; box-shadow: 0 0 0 3px rgba(247,242,232,.9), 0 12px 28px rgba(0,0,0,.28); }
+.asi-body { padding: 24px 22px 10px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.asi-title { font-size: 26px; font-weight: 750; text-wrap: balance; }
+.asi-lead { font-size: 15.5px; line-height: 1.45; color: #2E3A33; }
+.asi-keep { width: 100%; background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 15px; line-height: 1.4; }
+.asi-mail { max-width: 100%; overflow-wrap: anywhere; background: var(--ok-bg); color: var(--green); font-weight: 700; border-radius: 12px; padding: 6px 12px; }
+.asi-note { font-size: 13px; line-height: 1.4; color: var(--muted); }
+@media (max-height: 720px) { .asi-hero { padding: 18px 0 16px; } .asi-icon { width: 72px; height: 72px; border-radius: 17px; } .asi-body { padding-top: 18px; gap: 12px; } .asi-title { font-size: 23px; } .asi-keep { padding: 11px 14px; gap: 6px; } }
+@media (prefers-reduced-motion: reduce) { .asi, .backdrop.closing .asi { animation-duration: .01s; } }

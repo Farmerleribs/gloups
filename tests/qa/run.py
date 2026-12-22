@@ -784,7 +784,7 @@ def run_all(d, rv):
     S("Rythme : toucher un jour ouvre le journal", lambda: d.tap(".rhythm .rrow:nth-child(5)"), lambda c: [] if c.get("hash") == "#/journal" else "Le journal ne s'ouvre pas (%s)" % c.get("hash"), wait=1200)
 
     # Invitation vers l'app de l'App Store (v0.21.2) : web app sur iPhone, une fois connecté
-    S("App Store : invitation sur iPhone", lambda: d.open("qa=auth&fx=appstore"), lambda c: [] if d.exists(".sheet .asi .as-badge") and "test@example.com" in (js("__qa.text('.asi')") or "") else "Invitation App Store absente", wait=2600)
+    S("App Store : invitation sur iPhone", lambda: d.open("qa=auth&fx=appstore"), lambda c: [] if d.exists(".asi .as-badge") and "test@example.com" in (js("__qa.text('.asi')") or "") else "Invitation App Store absente", wait=2600)
     S("App Store : « Plus tard » referme et mémorise", lambda: d.tap(".asi .btn.ghost"), lambda c: [] if not d.exists(".asi") and js("JSON.parse(localStorage.getItem('gloups.asInvite')).n") == 1 else "L'invitation reste ouverte ou n'est pas mémorisée", wait=700)
 
     # 10. Invitation à donner son avis après une saisie
