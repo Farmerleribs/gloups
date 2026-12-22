@@ -48,7 +48,8 @@ jobs:
           xcodebuild -version
       - name: Préparer les fichiers embarqués
         run: |
-          brew install librsvg >/dev/null
+          # Sur Mac Intel, Homebrew compile librsvg pendant une heure. Il ne sert qu'aux icônes d'onglet, invisibles dans l'app.
+          if [ "$(uname -m)" = arm64 ]; then brew install librsvg >/dev/null; fi
           npm ci
           npm run sync
       - name: Compiler pour le simulateur
@@ -101,7 +102,8 @@ jobs:
           xcodebuild -version
       - name: Préparer les fichiers embarqués
         run: |
-          brew install librsvg >/dev/null
+          # Sur Mac Intel, Homebrew compile librsvg pendant une heure. Il ne sert qu'aux icônes d'onglet, invisibles dans l'app.
+          if [ "$(uname -m)" = arm64 ]; then brew install librsvg >/dev/null; fi
           npm ci
           npm run sync
       - name: Clé API App Store Connect
