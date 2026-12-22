@@ -40,10 +40,17 @@ struct Banc: View {
     func read() {
         let raw = GloupsShared.store?.string(forKey: GloupsShared.queueKey) ?? "[]"
         let q = (try? JSONSerialization.jsonObject(with: Data(raw.utf8))) as? [[String: Any]] ?? []
-        queue = "file:" + q.map { o in
+        var names: [String] = []
+        for o in q {
             let d = o["data"] as? [String: Any] ?? [:]
-            let more = d["ml"].map { "\($0)" } ?? d["side"].map { "\($0)" } ?? (d["pee"].map { p in "\((p as? Bool) == true ? "p" : "")\((d["poo"] as? Bool) == true ? "s" : "")" } ?? "")
-            return "\(o["op"] ?? "")-\(o["type"] ?? "")-\(more)"
-        }.joined(separator: ",")
+            var more = ""
+            if let ml = d["ml"] as? Int { more = String(ml) }
+            if let side = d["side"] as? String { more = side }
+            if d["pee"] as? Bool == true { more += "p" }
+            if d["poo"] as? Bool == true { more += "s" }
+            let op = o["op"] as? String ?? "", type = o["type"] as? String ?? ""
+            names.append([op, type, more].joined(separator: "-"))
+        }
+        queue = "file:" + names.joined(separator: ",")
     }
 }

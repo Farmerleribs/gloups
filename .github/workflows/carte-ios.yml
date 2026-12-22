@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         version: [avant, apres]
-        os: [macos-26]
+        os: [macos-26, macos-15]
     name: ${{ matrix.version }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -42,7 +42,7 @@ jobs:
       - name: Filmer le parcours
         run: |
           cd tests/ios-carte && mkdir -p out
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d,reverse=True) for x in d[k] if 'iPhone 17' in x['name']))")
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d,reverse=True) for x in d[k] if 'iPhone 1' in x['name']))")
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID"
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force out/film.mp4 & REC=$!
           R=0
