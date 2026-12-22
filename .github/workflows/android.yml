@@ -1,0 +1,51 @@
+name: Captures Android (écran verrouillé)
+
+# Lance un vrai Android simulé avec le vrai Chrome, et photographie la carte Gloups. Ne publie rien.
+on:
+  push:
+    branches: ["claude/project-thread-8d9pzb"]
+    paths: ["prototypes/android-notifications/**", "tests/android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  captures:
+    name: Android ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Logique de la carte
+        run: node --test tests/android/carte.test.js
+      - name: Police du site
+        run: |
+          mkdir -p /tmp/pkg fonts && cd /tmp/pkg && npm pack @fontsource-variable/google-sans-flex@5.3.2 >/dev/null && tar xzf *.tgz
+          cp package/files/google-sans-flex-latin-wght-normal.woff2 "$GITHUB_WORKSPACE/fonts/google-sans-flex.woff2" || ls package/files | head -40
+      - name: Accélération de l'émulateur
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: pip install websocket-client
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            python3 -m http.server 8765 >/dev/null 2>&1 & sleep 2; python3 tests/android/run.py captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "android-${{ matrix.api }}", path: captures, retention-days: 14 }
