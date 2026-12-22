@@ -4909,12 +4909,36 @@
       })))
     ];
   }
+  // Effet de la pop-up « Gloups est arrivé sur l'App Store », personne par personne (30 derniers jours)
+  function adminPopup(P) {
+    var did = function (p, re) { return (p.features || []).some(function (x) { return re.test(x); }); };
+    var seen = P.filter(function (p) { return did(p, /^action:appstore_popup_vue$/); });
+    var steps = [
+      { k: "Connecté dans l'app", c: "#1F5C4F", t: function (p) { return did(p, /^action:connexion_(google|apple)_app$/); } },
+      { k: "App Store touché", c: "#4A4190", t: function (p) { return did(p, /^action:appstore_popup$/); } },
+      { k: "Plus tard", c: "#8A5212", t: function (p) { return did(p, /^action:appstore_popup_plus_tard$/); } },
+      { k: "Vue, sans réponse", c: "#5B655D", t: function () { return true; } }
+    ];
+    var last = function (p) { return steps.filter(function (s) { return s.t(p); })[0]; };
+    var n = function (i) { return seen.filter(steps[i].t).length; };
+    return h("section", { class: "card adm-popup" },
+      h("div", null, h("b", { text: "Pop-up App Store" }), h("div", { class: "small muted", text: "Utilisateurs du site sur iPhone, 30 derniers jours" })),
+      seen.length ? [
+        hbarRows([["Pop-up vue", seen.length, "#5B655D"], ["App Store touché", n(1), "#4A4190"], ["Connecté dans l'app", n(0), "#1F5C4F"], ["Plus tard", n(2), "#E9A35B"]]),
+        h("div", { class: "stack", vars: { gap: "0" } }, seen.map(function (p) {
+          var s = last(p);
+          return h("button", { type: "button", class: "adm-poprow", onclick: function () { sheetPerson(p); } }, h("b", { text: personName(p) }), h("span", { class: "adm-st", vars: { color: s.c }, text: s.k }));
+        }))
+      ] : h("span", { class: "small muted", text: "Personne n'a encore vu la pop-up." }),
+      h("span", { class: "small muted", text: "Apple ne dit pas qui télécharge : la première connexion dans l'app sert de preuve." }));
+  }
   function adminUsage(P, d, hours) {
     var tracked = P.filter(function (p) { return p.tracked && p.days30 > 0; });
     var feats = FEATS.map(function (f) { var k = tracked.filter(function (p) { return f[1](p.features || [], p); }).length; return [f[0], k]; });
     var bt = { repas: 0, couches: 0, sommeil: 0, pleurs: 0, autres: 0 }; P.forEach(function (p) { Object.keys(bt).forEach(function (k) { bt[k] += (p.by_type || {})[k] || 0; }); });
     var mxh = Math.max(1, Math.max.apply(null, hours || [0]));
     return [
+      adminPopup(P),
       h("section", { class: "card" }, h("div", null, h("b", { text: "Fonctions utilisées" }), h("div", { class: "small muted", text: "Comptes suivis actifs sur 30 jours : " + tracked.length })),
         tracked.length ? feats.map(function (f) {
           var pc = Math.round(f[1] / tracked.length * 100);
