@@ -130,6 +130,10 @@ struct GloupsTimerAttributes: ActivityAttributes {
 // iOS limite une Activité à 8 h : elle est recréée à chaque mise à jour au-delà de 6 h.
 enum GloupsDay {
     static let startedKey = "gloups.day.started"
+    static let holdKey = "gloups.day.hold"
+
+    // La confirmation reste affichée 2 s, même si l'app se réveille et met la carte à jour pendant ce temps
+    static func holdConfirmation() { GloupsShared.store?.set(Date().timeIntervalSince1970 + 2, forKey: holdKey) }
 
     // Quatre quantités en multiples de 30 ml (une mesure de lait), selon l'âge (Axel : 30, 60, 90, 120 à 1 semaine)
     static func steps(ageDays: Int?) -> [Int] {
@@ -185,6 +189,7 @@ enum GloupsDay {
             let started = GloupsShared.store?.double(forKey: startedKey) ?? 0
             let fresh = Date().timeIntervalSince1970 - started < 6 * 3600
             if fresh, let a = days.first(where: { $0.activityState == .active }) {
+                if a.content.state.day?.step == "ok", Date().timeIntervalSince1970 < GloupsShared.store?.double(forKey: holdKey) ?? 0 { return }
                 var keep = st
                 if let cur = a.content.state.day, ["repas", "biberon", "couche"].contains(cur.step), var nd = keep.day {
                     nd.step = cur.step; nd.q = cur.q; keep.day = nd

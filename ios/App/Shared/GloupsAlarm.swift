@@ -38,8 +38,8 @@ enum GloupsAlarm {
     }
 
     // Repas noté depuis l'écran verrouillé ou le widget, sans ouvrir l'app : l'alarme suit
-    static func mealLogged(child: String, start: Date?, end: Date?) async {
-        guard var p = plan, p.on, p.child == child else { return }
+    static func mealLogged(_ concerned: Bool, child: String, start: Date?, end: Date?) async {
+        guard concerned, var p = plan, p.on, p.child == child else { return }
         p.at = end.map { ((p.fromEnd ? $0 : (start ?? $0)).addingTimeInterval(Double(p.minutes) * 60)).timeIntervalSince1970 }
         #if canImport(AlarmKit)
         if #available(iOS 26.0, *) { try? await GloupsAlarmKit.queue.apply(p) }

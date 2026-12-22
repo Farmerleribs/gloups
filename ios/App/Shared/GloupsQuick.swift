@@ -15,9 +15,11 @@ enum GloupsQuick {
         #if canImport(ActivityKit)
         // Navigation dans la carte de l'écran verrouillé : rien n'est enregistré
         if action.hasPrefix("ui:") { await GloupsDay.setStep(String(action.dropFirst(3)) == "idle" ? "" : String(action.dropFirst(3))); return }
-        if action.hasPrefix("bq:"), let q = Int(action.dropFirst(3)) { await GloupsDay.setStep("biberon", q: q, hit: q) }
         #endif
         guard var s = GloupsShared.loadSummary(), let auth = GloupsShared.loadAuth() else { return }
+        #if canImport(ActivityKit)
+        if action.hasPrefix("bq:"), let q = Int(action.dropFirst(3)) { await GloupsDay.setStep("biberon", q: q, hit: q) }
+        #endif
         let now = Date(), at = GloupsShared.iso(now)
         var ops: [[String: Any]] = []
         func newId() -> String { UUID().uuidString.lowercased() }
@@ -83,25 +85,39 @@ enum GloupsQuick {
         default: return
         }
         GloupsShared.saveSummary(s)
+        // L'envoi part en parallèle : la carte n'attend jamais le réseau pour réagir
+        let batch = ops
+        async let sent: Void = flush(batch, auth)
         // Repas noté ici : l'alarme du prochain repas se décale (tétée en cours : elle attend la fin)
-        let breast = ops.contains { $0["type"] as? String == "feed.breast" }
-        if s.runBreastId != nil { if breast { await GloupsAlarm.mealLogged(child: auth.child, start: nil, end: nil) } }
-        else if s.feedAt == at { await GloupsAlarm.mealLogged(child: auth.child, start: startedBreast ?? now, end: now) }
-        for op in ops { if !(await send(op, auth)) { enqueue(op) } }
-        // Pleurs arrêtés depuis l'écran verrouillé : leur minuteur n'est pas suivi dans le résumé, on le ferme directement
-        if let stopped = ops.first(where: { $0["op"] as? String == "stop" })?["id"] as? String { await endActivity(stopped) }
-        await syncActivity(s, child: auth.childName ?? s.child ?? "")
+        let breast = ops.contains { $0["type"] as? String == "feed.breast" }, fed = s.runBreastId == nil && s.feedAt == at
+        let mealStart: Date? = fed ? (startedBreast ?? now) : nil, mealEnd: Date? = fed ? now : nil
+        async let shifted: Void = GloupsAlarm.mealLogged(fed || breast, child: auth.child, start: mealStart, end: mealEnd)
         #if canImport(ActivityKit)
         if let ok = ok {
-            WidgetCenter.shared.reloadAllTimelines()
+            // Le temps de voir la goutte se remplir avant la confirmation
+            if action.hasPrefix("bq:") { try? await Task.sleep(nanoseconds: 420_000_000) }
+            GloupsDay.holdConfirmation()
             await GloupsDay.setStep("ok", okTitle: ok.0, okSub: ok.1)
+            WidgetCenter.shared.reloadAllTimelines()
             try? await Task.sleep(nanoseconds: 2_200_000_000)
-            await GloupsDay.setStep("")
+            await GloupsDay.sync()   // retour au repos ; recrée la carte si iOS l'a retirée entre-temps
+            _ = await (sent, shifted)
             return
         }
+        #endif
+        // Pleurs arrêtés depuis l'écran verrouillé : leur minuteur n'est pas suivi dans le résumé, on le ferme directement
+        if let stopped = batch.first(where: { $0["op"] as? String == "stop" })?["id"] as? String { await endActivity(stopped) }
+        await syncActivity(s, child: auth.childName ?? s.child ?? "")
+        #if canImport(ActivityKit)
         await GloupsDay.sync()
         #endif
         WidgetCenter.shared.reloadAllTimelines()
+        _ = await (sent, shifted)
+    }
+
+    // Envoie les saisies dans l'ordre ; celles qui ne passent pas attendent la prochaine ouverture de l'app
+    static func flush(_ ops: [[String: Any]], _ auth: GloupsShared.Auth) async {
+        for op in ops { if !(await send(op, auth)) { enqueue(op) } }
     }
 
     static func send(_ op: [String: Any], _ auth: GloupsShared.Auth) async -> Bool {
@@ -154,7 +170,7 @@ enum GloupsQuick {
             var id: String? = nil, kind = "", title = "", startedAt = Date()
             if let b = s.runBreastId { id = b; kind = "feed.breast"; title = s.runBreastSide == "left" ? "Sein gauche" : "Sein droit"; startedAt = GloupsShared.date(s.feedAt) ?? Date() }
             else if let z = s.runSleepId { id = z; kind = "sleep"; title = "Sommeil"; startedAt = GloupsShared.date(s.sleepAt) ?? Date() }
-            for a in Activity<GloupsTimerAttributes>.activities where a.attributes.eventId != id && a.attributes.kind != "cry" { await a.end(nil, dismissalPolicy: .immediate) }
+            for a in Activity<GloupsTimerAttributes>.activities where a.attributes.eventId != id && a.attributes.kind != "cry" && (id != nil || a.attributes.kind != "day") { await a.end(nil, dismissalPolicy: .immediate) }
             guard let eid = id, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
             let state = GloupsTimerAttributes.ContentState(title: title, startedAt: startedAt)
             if let a = Activity<GloupsTimerAttributes>.activities.first(where: { $0.attributes.eventId == eid }) {

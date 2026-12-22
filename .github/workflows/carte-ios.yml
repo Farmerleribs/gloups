@@ -1,0 +1,67 @@
+name: Carte de l'écran verrouillé (simulateur)
+
+# Filme la carte dans un vrai écran verrouillé d'iPhone simulé, avant et après la modification.
+on:
+  push:
+    branches: [claude/project-thread-rhxf25]
+    paths: ["ios/App/GloupsWidget/**", "ios/App/Shared/**", "tests/ios-carte/**", ".github/workflows/carte-ios.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: carte-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  carte:
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [avant, apres]
+        os: [macos-26, macos-15]
+    name: ${{ matrix.version }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Reprendre l'ancienne carte
+        if: matrix.version == 'avant'
+        run: |
+          git checkout 3e3bbaa -- ios/App/GloupsWidget/GloupsWidget.swift ios/App/Shared
+      - name: Sans notifications Apple (le banc n'est pas signé)
+        run: |
+          sed -i '' -E 's/static var pushType: PushType\? \{.*/static var pushType: PushType? { nil }/' ios/App/Shared/GloupsLivePush.swift && grep -n "var pushType" ios/App/Shared/GloupsLivePush.swift
+      - name: Compiler
+        run: |
+          set -o pipefail
+          brew install xcodegen ffmpeg >/dev/null
+          cd tests/ios-carte && xcodegen generate
+          xcodebuild -project Carte.xcodeproj -scheme Carte -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=$(uname -m) build-for-testing > xb.log 2>&1 || { grep -n -B2 -A8 "error:" xb.log | head -120; tail -30 xb.log; exit 1; }
+      - name: Filmer le parcours
+        run: |
+          cd tests/ios-carte && mkdir -p out
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d,reverse=True) for x in d[k] if 'iPhone 1' in x['name']))")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID"
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force out/film.mp4 & REC=$!
+          R=0
+          xcodebuild -project Carte.xcodeproj -scheme Carte -destination "id=$UDID" -derivedDataPath build ARCHS=$(uname -m) \
+            -resultBundlePath out/r.xcresult test-without-building > out/test.log 2>&1 || R=$?
+          kill -INT $REC; wait $REC || true
+          grep -E "ETAT|VU |TOUCHER|FILE |error:|passed|failed" out/test.log | cut -c1-400 | head -80
+          xcrun xcresulttool export attachments --path out/r.xcresult --output-path out/captures || true
+          rm -rf out/r.xcresult
+          exit $R
+      - name: Film réduit dans le journal (base64)
+        if: always()
+        run: |
+          cd tests/ios-carte/out
+          ffprobe -v error -show_entries stream=width,height,duration,avg_frame_rate -of csv film.mp4
+          ffmpeg -v error -i film.mp4 -an -vf "crop=iw:ih*0.42:0:ih*0.55,scale=600:-2" -fps_mode vfr -c:v libx264 -crf 25 -preset medium petit.mp4
+          ls -l petit.mp4
+          echo DEBUT_FILM; base64 -b 4000 -i petit.mp4; echo FIN_FILM
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "carte-${{ matrix.version }}-${{ matrix.os }}", path: tests/ios-carte/out, retention-days: 7 }
