@@ -254,6 +254,23 @@
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
 
+  /* ---------- Alarme du prochain repas : bêta seulement (js/alarme.js) ---------- */
+  var ALARM = BETA && window.GLOUPS_ALARME ? window.GLOUPS_ALARME({
+    h: h, vib: vib, dur: dur, lsGet: lsGet, lsSet: lsSet, native: false, root: document.getElementById("app"),
+    toast: function (m, o) { toast(m, o); }, track: function (a, b) { track(a, b); }, switchBtn: function (a, b, c, d) { return switchBtn(a, b, c, d); },
+    ready: function () { return !S.loading && !!S.user && !!S.child; },
+    childId: function () { return S.child ? S.child.id : null; }, childName: function () { return S.child ? S.child.first_name : ""; },
+    // Dernier repas : tétée (même en cours), biberon ou repas solide ; le tire-lait n'en est pas un
+    lastMeal: function () { return S.events.filter(function (e) { return CAT[e.type] === "repas" && e.type !== "feed.pump"; }).sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); })[0] || null; },
+    typing: function () { return !!sheetRoot.firstChild || isField(document.activeElement); },
+    // Jumeaux : l'alarme peut concerner l'enfant qui n'est pas affiché, on repasse d'abord sur lui
+    openFeed: async function (id) {
+      var c = S.children.find(function (x) { return x.id === id; });
+      if (c && S.child.id !== c.id) { S.child = c; MEAS = null; lsSet("gloups.child", c.id); await loadEvents(); route(); }
+      sheetFeed();
+    }, redraw: function () { route(); }
+  }) : null;
+
   /* ---------- Rendu ---------- */
   var appEl = document.getElementById("app");
   var sheetRoot = document.getElementById("sheet-root");
@@ -1106,6 +1123,7 @@
       suiviCard(canWrite),
       divSoonCard(canWrite),
       !sleeping ? napCard(canWrite) : null,
+      ALARM && canWrite ? ALARM.card() : null,
       nextApptCard(),
       h("section", { class: "stack", vars: { gap: "8px" } },
         h("span", { class: "eyebrow", text: "En ce moment" }),
@@ -4710,7 +4728,8 @@
         h("button", { class: "btn full", onclick: function () { location.hash = "#/"; setTimeout(function () { startTour(true); }, 700); }, text: "Revoir la visite guidée" }),
         NATIVE.isNative && NATIVE.widget ? switchBtn(lsGet("gloups.daycard") === "1", "Carte sur l'écran verrouillé", "Dernier repas et boutons Repas, Couche, Dodo, sans déverrouiller", function (v) {
           lsSet("gloups.daycard", v ? "1" : null); track("action", v ? "carte_jour_on" : "carte_jour_off"); nativeSync();
-        }) : null),
+        }) : null,
+        ALARM && S.role !== "lecture" ? ALARM.settings() : null),
       agendaSection(),
       h("section", { class: "card" }, h("b", { class: "title-m", text: "Aide" }),
         h("button", { class: "btn full", onclick: function () { sheetAvis("reglages"); }, text: "Donner mon avis" }),
@@ -5399,8 +5418,9 @@
   function route() {
     if (S.loading) return;
     nativeSync();
+    if (ALARM && S.child) ALARM.sync();
     // Un geste est en cours (glisser une ligne, décaler un minuteur) : on redessine juste après, pas sous le doigt
-    if (document.querySelector(".swipe.moving, .pill.drag")) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
+    if (document.querySelector(".swipe.moving, .pill.drag") || (ALARM && ALARM.busy())) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
     // Menu + ouvert : un rafraîchissement (chaque minute, saisie de l'autre parent, choix de l'enfant) ne doit pas le refermer
     if (fab.el && fab.level) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
     if (!S.user) { if (BETA) { screenBetaGate(); return; } screenWelcome(); return; }

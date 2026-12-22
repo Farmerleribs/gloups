@@ -46,6 +46,12 @@
     [b - 140, b - 620, b - 1100].forEach(function (m, k) { events.push(ev("h" + d + "d" + k, "diaper", m, m, { pee: true, poo: k === 1 })); });
   }
   events.forEach(function (e) { if (Date.parse(e.ended_at) < Date.parse(e.started_at)) { var t = e.started_at; e.started_at = e.ended_at; e.ended_at = t; } });
+  // Alarme du repas (bêta) : active le canal bêta ; « sonne » place la fin du dernier repas pour que l'alarme de 2 h tombe 8 s après l'ouverture
+  if (has("alarme") || has("sonne")) {
+    var cfg; Object.defineProperty(window, "GLOUPS_CONFIG", { configurable: true, get: function () { return cfg; }, set: function (v) { v.channel = "beta"; cfg = v; } });
+    try { if (has("sonne")) localStorage.setItem("gloups.alarme", JSON.stringify({ on: true, m: 120, child: CH, vol: 1 })); else if (!has("garde")) localStorage.removeItem("gloups.alarme"); } catch (e) { /* rien */ }
+  }
+  if (has("sonne")) events.forEach(function (e) { if (e.id === "e2") { e.started_at = iso(135); e.ended_at = iso(120 - 8 / 60); } });
   if (has("nosleep")) events = events.filter(function (e) { return e.id !== "e1"; });
   if (has("longbreast")) events.push(ev("e9", "feed.breast", 100, null, { side: "right" }));   // minuteur de tétée oublié (plus de 1 h 20)
   // Diversification : Auguste a 5 mois, repas solides des dernières semaines (une 1re fois hier, réaction pas encore demandée)
