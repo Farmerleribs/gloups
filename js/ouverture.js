@@ -539,7 +539,8 @@
           blush: 1.1,
         });
         // la vague de devant est une fenêtre sur la page
-        g.hole(() => wave(lv, 0, 1));
+        if (x < 0) back(lv, 0, 1, C.creme);
+        else g.hole(() => wave(lv, 0, 1));
         g.word(lv + 33 * u, t - 1.0, { a: 1 - seg(e, 0, 0.22), col: C.nuit });
         // reflet et bulles
         c.strokeStyle = "rgba(255,253,248,.95)";
@@ -1080,6 +1081,7 @@
   }
   function resize() {
     size();
+    if (X < 0) scene.draw(G, Math.min(T, scene.I), T, -1);
     if (X >= 0) collect();
   }
   function hurry() {
@@ -1088,6 +1090,7 @@
   window.addEventListener("resize", resize);
   document.addEventListener("pointerdown", hurry, true);
   size();
+  scene.draw(G, 0, 0, -1); // première image tout de suite : l'app n'apparaît jamais avant l'animation
   raf = requestAnimationFrame(frame);
 
   window.GLOUPS_OUVERTURE = {
