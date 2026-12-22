@@ -139,7 +139,7 @@ jobs:
 
   rapport:
     name: Rapport
-    needs: [safari, iphone, clavier]
+    needs: [ouverture, safari, iphone, clavier]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
@@ -150,6 +150,12 @@ jobs:
         run: |
           pip install pillow
           python3 tests/qa/report.py tests/qa/out /tmp/site
+          python3 -c "
+          import glob, os
+          from PIL import Image
+          os.makedirs('/tmp/site/ouverture', exist_ok=True)
+          for f in glob.glob('tests/qa/out/ouverture/**/*.png', recursive=True):
+              im = Image.open(f).convert('RGB'); im.thumbnail((480, 1040)); im.save('/tmp/site/ouverture/' + os.path.basename(f)[:-4] + '.jpg', quality=72)"
       - name: Publier le rapport sur la branche rapport-tests${{ github.ref_name == 'beta' && '-beta' || '' }}
         run: |
           cd /tmp/site
