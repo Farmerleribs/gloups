@@ -30,7 +30,8 @@ jobs:
         if: matrix.version == 'avant'
         run: git checkout 3e3bbaa -- ios/App/GloupsWidget/GloupsWidget.swift ios/App/Shared
       - name: Sans notifications Apple (le banc n'est pas signé)
-        run: sed -i '' -E 's/static var pushType: PushType\? \{.*/static var pushType: PushType? { nil }/' ios/App/Shared/GloupsLivePush.swift && grep -n "var pushType" ios/App/Shared/GloupsLivePush.swift
+        run: |
+          sed -i '' -E 's/static var pushType: PushType\? \{.*/static var pushType: PushType? { nil }/' ios/App/Shared/GloupsLivePush.swift && grep -n "var pushType" ios/App/Shared/GloupsLivePush.swift
       - name: Compiler
         run: |
           set -o pipefail
