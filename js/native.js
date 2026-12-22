@@ -101,15 +101,20 @@
   document.documentElement.classList.add("native");
   document.addEventListener("DOMContentLoaded", function () {
     // Barre d'état : texte clair sur le vert de l'accueil, foncé sur le crème du reste de l'app
-    var last = null;
+    var last = null, OUV = window.GLOUPS_OUVERTURE;
     function bar() {
-      var dark = !!document.querySelector("main.wl:not(.hello)");
+      var dark = !!(OUV && OUV.dark()) || !!document.querySelector("main.wl:not(.hello)");
       var style = dark ? "DARK" : "LIGHT";
       if (style !== last) { last = style; try { StatusBar.setStyle({ style: style }); } catch (e) {} }
     }
     bar();
     var app = document.getElementById("app");
     if (app) new MutationObserver(bar).observe(app, { childList: true });
-    setTimeout(function () { try { Splash.hide(); } catch (e) {} }, 300);
+    window.addEventListener("gloups:ouverture", bar);
+    // Animation d'ouverture : sa première image est identique à l'écran de lancement, on retire celui-ci puis elle démarre
+    setTimeout(function () {
+      var go = function () { if (OUV) OUV.start(); };
+      try { Promise.resolve(Splash.hide({ fadeOutDuration: 150 })).then(go, go); } catch (e) { go(); }
+    }, OUV ? 80 : 300);
   });
 })();
