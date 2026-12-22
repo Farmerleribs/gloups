@@ -24,7 +24,7 @@ final class CarteTests: XCTestCase {
         print("VU", text, ok, String(format: "%.1f s", Date().timeIntervalSince(t)))
         XCTAssertTrue(ok, "texte absent : \(text)\n" + board.debugDescription, line: line)
     }
-    func idle(line: UInt = #line) { sees("Dernier repas", line: line); XCTAssertTrue(button("Dodo").waitForExistence(timeout: 5), line: line) }
+    func idle(line: UInt = #line) { sees("Dernier repas il y a", line: line); XCTAssertTrue(button("Dodo").waitForExistence(timeout: 5), line: line) }
 
     func testParcours() {
         continueAfterFailure = false

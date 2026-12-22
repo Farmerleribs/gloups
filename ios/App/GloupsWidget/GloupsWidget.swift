@@ -312,11 +312,13 @@ private struct DayAction {
     let action: String
 }
 
+// « 2h 30min » : avance seul, minute par minute, sans réveiller l'app (iOS 18)
 struct DayAgo: View {
     let f: Date
     var body: some View {
         if #available(iOS 18.0, *) {
-            Text(.currentDate, format: .reference(to: f, allowedFields: [.hour, .minute], maxFieldCount: 2, thresholdField: .minute))
+            Text(TimeDataSource<Date>.durationOffset(to: f),
+                 format: .units(allowed: [.hours, .minutes], width: .narrow, fractionalPart: .hide(rounded: .down)))
         } else {
             Text(f, style: .relative)
         }
@@ -353,6 +355,9 @@ struct DayHeader: View {
         }
     }
 
+    // Heure du dernier repas, seulement au repos
+    private var lastFeed: Date? { d.step.isEmpty ? d.feedAt : nil }
+
     var body: some View {
         let ok = d.step == "ok", inside = ["repas", "biberon", "couche"].contains(d.step)
         HStack(spacing: 14) {
@@ -362,10 +367,22 @@ struct DayHeader: View {
                 .foregroundStyle(amber)
                 .frame(width: ok ? nil : 44, height: ok ? nil : 44)
                 .background(Circle().fill(Color.white.opacity(ok ? 0 : 0.12)))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline).foregroundStyle(cream).lineLimit(1)
-                Text(subtitle).font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
-                    .minimumScaleFactor(d.step == "biberon" ? 0.8 : 1)
+            ZStack(alignment: .leading) {
+                if let f = lastFeed {
+                    // Au repos : le temps écoulé d'abord, l'heure en petit à droite (Axel, 22/12)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Dernier repas il y a").font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
+                        DayAgo(f: f).font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(cream).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .transition(AnyTransition(.blurReplace).animation(DayMotion.swap))
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(.headline).foregroundStyle(cream).lineLimit(1)
+                        Text(subtitle).font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
+                            .minimumScaleFactor(d.step == "biberon" ? 0.8 : 1)
+                    }
+                    .transition(AnyTransition(.blurReplace).animation(DayMotion.swap))
+                }
             }
             Spacer(minLength: 6)
             if inside {
@@ -379,11 +396,14 @@ struct DayHeader: View {
                 .buttonStyle(.plain)
                 .transition(.asymmetric(insertion: .scale(scale: 0.6).combined(with: .opacity).animation(DayMotion.pop(1)),
                                         removal: .opacity.animation(DayMotion.leave)))
-            } else if !ok, let f = d.feedAt {
-                DayAgo(f: f).font(.title3.weight(.semibold).monospacedDigit()).foregroundStyle(cream)
-                    .multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.7).frame(maxWidth: 120, alignment: .trailing)
-                    .transition(.asymmetric(insertion: .opacity.animation(DayMotion.swap.delay(0.1)),
-                                            removal: .opacity.animation(DayMotion.leave)))
+            } else if let f = lastFeed {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(f, style: .time)
+                    Text(d.feedLabel ?? "")
+                }
+                .font(.footnote).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
+                .transition(.asymmetric(insertion: .opacity.animation(DayMotion.swap.delay(0.1)),
+                                        removal: .opacity.animation(DayMotion.leave)))
             }
         }
         .animation(DayMotion.swap, value: d.step)
