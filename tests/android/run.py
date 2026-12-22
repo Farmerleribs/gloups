@@ -16,12 +16,12 @@ def sh(cmd, check=False):
     return r.stdout.strip()
 def adb(*a): return subprocess.run(["adb", *a], capture_output=True, text=True, timeout=180).stdout.strip()
 
-def shot(name, note=""):
+def shot(name, note="", zones=True):
     with open(f"{OUT}/{name}.png", "wb") as f: subprocess.run(["adb", "exec-out", "screencap -p"], stdout=f, timeout=60)
-    report["etapes"].append({"capture": name, "note": note, "verrouille": locked()}); print("capture", name, note, flush=True)
+    report["etapes"].append({"capture": name, "note": note, "verrouille": locked(), "zones": zones and {n.get("text") or n.get("content-desc"): n.get("bounds") for n in nodes() if (n.get("text") or n.get("content-desc")) and (n.get("clickable") == "true" or n.get("class", "").endswith(("Button", "TextView")))} or {}}); print("capture", name, note, flush=True)
 
 def nodes():
-    for _ in range(4):
+    for _ in range(3):
         sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml")
         x = sh("cat /sdcard/u.xml")
         if x.startswith("<?xml"):
@@ -67,11 +67,18 @@ def lock():
 def unlock(pin=None):
     sh("input keyevent 224; wm dismiss-keyguard"); time.sleep(2)
     if pin: sh(f"input text {pin}; input keyevent 66"); time.sleep(2)
+CHEVRON = None
+def expand_chrono():
+    """Déplie sans lire l'écran : le chevron est au même endroit que sur la carte au repos."""
+    sh(f"input tap {CHEVRON[0]} {CHEVRON[1]}"); time.sleep(2)
+def sombre(on): sh("cmd uimode night " + ("yes" if on else "no")); time.sleep(3)
 def expand():
     # Déplie la notification si ses boutons ne sont pas visibles
     if find(r"^(Repas|Arrêter|Réveil)$", 1): return True
     p = find(r"^(Développer|Expand)$", 2)
-    if p: sh(f"input tap {p[0]} {p[1]}"); time.sleep(2)
+    if p:
+        global CHEVRON; CHEVRON = p
+        sh(f"input tap {p[0]} {p[1]}"); time.sleep(2)
     return bool(find(r"^(Repas|Arrêter|Réveil)$", 2))
 
 def main():
@@ -110,15 +117,17 @@ def main():
     tap(r"\+ 30 ml"); shot("07-biberon-corrige")
     report["toujours_verrouille"] = locked(); report["textes_apres_biberon"] = texts()
     for name, etat in [("08-tetee", "{run:{id:'x',type:'feed.breast',side:'left',at:Date.now()-8*60000}}"), ("09-dodo", "{run:{id:'x',type:'sleep',at:Date.now()-42*60000}}"),
-                       ("10-couche", "{step:'couche'}"), ("11-illustree", "{illustree:true}")]:
+                       ("09b-autre", "{step:'autre'}"), ("10-couche", "{step:'couche'}"), ("11-illustree", "{illustree:true}")]:
         unlock("1234"); sh(f"am start -n {CHROME}/com.google.android.apps.chrome.Main"); time.sleep(3)
         try: print(name, page.js(f"afficher({etat})"), flush=True)
         except Exception:
             page = open_page(); print(name, page.js(f"afficher({etat})"), flush=True)
         time.sleep(3); lock(); expand(); shot(name)
+        if name == "10-couche": tap("^Pipi$"); shot("10b-couche-notee")
+        if name == "11-illustree": sombre(True); shot("11b-illustree-sombre"); sombre(False)
         if name == "08-tetee": tap("^Changer de sein$"); shot("08b-changer-de-sein"); report["change_sein_verrouille"] = locked()
     # Chrome fermé : le bouton doit encore réveiller la carte
-    unlock("1234"); sh("input keyevent 3"); sh(f"am kill {CHROME}"); time.sleep(3)
+    unlock("1234"); sh("input keyevent 3"); sh(f"kill -9 $(pidof {CHROME})"); time.sleep(4)
     report["chrome_ferme"] = sh(f"pidof {CHROME}") == ""
     lock(); expand(); tap(r"^Repas$", wait=6); shot("12-bouton-chrome-ferme"); report["reponse_chrome_ferme"] = bool(find(r"^Nouveau repas$", 3))
     unlock("1234"); page = open_page(); report["journal"] = page.js("journal()")
@@ -127,6 +136,7 @@ def main():
 def natif():
     """Le second prototype : une petite app Android, avec la carte de l'iPhone redessinée."""
     pkg = "info.gloups.proto"
+    sh(f"am force-stop {CHROME}"); time.sleep(1)  # retire la carte web, pour photographier l'app seule
     print(adb("install", "-r", "-g", sys.argv[2]), flush=True)
     sh("cmd notification cancel_all 2>/dev/null; locksettings set-pin 1234")
     def etat(args=""): sh(f"am broadcast -n {pkg}/.Etat {args}"); time.sleep(2)
@@ -136,11 +146,13 @@ def natif():
     if p: sh(f"input tap {p[0]} {p[1]}"); time.sleep(.7); shot("24-app-note"); time.sleep(3); shot("25-app-retour")
     report["app_toujours_verrouille"] = locked()
     tap("^Couche$"); shot("26-app-couche")
-    etat("--es run g --el depuis 8"); lock(); expand(); shot("27-app-tetee")
-    etat("--es run sommeil --el depuis 42"); lock(); expand(); shot("28-app-dodo")
+    tap("^Pipi$", wait=.7); shot("26b-app-couche-notee", zones=False); time.sleep(3)
+    sombre(True); shot("26c-app-repos-sombre"); sombre(False)
+    for nom, args in (("27-app-tetee", "--es run g --el depuis 8"), ("28-app-dodo", "--es run sommeil --el depuis 42")):
+        etat(args); lock(); shot(nom + "-repliee", zones=False); expand_chrono(); shot(nom, zones=False)
     # Balayer la carte sur l'écran verrouillé : elle doit rester
-    p = find("^(Réveil|Sommeil)$", 2)
-    if p: sh(f"input swipe 200 {p[1]-60} 1050 {p[1]-60} 150"); time.sleep(2); report["app_resiste_au_balayage"] = bool(find("^Sommeil$", 2)); shot("29-app-balayee")
+    etat(); lock(); p = find("^Dernier repas$", 3)
+    if p: sh(f"input swipe 250 {p[1]} 1060 {p[1]} 150"); time.sleep(2); report["app_resiste_au_balayage"] = bool(find("^Dernier repas$", 2))
     # Film du parcours
     etat(); lock(); expand()
     f = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 24 --bit-rate 6000000 /sdcard/f.mp4"]); time.sleep(2)
