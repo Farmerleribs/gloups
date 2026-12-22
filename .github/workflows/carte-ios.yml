@@ -18,8 +18,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [avant, apres]
-        os: [macos-26, macos-15]
+        version: [apres]
+        os: [macos-26, macos-15, macos-26-intel]
     name: ${{ matrix.version }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -50,7 +50,7 @@ jobs:
           xcodebuild -project Carte.xcodeproj -scheme Carte -destination "id=$UDID" -derivedDataPath build ARCHS=$(uname -m) \
             -resultBundlePath out/r.xcresult test-without-building > out/test.log 2>&1 || R=$?
           kill -INT $REC; wait $REC || true
-          grep -E "ETAT|VU |TOUCHER|FILE |error:|passed|failed" out/test.log | cut -c1-400 | head -80
+          grep -E "ETAT|DUREES|VU |TOUCHER|FILE |error:|passed|failed" out/test.log | cut -c1-400 | head -80
           xcrun xcresulttool export attachments --path out/r.xcresult --output-path out/captures || true
           rm -rf out/r.xcresult
           exit $R

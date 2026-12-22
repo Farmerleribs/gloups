@@ -31,6 +31,7 @@ final class CarteTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["Banc"].waitForExistence(timeout: 30))
         Thread.sleep(forTimeInterval: 2)
+        print("DUREES", app.staticTexts["durees"].label)
         print("ETAT", app.staticTexts["etat"].label); shot("0-app")
         press("pressLockButton"); Thread.sleep(forTimeInterval: 1.5)
         XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)

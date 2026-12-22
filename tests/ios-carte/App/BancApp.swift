@@ -25,7 +25,7 @@ struct Banc: View {
     @State private var queue = ""
     @State private var state = ""
     var body: some View {
-        VStack { Text("Banc"); Text(state).accessibilityIdentifier("etat"); Text(queue).accessibilityIdentifier("file") }
+        VStack { Text("Banc"); Text(durees()).accessibilityIdentifier("durees"); Text(state).accessibilityIdentifier("etat"); Text(queue).accessibilityIdentifier("file") }
             .task {
                 await GloupsDay.sync()
                 let n = Activity<GloupsTimerAttributes>.activities.count
@@ -36,6 +36,22 @@ struct Banc: View {
                 }
             }
             .onChange(of: phase, initial: true) { _, _ in read() }
+    }
+    // Écritures possibles de « il y a 2 h 30 » en français
+    func durees() -> String {
+        let fr = Locale(identifier: "fr_FR")
+        var out: [String] = []
+        for m in [0, 12, 60, 150, 605] {
+            let d = Duration.seconds(m * 60 + 5)
+            out.append(d.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated).locale(fr)))
+            out.append(d.formatted(.units(allowed: [.hours, .minutes], width: .narrow).locale(fr)))
+            if #available(iOS 18.0, *) {
+                let f: SystemFormatStyle.DateOffset = .offset(to: Date().addingTimeInterval(-Double(m * 60 + 5)), allowedFields: [.hour, .minute], maxFieldCount: 2)
+                let a: AttributedString = f.locale(fr).format(Date())
+                out.append(String(a.characters))
+            }
+        }
+        return out.joined(separator: " | ")
     }
     func read() {
         let raw = GloupsShared.store?.string(forKey: GloupsShared.queueKey) ?? "[]"
