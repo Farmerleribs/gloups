@@ -143,12 +143,18 @@
       card = h("section", { class: "al-card", "aria-label": "Alarme du prochain repas" }, cv, sr, range, zone, btns);
       // Glisser la lune. Un défilement vertical commencé sur l'arc reste un défilement : rien ne change tant que le doigt n'est pas parti de côté.
       const at = (e) => (e.clientX - card.getBoundingClientRect().left - (ARC_X - INSET)) / (card.clientWidth - 2 * (ARC_X - INSET));
+      const onMoon = (e) => Math.abs(at(e) - pos.v) * card.clientWidth < 44;
+      // Un pouce ne va jamais tout droit : dès que son arc descendait un peu, le téléphone prenait le geste pour un défilement et la lune s'arrêtait.
+      // Doigt posé sur la lune, ou déjà parti de côté : le geste est à la lune jusqu'au bout.
+      zone.addEventListener("touchstart", (e) => { if (e.touches.length === 1 && onMoon(e.touches[0]) && e.cancelable) e.preventDefault(); }, { passive: false });
+      zone.addEventListener("touchmove", (e) => { if (drag && (drag.near || drag.go) && e.cancelable) e.preventDefault(); }, { passive: false });
       const move = (e) => { const p = cl(at(e) + drag.o); pos.to(p, 34, 0.9); setM(LO + p * (HI - LO), true); };
-      zone.addEventListener("pointerdown", (e) => { if (e.button) return; const p = at(e), near = Math.abs(p - pos.v) * card.clientWidth < 44; drag = { id: e.pointerId, x: e.clientX, o: near ? pos.v - p : 0, near, m0: st.m, go: false }; if (near) { grab.to(1); app.vib(6); } try { zone.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } });
+      zone.addEventListener("pointerdown", (e) => { if (e.button || drag) return; const p = at(e), near = onMoon(e); drag = { id: e.pointerId, x: e.clientX, o: near ? pos.v - p : 0, near, m0: st.m, go: false }; if (near) { grab.to(1); app.vib(6); } try { zone.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } });
       zone.addEventListener("pointermove", (e) => { if (!drag || e.pointerId !== drag.id) return; if (!drag.go) { if (Math.abs(e.clientX - drag.x) < 4) return; drag.go = true; grab.to(1); } move(e); });
       const end = (e) => {
         if (!drag || e.pointerId !== drag.id) return; const d = drag; grab.to(0);
-        if (e.type === "pointercancel") { drag = null; setM(d.m0); return; }
+        // Geste interrompu par le téléphone : on garde l'heure atteinte si la lune était tenue, sinon c'était un défilement et rien ne change
+        if (e.type === "pointercancel" && !(d.near && d.go)) { drag = null; setM(d.m0); return; }
         if (!d.go && !d.near) move(e);
         const used = d.go || !d.near; drag = null; pos.to((st.m - LO) / (HI - LO), 14, 0.6); if (used) { app.track("action", "alarme_delai"); if (!mine()) arm(true); else { compute(); ripple({}); labels(); } }
       };

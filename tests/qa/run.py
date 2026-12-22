@@ -800,6 +800,10 @@ def run_all(d, rv):
     def lune():
         d.drag(".al-zone", fx=0.5, fy=0.5, dx=60, dy=3, ms=400)
     S("Alarme du repas : glisser la lune met l'alarme", lune, lambda c: ([] if al("on") and al("m") > 210 and al("at") else ["Glisser la lune n'a pas réglé l'alarme (%s min)" % al("m")]) + ([] if c.get("hash") in ("", "#/", "#/home") else ["Le glissé a changé d'onglet"]), wait=900)
+    # Un pouce descend un peu en glissant : tenue, la lune garde le geste ; ailleurs sur l'arc, un défilement reste un défilement
+    tenue = """(function (dx) { var z = document.querySelector('.al-zone'), c = document.querySelector('.al-card').getBoundingClientRect(), m = JSON.parse(localStorage.getItem('gloups.alarme')).m;
+      var x = c.left + 28 + (m - 120) / 180 * (c.width - 56) + dx, e = new Event('touchstart', { bubbles: true, cancelable: true }); e.touches = [{ clientX: x, clientY: c.top + 98 }]; z.dispatchEvent(e); return e.defaultPrevented; })"""
+    S("Alarme du repas : la lune tenue ne s'arrête pas en route", None, lambda c: ([] if js(tenue + "(0)") else ["Le téléphone peut encore prendre le geste pour un défilement"]) + (["Impossible de faire défiler la page depuis l'arc"] if js(tenue + "(-120)") else []), shot=False)
     S("Alarme du repas : un rafraîchissement garde le réglage", lambda: js("document.dispatchEvent(new Event('visibilitychange'))"), lambda c: [] if d.exists(".al-card") and al("on") and js("document.querySelector('.al-card .al-sw').getAttribute('aria-checked')") == "true" else "La carte a perdu son réglage", wait=1200, shot=False)
     S("Alarme du repas : écran Sonnerie", lambda: d.tap(".al-card .al-spk"), lambda c: [] if d.exists(".al-full .al-tones") else "L'écran Sonnerie ne s'ouvre pas", wait=1200)
     S("Alarme du repas : choisir la Harpe", lambda: d.tap(".al-tones button:nth-child(3)"), lambda c: [] if al("tone") == 2 else "La sonnerie n'a pas changé", shot=False)
