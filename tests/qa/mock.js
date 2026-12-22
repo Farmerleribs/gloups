@@ -7,6 +7,8 @@
   var FX = (P.get("fx") || "").split(",");   // empty, nosleep, avis, insta, android, longbreast
   var U = "11111111-1111-1111-1111-111111111111", C2 = "22222222-2222-2222-2222-222222222222";
   var F = "aaaaaaaa-0000-0000-0000-000000000001", CH = "bbbbbbbb-0000-0000-0000-000000000001", CH2 = "cccccccc-2222-2222-2222-222222222222";
+  // Animation d'ouverture : coupée pour la revue des écrans, jouée avec ?ouv=0 à 4
+  window.GLOUPS_OUV = P.has("ouv") ? Number(P.get("ouv")) : "off";
   var NOW = Date.now();
   function iso(m) { return new Date(NOW - m * 60000).toISOString(); }
   function fut(m) { return new Date(NOW + m * 60000).toISOString(); }

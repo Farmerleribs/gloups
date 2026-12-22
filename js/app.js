@@ -1035,7 +1035,7 @@
       ok));
   }
   function screenHome() {
-    setTimeout(askHealthConsent, 1500);
+    setTimeout(askHealthConsent, 1500 + openingLeft());
     var c = S.child;
     if (!c) { mount(h("main", { class: "screen plain" }, h("h1", { class: "title-l", text: "Aucun enfant" }), S.role === "parent" ? familyForm(addChild, { childOnly: true }) : h("p", { text: "Demandez à un parent d'ajouter l'enfant." }))); return; }
     var today = startOfDay(new Date()).getTime();
@@ -5303,7 +5303,7 @@
     else if (r === "google-agenda") screenGcal();
     else if (r === "installer") screenInstall();
     else if (r === "admin" && S.isAdmin) screenAdmin();
-    else { screenHome(); if (!TOUR.on) setTimeout(function () { if (!location.hash.replace(/^#\/?/, "")) startTour(false); }, 900); }
+    else { screenHome(); if (!TOUR.on) setTimeout(function () { if (!location.hash.replace(/^#\/?/, "")) startTour(false); }, 900 + openingLeft()); }
     if (ENTER) { if (trendsEnter) trendsPrev = prevIdx; else afterEnter(r, prevIdx); }
     ENTER = false;
   }
@@ -5457,6 +5457,10 @@
     setTimeout(function () { input.focus(); }, 50);
   }
 
+  // Animation d'ouverture (js/ouverture.js) : l'écran est prêt, elle peut se transformer en accueil
+  function opened() { if (window.GLOUPS_OUVERTURE) window.GLOUPS_OUVERTURE.ready(); }
+  function openingLeft() { return window.GLOUPS_OUVERTURE ? window.GLOUPS_OUVERTURE.left() : 0; }
+
   async function boot(reload) {
     S.loading = true;
     try {
@@ -5490,10 +5494,12 @@
     } catch (e) {
       S.loading = false;
       mount(h("main", { class: "screen plain" }, logo(), h("h1", { class: "title-l", text: "Connexion impossible" }), h("p", { class: "muted", text: errMsg(e) }), h("button", { class: "btn primary", onclick: function () { boot(); }, text: "Réessayer" })));
+      opened();
       return;
     }
     S.loading = false;
     route();
+    opened();
   }
   // Suppression définitive du compte (exigence App Store) : export proposé avant
   function sheetDeleteAccount() {

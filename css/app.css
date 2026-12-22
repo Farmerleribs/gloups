@@ -48,8 +48,10 @@ p { margin: 0; }
 
 #app { max-width: 520px; margin: 0 auto; min-height: 100dvh; position: relative; }
 
-.splash { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 22px; font-weight: 700; }
-.splash img { border-radius: 20px; }
+/* Lancement : même image que l'écran de lancement iPhone (icône centrée), puis animation (js/ouverture.js) */
+.splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--green); }
+.splash img { width: 20.413vh; height: 20.413vh; }
+#ouverture { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1000; touch-action: none; }
 .noscript { padding: 24px; }
 
 /* Mise en page des écrans */

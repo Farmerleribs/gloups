@@ -23,7 +23,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path in ("/", "/index.html"):
             html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
             html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', "", html)
-            html = html.replace('<script src="js/config.js"></script>', '<script src="tests/qa/mock.js"></script>\n<script src="js/config.js"></script>', 1)
+            html = html.replace('<script src="js/ouverture.js"></script>', '<script src="tests/qa/mock.js"></script>\n<script src="js/ouverture.js"></script>', 1)
             body = html.encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
