@@ -4707,8 +4707,8 @@
       h("section", { class: "card" }, h("b", { class: "title-m", text: "Cet appareil" }),
         h("a", { href: "#/installer", class: "btn full", text: isStandalone() ? "App installée ✓" : "Installer sur l'écran d'accueil" }),
         h("button", { class: "btn full", onclick: function () { location.hash = "#/"; setTimeout(function () { startTour(true); }, 700); }, text: "Revoir la visite guidée" }),
-        NATIVE.isNative && NATIVE.widget ? switchBtn(lsGet("gloups.daycard") === "1", "Carte sur l'écran verrouillé", "Dernier repas et boutons Repas, Couche, Dodo, sans déverrouiller", function (v) {
-          lsSet("gloups.daycard", v ? "1" : null); track("action", v ? "carte_jour_on" : "carte_jour_off"); nativeSync();
+        NATIVE.isNative && NATIVE.widget ? switchBtn(lsGet("gloups.daycard") !== "0", "Carte sur l'écran verrouillé", "Dernier repas et boutons Repas, Couche, Dodo, sans déverrouiller", function (v) {
+          lsSet("gloups.daycard", v ? "1" : "0"); track("action", v ? "carte_jour_on" : "carte_jour_off"); nativeSync();
         }) : null),
       agendaSection(),
       h("section", { class: "card" }, h("b", { class: "title-m", text: "Aide" }),
@@ -5346,7 +5346,8 @@
         // Carte « journée en direct » de l'écran verrouillé : frise des 12 dernières heures et des 3 prochaines
         var nowMs = Date.now(), from = nowMs - 12 * 3600000, span = 15 * 60, mn = function (t) { return Math.round((t - from) / 60000); };
         var day = null;
-        if (lsGet("gloups.daycard") === "1") {
+        // Activée par défaut sur iPhone ; « 0 » = désactivée par la personne dans Réglages
+        if (lsGet("gloups.daycard") !== "0") {
           var sl = [], fd = [];
           mine.forEach(function (e) {
             var a = new Date(e.started_at).getTime(), b = e.ended_at ? new Date(e.ended_at).getTime() : nowMs;
