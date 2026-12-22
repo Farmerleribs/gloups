@@ -109,6 +109,7 @@ def main():
     page.js("[...document.querySelectorAll('[role=switch]')].find(b=>/verrouill/.test(b.textContent)).click()", wait=False); time.sleep(3); shot("01-demande-autorisation")
     tap(r"^(Autoriser|Allow)$"); time.sleep(2); shot("02-reglage-active")
     sh("locksettings set-pin 1234"); time.sleep(2)
+    sh("input keyevent 3"); time.sleep(2)  # écran d'accueil : sinon Android relance aussitôt Chrome, resté au premier plan
     lock(); shot("03-verrouille-tel-quel"); verifie("carte sur l'écran verrouillé", expand()); shot("04-verrouille-depliee")
     # Chrome arrêté : tout passe par le service worker, téléphone verrouillé
     sh(f"kill -9 $(pidof {CHROME})"); time.sleep(3); verifie("Chrome arrêté", sh(f"pidof {CHROME}") == "")
