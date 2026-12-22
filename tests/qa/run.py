@@ -426,6 +426,10 @@ class Review:
         return rep
 
 
+# Page de connexion : le badge App Store reste entièrement visible au-dessus de la carte
+BADGE_LIBRE = "(function(){var b=document.querySelector('.as-hero .as-badge'),c=document.querySelector('.wl-card');return !!b&&!!c&&c.getBoundingClientRect().top-b.getBoundingClientRect().bottom>=10;})()"
+
+
 def same_pos(base):
     def f(chk):
         p = chk.get("pos") or {}
@@ -575,7 +579,7 @@ def run_all(d, rv):
     js = d.js
 
     # 1. Arrivée sans compte
-    S("Accueil sans compte (Safari)", lambda: d.open("qa=anon"), lambda c: [] if d.exists("main.wl") else "Écran d'accueil absent")
+    S("Accueil sans compte (Safari)", lambda: d.open("qa=anon"), lambda c: [] if d.exists("main.wl") and js(BADGE_LIBRE) else "Écran d'accueil absent ou badge App Store recouvert par la carte", wait=1600)
     S("Arrivée depuis Instagram (iPhone)", lambda: d.open("qa=anon&fx=insta"), lambda c: [] if d.exists("main.wl.inapp") and not d.exists(".wl-gbox") else "Écran Instagram absent ou boutons de connexion visibles")
     S("Instagram : « Continuer dans Instagram quand même »", lambda: d.tap(".ia-skip"), lambda c: [] if d.exists("main.wl") and not d.exists("main.wl.inapp") else "L'écran d'accueil habituel n'apparaît pas")
     S("Arrivée depuis Instagram (Android)", lambda: d.open("qa=anon&fx=android"), lambda c: [] if d.exists(".ia-guide .btn.primary") else "Bouton « Ouvrir dans le navigateur » absent")
