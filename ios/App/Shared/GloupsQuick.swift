@@ -15,9 +15,11 @@ enum GloupsQuick {
         #if canImport(ActivityKit)
         // Navigation dans la carte de l'écran verrouillé : rien n'est enregistré
         if action.hasPrefix("ui:") { await GloupsDay.setStep(String(action.dropFirst(3)) == "idle" ? "" : String(action.dropFirst(3))); return }
-        if action.hasPrefix("bq:"), let q = Int(action.dropFirst(3)) { await GloupsDay.setStep("biberon", q: q, hit: q) }
         #endif
         guard var s = GloupsShared.loadSummary(), let auth = GloupsShared.loadAuth() else { return }
+        #if canImport(ActivityKit)
+        if action.hasPrefix("bq:"), let q = Int(action.dropFirst(3)) { await GloupsDay.setStep("biberon", q: q, hit: q) }
+        #endif
         let now = Date(), at = GloupsShared.iso(now)
         var ops: [[String: Any]] = []
         func newId() -> String { UUID().uuidString.lowercased() }
@@ -82,21 +84,34 @@ enum GloupsQuick {
         default: return
         }
         GloupsShared.saveSummary(s)
-        for op in ops { if !(await send(op, auth)) { enqueue(op) } }
-        // Pleurs arrêtés depuis l'écran verrouillé : leur minuteur n'est pas suivi dans le résumé, on le ferme directement
-        if let stopped = ops.first(where: { $0["op"] as? String == "stop" })?["id"] as? String { await endActivity(stopped) }
-        await syncActivity(s, child: auth.childName ?? s.child ?? "")
+        // L'envoi part en parallèle : la carte n'attend jamais le réseau pour réagir
+        let batch = ops
+        async let sent: Void = flush(batch, auth)
         #if canImport(ActivityKit)
         if let ok = ok {
-            WidgetCenter.shared.reloadAllTimelines()
+            // Le temps de voir la goutte se remplir avant la confirmation
+            if action.hasPrefix("bq:") { try? await Task.sleep(nanoseconds: 420_000_000) }
             await GloupsDay.setStep("ok", okTitle: ok.0, okSub: ok.1)
+            WidgetCenter.shared.reloadAllTimelines()
             try? await Task.sleep(nanoseconds: 2_200_000_000)
             await GloupsDay.setStep("")
+            await sent
             return
         }
+        #endif
+        // Pleurs arrêtés depuis l'écran verrouillé : leur minuteur n'est pas suivi dans le résumé, on le ferme directement
+        if let stopped = batch.first(where: { $0["op"] as? String == "stop" })?["id"] as? String { await endActivity(stopped) }
+        await syncActivity(s, child: auth.childName ?? s.child ?? "")
+        #if canImport(ActivityKit)
         await GloupsDay.sync()
         #endif
         WidgetCenter.shared.reloadAllTimelines()
+        await sent
+    }
+
+    // Envoie les saisies dans l'ordre ; celles qui ne passent pas attendent la prochaine ouverture de l'app
+    static func flush(_ ops: [[String: Any]], _ auth: GloupsShared.Auth) async {
+        for op in ops { if !(await send(op, auth)) { enqueue(op) } }
     }
 
     static func send(_ op: [String: Any], _ auth: GloupsShared.Auth) async -> Bool {

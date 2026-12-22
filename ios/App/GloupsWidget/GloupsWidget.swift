@@ -292,27 +292,24 @@ struct TimerActions: View {
 
 // ---------- Carte permanente de l'écran verrouillé ----------
 // Même style que la carte du minuteur. Chaque toucher passe par GloupsQuickIntent, qui change l'étape
-// de la carte (repas, biberon, couche, confirmation) ; iOS anime le passage d'une étape à l'autre.
-private func dayPill(_ t: String, _ icon: String?, filled: Bool) -> some View {
-    HStack(spacing: 6) {
-        if let icon = icon { Image(systemName: icon).font(.subheadline.weight(.semibold)) }
-        Text(t).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-    }
-    .frame(maxWidth: .infinity, minHeight: 38)
-    .foregroundStyle(filled ? green : cream)
-    .background(Capsule().fill(filled ? amber : Color.white.opacity(0.14)))
+// de la carte (repas, biberon, couche, confirmation).
+// La carte garde la même ossature d'une étape à l'autre : l'en-tête et les capsules restent en place et
+// seul leur contenu change. Rien ne traverse la carte, et chaque élément a sa propre animation.
+// Limites d'iOS : 2 s au plus par animation, aucune en boucle.
+private enum DayMotion {
+    static let frame = Animation.smooth(duration: 0.38)
+    static let swap = Animation.smooth(duration: 0.32)
+    static let leave = Animation.easeOut(duration: 0.16)
+    static func pop(_ i: Int) -> Animation { .spring(response: 0.42, dampingFraction: 0.72).delay(0.05 + Double(i) * 0.05) }
+    static func fall(_ i: Int) -> Animation { .spring(response: 0.46, dampingFraction: 0.58).delay(0.04 + Double(i) * 0.06) }
+    static func pour(_ i: Int) -> Animation { .spring(response: 0.62, dampingFraction: 0.62).delay(0.22 + Double(i) * 0.07) }
+    static let hit = Animation.spring(response: 0.3, dampingFraction: 0.5)
 }
 
-private func roundButton(_ action: String, _ icon: String) -> some View {
-    Button(intent: GloupsQuickIntent(action: action)) {
-        Image(systemName: icon).font(.footnote.weight(.bold)).foregroundStyle(cream)
-            .frame(width: 32, height: 32).background(Circle().fill(Color.white.opacity(0.12)))
-    }.buttonStyle(.plain)
-}
-
-private func iconDisc(_ icon: String, _ size: CGFloat = 44) -> some View {
-    Image(systemName: icon).font(size > 40 ? .title2 : .title3).foregroundStyle(amber)
-        .frame(width: size, height: size).background(Circle().fill(Color.white.opacity(0.12)))
+private struct DayAction {
+    let label: String
+    let icon: String?
+    let action: String
 }
 
 struct DayAgo: View {
@@ -326,51 +323,90 @@ struct DayAgo: View {
     }
 }
 
-struct DayIdle: View {
+struct DayHeader: View {
     let child: String
     let d: GloupsTimerAttributes.DayState
+
+    private var symbol: String {
+        switch d.step {
+        case "biberon": return "waterbottle.fill"
+        case "couche", "ok": return "checkmark.circle"
+        default: return "fork.knife"
+        }
+    }
+    private var title: String {
+        switch d.step {
+        case "repas": return "Nouveau repas"
+        case "biberon": return "Biberon"
+        case "couche": return "Couche"
+        case "ok": return d.okTitle ?? "Noté"
+        default: return "Dernier repas"
+        }
+    }
+    private var subtitle: String {
+        switch d.step {
+        case "repas": return "Dernier : " + (d.feedLabel ?? "aucun").lowercased()
+        case "biberon": return "Quelle quantité a bu \(child) ?"
+        case "couche": return "Qu'y avait-il ?"
+        case "ok": return d.okSub ?? ""
+        default: return (d.feedLabel ?? "Aucun repas noté") + " · " + child
+        }
+    }
+
     var body: some View {
-        VStack(spacing: 13) {
-            HStack(spacing: 14) {
-                iconDisc("fork.knife")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Dernier repas").font(.headline).foregroundStyle(cream)
-                    Text((d.feedLabel ?? "Aucun repas noté") + " · " + child).font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
-                }
-                Spacer(minLength: 6)
-                if let f = d.feedAt {
-                    DayAgo(f: f).font(.title3.weight(.semibold).monospacedDigit()).foregroundStyle(cream)
-                        .multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.7).frame(maxWidth: 120, alignment: .trailing)
-                }
+        let ok = d.step == "ok", inside = ["repas", "biberon", "couche"].contains(d.step)
+        HStack(spacing: 14) {
+            Image(systemName: symbol)
+                .font(ok ? .system(size: 40, weight: .medium) : .title2)
+                .contentTransition(.symbolEffect(.replace))
+                .foregroundStyle(amber)
+                .frame(width: ok ? nil : 44, height: ok ? nil : 44)
+                .background(Circle().fill(Color.white.opacity(ok ? 0 : 0.12)))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline).foregroundStyle(cream).lineLimit(1)
+                Text(subtitle).font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
+                    .minimumScaleFactor(d.step == "biberon" ? 0.8 : 1)
             }
-            HStack(spacing: 8) {
-                Button(intent: GloupsQuickIntent(action: "ui:repas")) { dayPill("Repas", "drop.fill", filled: true) }.buttonStyle(.plain)
-                Button(intent: GloupsQuickIntent(action: "ui:couche")) { dayPill("Couche", "checkmark.circle", filled: false) }.buttonStyle(.plain)
-                Button(intent: GloupsQuickIntent(action: "sommeil")) { dayPill("Dodo", "moon.fill", filled: false) }.buttonStyle(.plain)
+            Spacer(minLength: 6)
+            if inside {
+                // Même bouton pour fermer et revenir : seul le symbole change
+                Button(intent: GloupsQuickIntent(action: d.step == "biberon" ? "ui:repas" : "ui:idle")) {
+                    Image(systemName: d.step == "biberon" ? "chevron.left" : "xmark")
+                        .contentTransition(.symbolEffect(.replace))
+                        .font(.footnote.weight(.bold)).foregroundStyle(cream)
+                        .frame(width: 32, height: 32).background(Circle().fill(Color.white.opacity(0.12)))
+                }
+                .buttonStyle(.plain)
+                .transition(.asymmetric(insertion: .scale(scale: 0.6).combined(with: .opacity).animation(DayMotion.pop(1)),
+                                        removal: .opacity.animation(DayMotion.leave)))
+            } else if !ok, let f = d.feedAt {
+                DayAgo(f: f).font(.title3.weight(.semibold).monospacedDigit()).foregroundStyle(cream)
+                    .multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.7).frame(maxWidth: 120, alignment: .trailing)
+                    .transition(.asymmetric(insertion: .opacity.animation(DayMotion.swap.delay(0.1)),
+                                            removal: .opacity.animation(DayMotion.leave)))
             }
         }
+        .animation(DayMotion.swap, value: d.step)
     }
 }
 
-struct DayRepas: View {
-    let d: GloupsTimerAttributes.DayState
+// Capsule fixe dont le texte et l'icône se fondent dans les suivants
+private struct DayPill: View {
+    let a: DayAction
+    let filled: Bool
+    let order: Int
     var body: some View {
-        VStack(spacing: 13) {
-            HStack(spacing: 14) {
-                iconDisc("fork.knife")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Nouveau repas").font(.headline).foregroundStyle(cream)
-                    Text("Dernier : " + (d.feedLabel ?? "aucun").lowercased()).font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
-                }
-                Spacer(minLength: 6)
-                roundButton("ui:idle", "xmark")
+        ZStack {
+            HStack(spacing: 6) {
+                if let icon = a.icon { Image(systemName: icon).font(.subheadline.weight(.semibold)) }
+                Text(a.label).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
             }
-            HStack(spacing: 8) {
-                Button(intent: GloupsQuickIntent(action: "ui:biberon")) { dayPill("Biberon", "waterbottle.fill", filled: true) }.buttonStyle(.plain)
-                Button(intent: GloupsQuickIntent(action: "g")) { dayPill("Sein G", "drop.fill", filled: false) }.buttonStyle(.plain)
-                Button(intent: GloupsQuickIntent(action: "d")) { dayPill("Sein D", "drop.fill", filled: false) }.buttonStyle(.plain)
-            }
+            .id(a.label)
+            .transition(AnyTransition(.blurReplace).animation(DayMotion.swap.delay(Double(order) * 0.04)))
         }
+        .frame(maxWidth: .infinity, minHeight: 38)
+        .foregroundStyle(filled ? green : cream)
+        .background(Capsule().fill(filled ? amber : Color.white.opacity(0.14)))
     }
 }
 
@@ -389,114 +425,116 @@ struct MilkDrop: Shape {
 }
 
 private let milkC = Color(red: 1, green: 0.973, blue: 0.918)
+private let dropSize = CGSize(width: 36, height: 46)
 
-// Gouttes de lait : un toucher enregistre le biberon, sans confirmation (Axel, 21/12)
-struct DayBottle: View {
-    let child: String
+// Le lait des gouttes. Toujours présent, invisible hors de l'étape Biberon : une vue qui vient d'apparaître
+// ne peut pas animer son contenu dans une Activité en direct, une vue déjà là peut faire monter son niveau.
+private struct DayMilk: View {
     let d: GloupsTimerAttributes.DayState
+    let qs: [Int]
     var body: some View {
-        let qs = d.qs.isEmpty ? [30, 60, 90, 120] : d.qs
-        VStack(spacing: 6) {
-            HStack(spacing: 14) {
-                iconDisc("waterbottle.fill")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Biberon").font(.headline).foregroundStyle(cream)
-                    Text("Quelle quantité a bu \(child) ?").font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)
-                }
-                Spacer(minLength: 6)
-                roundButton("ui:repas", "chevron.left")
-            }
-            HStack(spacing: 0) {
-                ForEach(Array(qs.enumerated()), id: \.offset) { i, v in
-                    let usual = v == d.q, hit = d.hit == v
-                    let level = hit ? 0.95 : 0.22 + 0.5 * Double(i) / Double(max(1, qs.count - 1))
-                    Button(intent: GloupsQuickIntent(action: "bq:\(v)")) {
-                        VStack(spacing: 2) {
-                            ZStack(alignment: .bottom) {
-                                MilkDrop().fill(Color.white.opacity(0.10))
-                                GeometryReader { g in
-                                    VStack(spacing: 0) {
-                                        Spacer(minLength: 0)
-                                        ZStack(alignment: .top) {
-                                            Rectangle().fill(LinearGradient(colors: [milkC, Color(red: 0.95, green: 0.87, blue: 0.74)], startPoint: .top, endPoint: .bottom))
-                                            Rectangle().fill(amber.opacity(0.55)).frame(height: 3)
-                                        }
-                                        .frame(height: g.size.height * level)
-                                    }
-                                }
-                                .clipShape(MilkDrop())
-                                MilkDrop().stroke(milkC.opacity(0.55), lineWidth: 1.5)
-                                Capsule().fill(Color.white.opacity(0.35)).frame(width: 5, height: 11).rotationEffect(.degrees(20))
-                                    .offset(x: -9, y: -17)
-                            }
-                            .frame(width: 36, height: 46)
-                            .shadow(color: amber.opacity(usual || hit ? 0.75 : 0), radius: 7)
-                            .scaleEffect(hit ? 1.15 : 1)
-                            Text("\(v)").font(.system(size: 15, weight: .bold).monospacedDigit())
-                                .foregroundStyle(usual || hit ? amber : cream)
-                        }
-                        .frame(maxWidth: .infinity).contentShape(Rectangle())
+        let on = d.step == "biberon"
+        HStack(spacing: 0) {
+            ForEach(Array(qs.enumerated()), id: \.offset) { i, v in
+                let hit = on && d.hit == v, glow = on && (hit || v == d.q)
+                let level = hit ? 0.95 : 0.22 + 0.5 * Double(i) / Double(max(1, qs.count - 1))
+                ZStack(alignment: .bottom) {
+                    MilkDrop().fill(Color.white.opacity(0.10))
+                    ZStack(alignment: .top) {
+                        Rectangle().fill(LinearGradient(colors: [milkC, Color(red: 0.95, green: 0.87, blue: 0.74)], startPoint: .top, endPoint: .bottom))
+                        Rectangle().fill(amber.opacity(0.55)).frame(height: 3)
                     }
-                    .buttonStyle(.plain)
-                    .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
-                    .animation(.spring(response: 0.45, dampingFraction: 0.55).delay(Double(i) * 0.08), value: d.step)
+                    .frame(height: on ? dropSize.height * level : 0)
+                    .animation(on ? DayMotion.pour(i) : DayMotion.leave, value: on)
+                    .animation(DayMotion.hit, value: hit)
                 }
+                .frame(width: dropSize.width, height: dropSize.height, alignment: .bottom)
+                .clipShape(MilkDrop())
+                .shadow(color: amber.opacity(glow ? 0.75 : 0), radius: 7)
+                .scaleEffect(hit ? 1.15 : 1)
+                .animation(DayMotion.hit, value: hit)
+                .offset(y: on ? 0 : -22)
+                .opacity(on ? 1 : 0)
+                .animation(on ? DayMotion.fall(i) : DayMotion.leave, value: on)
+                .frame(maxWidth: .infinity)
             }
         }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
-struct DayCouche: View {
+// Contour, reflet et quantité : un toucher enregistre le biberon, sans confirmation (Axel, 21/12)
+private struct DayDropButton: View {
+    let v: Int
+    let usual: Bool
+    let hit: Bool
     var body: some View {
-        VStack(spacing: 13) {
-            HStack(spacing: 14) {
-                iconDisc("checkmark.circle")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Couche").font(.headline).foregroundStyle(cream)
-                    Text("Qu'y avait-il ?").font(.subheadline).foregroundStyle(cream.opacity(0.7))
+        Button(intent: GloupsQuickIntent(action: "bq:\(v)")) {
+            VStack(spacing: 2) {
+                ZStack(alignment: .bottom) {
+                    MilkDrop().stroke(milkC.opacity(0.55), lineWidth: 1.5)
+                    Capsule().fill(Color.white.opacity(0.35)).frame(width: 5, height: 11).rotationEffect(.degrees(20))
+                        .offset(x: -9, y: -17)
                 }
-                Spacer(minLength: 6)
-                roundButton("ui:idle", "xmark")
+                .frame(width: dropSize.width, height: dropSize.height)
+                .scaleEffect(hit ? 1.15 : 1)
+                Text("\(v)").font(.system(size: 15, weight: .bold).monospacedDigit())
+                    .foregroundStyle(usual || hit ? amber : cream)
             }
-            HStack(spacing: 8) {
-                Button(intent: GloupsQuickIntent(action: "c:pipi")) { dayPill("Pipi", nil, filled: true) }.buttonStyle(.plain)
-                Button(intent: GloupsQuickIntent(action: "c:selles")) { dayPill("Selles", nil, filled: false) }.buttonStyle(.plain)
-                Button(intent: GloupsQuickIntent(action: "c:deux")) { dayPill("Les deux", nil, filled: false) }.buttonStyle(.plain)
-            }
+            .frame(maxWidth: .infinity).contentShape(Rectangle())
+            .animation(DayMotion.hit, value: hit)
         }
-    }
-}
-
-struct DayOk: View {
-    let d: GloupsTimerAttributes.DayState
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "checkmark.circle").font(.system(size: 40, weight: .medium)).foregroundStyle(amber)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(d.okTitle ?? "Noté").font(.headline).foregroundStyle(cream)
-                Text(d.okSub ?? "").font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
-            }
-            Spacer()
-        }
-        .padding(.vertical, 6)
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(v) ml")
     }
 }
 
 struct DayCard: View {
     let child: String
     let d: GloupsTimerAttributes.DayState
-    var body: some View {
-        Group {
-            switch d.step {
-            case "repas": DayRepas(d: d)
-            case "biberon": DayBottle(child: child, d: d)
-            case "couche": DayCouche()
-            case "ok": DayOk(d: d)
-            default: DayIdle(child: child, d: d)
-            }
+
+    private var actions: [DayAction] {
+        switch d.step {
+        case "biberon", "ok": return []
+        case "repas": return [DayAction(label: "Biberon", icon: "waterbottle.fill", action: "ui:biberon"),
+                              DayAction(label: "Sein G", icon: "drop.fill", action: "g"),
+                              DayAction(label: "Sein D", icon: "drop.fill", action: "d")]
+        case "couche": return [DayAction(label: "Pipi", icon: nil, action: "c:pipi"),
+                               DayAction(label: "Selles", icon: nil, action: "c:selles"),
+                               DayAction(label: "Les deux", icon: nil, action: "c:deux")]
+        default: return [DayAction(label: "Repas", icon: "drop.fill", action: "ui:repas"),
+                         DayAction(label: "Couche", icon: "checkmark.circle", action: "ui:couche"),
+                         DayAction(label: "Dodo", icon: "moon.fill", action: "sommeil")]
         }
-        .id(d.step)
-        .transition(.push(from: d.step.isEmpty || d.step == "ok" ? .leading : .trailing))
+    }
+
+    var body: some View {
+        let ok = d.step == "ok", bottle = d.step == "biberon"
+        let qs = d.qs.isEmpty ? [30, 60, 90, 120] : d.qs
+        VStack(spacing: ok ? 0 : bottle ? 6 : 13) {
+            DayHeader(child: child, d: d).padding(.vertical, ok ? 6 : 0)
+            ZStack(alignment: .top) {
+                Color.clear.frame(height: 0)
+                HStack(spacing: 8) {
+                    ForEach(Array(actions.enumerated()), id: \.offset) { i, a in
+                        Button(intent: GloupsQuickIntent(action: a.action)) { DayPill(a: a, filled: i == 0, order: i) }
+                            .buttonStyle(.plain)
+                            .transition(.asymmetric(insertion: .scale(scale: 0.8).combined(with: .opacity).animation(DayMotion.pop(i)),
+                                                    removal: .scale(scale: 0.92).combined(with: .opacity).animation(DayMotion.leave)))
+                    }
+                }
+                HStack(spacing: 0) {
+                    ForEach(Array((bottle ? qs : []).enumerated()), id: \.offset) { i, v in
+                        DayDropButton(v: v, usual: v == d.q, hit: d.hit == v)
+                            .transition(.asymmetric(insertion: .offset(y: -22).combined(with: .opacity).animation(DayMotion.fall(i)),
+                                                    removal: .opacity.animation(DayMotion.leave)))
+                    }
+                }
+            }
+            .background(alignment: .top) { DayMilk(d: d, qs: qs) }
+        }
+        .animation(DayMotion.frame, value: d.step)
     }
 }
 
