@@ -124,7 +124,35 @@ def main():
     unlock("1234"); page = open_page(); report["journal"] = page.js("journal()")
     sh("locksettings clear --old 1234")
 
-try: main()
+def natif():
+    """Le second prototype : une petite app Android, avec la carte de l'iPhone redessinée."""
+    pkg = "info.gloups.proto"
+    print(adb("install", "-r", "-g", sys.argv[2]), flush=True)
+    sh("cmd notification cancel_all 2>/dev/null; locksettings set-pin 1234")
+    def etat(args=""): sh(f"am broadcast -n {pkg}/.Etat {args}"); time.sleep(2)
+    etat(); lock(); shot("20-app-tel-quel", "App : écran allumé, rien touché"); expand(); shot("21-app-repos")
+    tap("^Repas$"); shot("22-app-repas"); tap("^Biberon$"); shot("23-app-gouttes")
+    p = find(r"^120( ml)?$", 3)
+    if p: sh(f"input tap {p[0]} {p[1]}"); time.sleep(.7); shot("24-app-note"); time.sleep(3); shot("25-app-retour")
+    report["app_toujours_verrouille"] = locked()
+    tap("^Couche$"); shot("26-app-couche")
+    etat("--es run g --el depuis 8"); lock(); expand(); shot("27-app-tetee")
+    etat("--es run sommeil --el depuis 42"); lock(); expand(); shot("28-app-dodo")
+    # Balayer la carte sur l'écran verrouillé : elle doit rester
+    p = find("^(Réveil|Sommeil)$", 2)
+    if p: sh(f"input swipe 200 {p[1]-60} 1050 {p[1]-60} 150"); time.sleep(2); report["app_resiste_au_balayage"] = bool(find("^Sommeil$", 2)); shot("29-app-balayee")
+    # Film du parcours
+    etat(); lock(); expand()
+    f = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 24 --bit-rate 6000000 /sdcard/f.mp4"]); time.sleep(2)
+    for rx in ("^Repas$", "^Biberon$", r"^120( ml)?$"): tap(rx, wait=1.2)
+    f.wait(60); time.sleep(2); adb("pull", "/sdcard/f.mp4", f"{OUT}/app-parcours.mp4")
+    sh("locksettings clear --old 1234")
+
+def essai(f):
+    try: f()
+    except Exception as e:
+        import traceback; traceback.print_exc(); report["problemes"].append(f.__name__ + " : " + repr(e)); shot("99-erreur-" + f.__name__)
+try: essai(main); essai(natif)
 except Exception as e:
     import traceback; traceback.print_exc(); report["problemes"].append(repr(e)); shot("99-erreur")
 finally:

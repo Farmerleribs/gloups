@@ -4,11 +4,11 @@ name: Captures Android (écran verrouillé)
 on:
   push:
     branches: ["claude/project-thread-8d9pzb"]
-    paths: ["prototypes/android-notifications/**", "tests/android/**", ".github/workflows/android.yml"]
+    paths: ["prototypes/**", "tests/android/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-${{ github.ref }}
@@ -36,6 +36,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - run: pip install websocket-client
+      - name: Compiler le prototype d'app
+        run: prototypes/android-native/build.sh /tmp/gloups-proto.apk
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -45,7 +47,22 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
-            python3 -m http.server 8765 >/dev/null 2>&1 & sleep 2; python3 tests/android/run.py captures
+            python3 -m http.server 8765 >/dev/null 2>&1 & sleep 2; python3 tests/android/run.py captures /tmp/gloups-proto.apk 2>&1 | tee run.log; cp run.log captures/
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "android-${{ matrix.api }}", path: captures, retention-days: 14 }
+
+  ranger:
+    name: Ranger les captures sur la branche
+    needs: captures
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}" }
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/c }
+      - run: |
+          rm -rf tests/android/captures && mkdir -p tests/android/captures && cp -r /tmp/c/* tests/android/captures/
+          git config user.name "gloups-tests" && git config user.email "tests@gloups.info"
+          git add -f tests/android/captures && git commit -qm "Captures Android de ${{ github.sha }}" && git push -q
