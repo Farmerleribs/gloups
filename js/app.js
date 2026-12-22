@@ -5147,6 +5147,53 @@
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); S.deferredInstall = e; });
 
   /* ---------- Navigation ---------- */
+  /* ---------- Web app sur iPhone : inviter vers l'app de l'App Store (v0.21.2) ----------
+     Pour les parents déjà connectés sur gloups.info (icône installée ou Safari). Jamais dans l'app, sur Android ou en bêta.
+     Le site ne propose que Google : le compte à reprendre dans l'app est donc toujours le compte Google, et son adresse est rappelée. */
+  var ASI = { shown: false, KEY: "gloups.asInvite", DAYS: 7, MAX: 3 };
+  function asInviteState() { try { return JSON.parse(lsGet(ASI.KEY)) || {}; } catch (e) { return {}; } }
+  function asInviteEligible() {
+    if (ASI.shown || NATIVE.isNative || BETA || inApp()) return false;
+    // iPhone sous iOS 17 ou plus : en dessous, le widget et ses boutons n'existent pas
+    var m = /iPhone OS (\d+)_/.exec(navigator.userAgent);
+    if (!m || +m[1] < 17) return false;
+    if (!S.user || !S.family || !S.events.length) return false;
+    var st = asInviteState();
+    return !st.done && (st.n || 0) < ASI.MAX && !(st.at && Date.now() - st.at < ASI.DAYS * 864e5);
+  }
+  function asInviteSoon() {
+    if (!asInviteEligible()) return;
+    setTimeout(function () {
+      // Jamais par-dessus un geste, une fiche ou la visite guidée : ce sera pour la prochaine ouverture
+      if (!asInviteEligible() || document.hidden || TOUR.on || !lsGet(tourKey()) || sheetRoot.firstChild || fab.level || location.hash.replace(/^#\/?/, "")) return;
+      showAsInvite();
+    }, 1600);
+  }
+  function showAsInvite() {
+    ASI.shown = true;
+    var st = asInviteState();
+    lsSet(ASI.KEY, JSON.stringify({ n: (st.n || 0) + 1, at: Date.now() }));
+    track("action", "appstore_popup_vue");
+    var point = function (ic, title, text) {
+      return h("li", null, h("span", { class: "ic", "aria-hidden": "true" }, icon(ic, 20)), h("span", null, h("b", { text: title }), h("span", { text: text })));
+    };
+    var badge = appStoreBadge("popup", true);
+    badge.addEventListener("click", function () { lsSet(ASI.KEY, JSON.stringify({ done: true })); setTimeout(closeSheet, 400); });
+    var mail = S.user.email;
+    openSheet("Gloups est sur l'App Store", h("div", { class: "asi" },
+      h("p", { class: "asi-lead", text: "L'app iPhone est gratuite et ajoute ce que le site ne peut pas faire :" }),
+      h("ul", { class: "asi-list" },
+        point("home", "Sur l'écran d'accueil", "Un widget avec le dernier repas et le sommeil, et des boutons pour lancer une tétée ou une sieste."),
+        point("pause", "Sur l'écran verrouillé", "Le minuteur en cours, à arrêter sans ouvrir l'app.")),
+      h("div", { class: "asi-keep" },
+        h("b", { text: "Vous gardez toutes vos saisies" }),
+        h("p", null, "Dans l'app, touchez ", h("b", { text: "Continuer avec Google" }), mail ? " et choisissez le même compte qu'ici :" : " et choisissez le même compte qu'ici."),
+        mail ? h("span", { class: "asi-mail", text: mail }) : null,
+        h("p", { class: "small", text: "N'utilisez pas « Continuer avec Apple » : cela peut créer un nouveau compte, vide." })),
+      badge,
+      h("button", { class: "btn ghost full", type: "button", onclick: function () { track("action", "appstore_popup_plus_tard"); closeSheet(); }, text: "Plus tard" })));
+  }
+
   /* ---------- Visite guidée au premier lancement (v0.10.0) ---------- */
   var TOUR = { on: false, i: 0, steps: [], root: null, timer: null };
   function tourKey() { return "gloups.tour." + (S.user ? S.user.id : ""); }
@@ -5549,6 +5596,7 @@
     }
     S.loading = false;
     route();
+    asInviteSoon();
   }
   // Suppression définitive du compte (exigence App Store) : export proposé avant
   function sheetDeleteAccount() {

@@ -1375,3 +1375,16 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .as-card .as-badge { margin-top: 8px; }
 .inapp.as .ia-body { gap: 18px; }
 .inapp.as .ia-skip { font-size: 15px; font-weight: 650; text-decoration: none; color: var(--ink); min-height: 48px; }
+/* Invitation vers l'app de l'App Store, dans la web app sur iPhone (v0.21.2) */
+.asi { display: flex; flex-direction: column; gap: 14px; }
+.asi-lead { font-size: 15px; line-height: 1.45; }
+.asi-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.asi-list li { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.4; }
+.asi-list .ic { flex: none; width: 40px; height: 40px; border-radius: 13px; background: var(--ok-bg); color: var(--green); display: flex; align-items: center; justify-content: center; }
+.asi-list li > span:last-child { display: flex; flex-direction: column; gap: 1px; color: var(--muted); }
+.asi-list b { color: var(--ink); font-size: 15px; }
+.asi-keep { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; line-height: 1.45; }
+.asi-keep > b { font-size: 16px; color: var(--ok); }
+.asi-keep .small { color: var(--muted); }
+.asi-mail { align-self: flex-start; max-width: 100%; overflow-wrap: anywhere; background: var(--ok-bg); color: var(--green); font-weight: 700; border-radius: 12px; padding: 6px 12px; }
+@media (max-height: 720px) { .asi { gap: 9px; } .asi-list { gap: 7px; } .asi-list .ic { width: 36px; height: 36px; } .asi-keep { padding: 10px 14px; gap: 5px; line-height: 1.38; } .asi .as-badge.big img { height: 48px; } }
