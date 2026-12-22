@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         version: [avant, apres]
-        os: [macos-26, macos-26-intel]
+        os: [macos-26]
     name: ${{ matrix.version }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -29,6 +29,8 @@ jobs:
       - name: Reprendre l'ancienne carte
         if: matrix.version == 'avant'
         run: git checkout 3e3bbaa -- ios/App/GloupsWidget/GloupsWidget.swift ios/App/Shared
+      - name: Sans notifications Apple (le banc n'est pas signé)
+        run: sed -i '' -E 's/static var pushType: PushType\? \{.*/static var pushType: PushType? { nil }/' ios/App/Shared/GloupsLivePush.swift && grep -n "var pushType" ios/App/Shared/GloupsLivePush.swift
       - name: Compiler
         run: |
           set -o pipefail
@@ -46,7 +48,7 @@ jobs:
           xcodebuild -project Carte.xcodeproj -scheme Carte -destination "id=$UDID" -derivedDataPath build ARCHS=$(uname -m) \
             -resultBundlePath out/r.xcresult test-without-building > out/test.log 2>&1 || R=$?
           kill -INT $REC; wait $REC || true
-          grep -E "CONFIRMATION|RETOUR|MINUTEUR|error:|passed|failed" out/test.log | cut -c1-400 | head -40
+          grep -E "ETAT|VU |TOUCHER|FILE |error:|passed|failed" out/test.log | cut -c1-400 | head -80
           xcrun xcresulttool export attachments --path out/r.xcresult --output-path out/captures || true
           rm -rf out/r.xcresult
           exit $R
