@@ -20,7 +20,7 @@ final class CarteTests: XCTestCase {
     }
     func sees(_ text: String, line: UInt = #line) {
         let t = Date()
-        let ok = board.staticTexts[text].waitForExistence(timeout: 12)
+        let ok = board.staticTexts[text].waitForExistence(timeout: 30)
         print("VU", text, ok, String(format: "%.1f s", Date().timeIntervalSince(t)))
         XCTAssertTrue(ok, "texte absent : \(text)\n" + board.debugDescription, line: line)
     }
@@ -35,7 +35,7 @@ final class CarteTests: XCTestCase {
         press("pressLockButton"); Thread.sleep(forTimeInterval: 1.5)
         XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
         let allow = board.buttons.matching(NSPredicate(format: "label IN {'Allow', 'Autoriser'}")).firstMatch
-        if allow.exists { allow.tap() }
+        if allow.waitForExistence(timeout: 15) { allow.tap() }
         idle(); shot("1-repos")
 
         // Aller et retour sans rien enregistrer

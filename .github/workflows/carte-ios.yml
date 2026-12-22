@@ -28,7 +28,8 @@ jobs:
         with: { fetch-depth: 0 }
       - name: Reprendre l'ancienne carte
         if: matrix.version == 'avant'
-        run: git checkout 3e3bbaa -- ios/App/GloupsWidget/GloupsWidget.swift ios/App/Shared
+        run: |
+          git checkout 3e3bbaa -- ios/App/GloupsWidget/GloupsWidget.swift ios/App/Shared
       - name: Sans notifications Apple (le banc n'est pas signé)
         run: |
           sed -i '' -E 's/static var pushType: PushType\? \{.*/static var pushType: PushType? { nil }/' ios/App/Shared/GloupsLivePush.swift && grep -n "var pushType" ios/App/Shared/GloupsLivePush.swift
@@ -58,7 +59,7 @@ jobs:
         run: |
           cd tests/ios-carte/out
           ffprobe -v error -show_entries stream=width,height,duration,avg_frame_rate -of csv film.mp4
-          ffmpeg -v error -i film.mp4 -an -vf "mpdecimate=max=30,scale=600:-2" -fps_mode vfr -c:v libx264 -crf 27 -preset slow petit.mp4
+          ffmpeg -v error -i film.mp4 -an -vf "crop=iw:ih*0.42:0:ih*0.55,scale=600:-2" -fps_mode vfr -c:v libx264 -crf 25 -preset medium petit.mp4
           ls -l petit.mp4
           echo DEBUT_FILM; base64 -b 4000 -i petit.mp4; echo FIN_FILM
       - uses: actions/upload-artifact@v4
