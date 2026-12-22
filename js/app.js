@@ -5149,7 +5149,7 @@
   /* ---------- Navigation ---------- */
   /* ---------- Web app sur iPhone : inviter vers l'app de l'App Store (v0.21.2) ----------
      Pour les parents déjà connectés sur gloups.info (icône installée ou Safari). Jamais dans l'app, sur Android ou en bêta.
-     Le site ne propose que Google : le compte à reprendre dans l'app est donc toujours le compte Google, et son adresse est rappelée. */
+     Le site ne propose que Google : le compte à reprendre dans l'app est donc toujours le compte Google. */
   var ASI = { shown: false, KEY: "gloups.asInvite", DAYS: 7, MAX: 3 };
   function asInviteState() { try { return JSON.parse(lsGet(ASI.KEY)) || {}; } catch (e) { return {}; } }
   function asInviteEligible() {
@@ -5177,16 +5177,14 @@
     var badge = appStoreBadge("popup", true);
     badge.addEventListener("click", function () { lsSet(ASI.KEY, JSON.stringify({ done: true })); setTimeout(closeSheet, 400); });
     var later = function () { track("action", "appstore_popup_plus_tard"); closeSheet(); };
-    var mail = S.user.email;
     clearTimeout(toastTimer); toastRoot.replaceChildren();
     var card = h("section", { class: "asi", role: "dialog", "aria-modal": "true", "aria-labelledby": "asi-t" },
       h("div", { class: "asi-hero" }, h("img", { class: "asi-icon", src: "icons/icon.svg", alt: "", width: 92, height: 92, draggable: "false" })),
       h("div", { class: "asi-body" },
         h("h2", { id: "asi-t", class: "asi-title", text: "Gloups est arrivé sur l'App\u00a0Store" }),
-        h("p", { class: "asi-lead", text: "L'application officielle pour iPhone est disponible gratuitement, avec un widget pour l'écran d'accueil et le minuteur sur l'écran verrouillé." }),
+        h("p", { class: "asi-lead", text: "Pour profiter des nouveautés et de la meilleure expérience, nous vous invitons à télécharger l'application." }),
         h("div", { class: "asi-keep" },
-          h("p", null, "Téléchargez-la, puis connectez-vous avec ", h("b", { text: "le même compte Google" }), mail ? "\u00a0:" : "."),
-          mail ? h("span", { class: "asi-mail", text: mail }) : null,
+          h("p", null, "Connectez-vous avec ", h("b", { text: "le même compte Google" }), " qu'ici."),
           h("p", { text: "Vous y retrouverez toutes vos saisies." })),
         badge,
         h("p", { class: "asi-note", text: "Se connecter avec Apple peut créer un nouveau compte, vide." }),

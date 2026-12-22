@@ -1387,7 +1387,6 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .asi-title { font-size: 26px; font-weight: 750; text-wrap: balance; }
 .asi-lead { font-size: 15.5px; line-height: 1.45; color: #2E3A33; }
 .asi-keep { width: 100%; background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 15px; line-height: 1.4; }
-.asi-mail { max-width: 100%; overflow-wrap: anywhere; background: var(--ok-bg); color: var(--green); font-weight: 700; border-radius: 12px; padding: 6px 12px; }
 .asi-note { font-size: 13px; line-height: 1.4; color: var(--muted); }
 @media (max-height: 720px) { .asi-hero { padding: 18px 0 16px; } .asi-icon { width: 72px; height: 72px; border-radius: 17px; } .asi-body { padding-top: 18px; gap: 12px; } .asi-title { font-size: 23px; } .asi-keep { padding: 11px 14px; gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .asi, .backdrop.closing .asi { animation-duration: .01s; } }
