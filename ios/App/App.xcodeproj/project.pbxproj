@@ -30,6 +30,9 @@
 		6A0C000000000000000000C2 /* GloupsLivePush.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A0C000000000000000000C1 /* GloupsLivePush.swift */; };
 		6A0C000000000000000000B3 /* GloupsQuick.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A0C000000000000000000B1 /* GloupsQuick.swift */; };
 		6A0C000000000000000000C3 /* GloupsLivePush.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A0C000000000000000000C1 /* GloupsLivePush.swift */; };
+		6A0C000000000000000000D2 /* GloupsAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A0C000000000000000000D1 /* GloupsAlarm.swift */; };
+		6A0C000000000000000000D3 /* GloupsAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A0C000000000000000000D1 /* GloupsAlarm.swift */; };
+		6A0C000000000000000000D5 /* GloupsAlarmPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A0C000000000000000000D4 /* GloupsAlarmPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -80,6 +83,8 @@
 		6A0C000000000000000000A3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		6A0C000000000000000000B1 /* GloupsQuick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GloupsQuick.swift; sourceTree = "<group>"; };
 		6A0C000000000000000000C1 /* GloupsLivePush.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GloupsLivePush.swift; sourceTree = "<group>"; };
+		6A0C000000000000000000D1 /* GloupsAlarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GloupsAlarm.swift; sourceTree = "<group>"; };
+		6A0C000000000000000000D4 /* GloupsAlarmPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GloupsAlarmPlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -128,6 +133,7 @@
 			children = (
 				9575E846302683BC004C1ED7 /* CapacitorView.swift */,
 				6A0C00000000000000000001 /* GloupsWidgetPlugin.swift */,
+				6A0C000000000000000000D4 /* GloupsAlarmPlugin.swift */,
 				9575E844302683A6004C1ED7 /* App.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -148,6 +154,7 @@
 				6A0C00000000000000000003 /* GloupsShared.swift */,
 				6A0C000000000000000000B1 /* GloupsQuick.swift */,
 				6A0C000000000000000000C1 /* GloupsLivePush.swift */,
+				6A0C000000000000000000D1 /* GloupsAlarm.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -182,6 +189,7 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				6A0C000000000000000000D6 /* Sons de l'alarme */,
 				6A0C00000000000000000012 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -280,6 +288,24 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		6A0C000000000000000000D6 /* Sons de l'alarme */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Sons de l'alarme";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\nls \"$SRCROOT/Sounds/\"*.caf >/dev/null || { echo \"error: sons de l'alarme absents, lancer npm run sync\"; exit 1; }\ncp \"$SRCROOT/Sounds/\"*.caf \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		504EC3001FED79650016851F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -293,6 +319,8 @@
 				6A0C00000000000000000004 /* GloupsShared.swift in Sources */,
 				6A0C000000000000000000B2 /* GloupsQuick.swift in Sources */,
 				6A0C000000000000000000C2 /* GloupsLivePush.swift in Sources */,
+				6A0C000000000000000000D2 /* GloupsAlarm.swift in Sources */,
+				6A0C000000000000000000D5 /* GloupsAlarmPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -304,6 +332,7 @@
 				6A0C00000000000000000005 /* GloupsShared.swift in Sources */,
 				6A0C000000000000000000B3 /* GloupsQuick.swift in Sources */,
 				6A0C000000000000000000C3 /* GloupsLivePush.swift in Sources */,
+				6A0C000000000000000000D3 /* GloupsAlarm.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -442,7 +471,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 11;
 				INFOPLIST_FILE = App/Info.plist;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -450,7 +479,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.2.1;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = info.gloups.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -465,7 +494,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 11;
 				INFOPLIST_FILE = App/Info.plist;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -473,7 +502,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = info.gloups.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
@@ -488,7 +517,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = GloupsWidget/GloupsWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 11;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GloupsWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -497,7 +526,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = info.gloups.app.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -514,7 +543,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = GloupsWidget/GloupsWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 11;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GloupsWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -523,7 +552,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = info.gloups.app.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

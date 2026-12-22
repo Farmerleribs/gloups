@@ -254,6 +254,23 @@
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
 
+  /* ---------- Alarme du prochain repas : bêta web et app iPhone (js/alarme.js) ---------- */
+  var ALARM = (BETA || (NATIVE.isNative && NATIVE.alarm)) && window.GLOUPS_ALARME ? window.GLOUPS_ALARME({
+    h: h, vib: vib, dur: dur, lsGet: lsGet, lsSet: lsSet, native: NATIVE.isNative ? NATIVE.alarm : null, root: document.getElementById("app"),
+    toast: function (m, o) { toast(m, o); }, track: function (a, b) { track(a, b); }, switchBtn: function (a, b, c, d) { return switchBtn(a, b, c, d); },
+    ready: function () { return !S.loading && !!S.user && !!S.child; },
+    childId: function () { return S.child ? S.child.id : null; }, childName: function () { return S.child ? S.child.first_name : ""; },
+    // Dernier repas : tétée (même en cours), biberon ou repas solide ; le tire-lait n'en est pas un
+    lastMeal: function () { return S.events.filter(function (e) { return CAT[e.type] === "repas" && e.type !== "feed.pump"; }).sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); })[0] || null; },
+    typing: function () { return !!sheetRoot.firstChild || isField(document.activeElement); },
+    // Jumeaux : l'alarme peut concerner l'enfant qui n'est pas affiché, on repasse d'abord sur lui
+    openFeed: async function (id) {
+      var c = S.children.find(function (x) { return x.id === id; });
+      if (c && S.child.id !== c.id) { S.child = c; MEAS = null; lsSet("gloups.child", c.id); await loadEvents(); route(); }
+      sheetFeed();
+    }, redraw: function () { route(); }
+  }) : null;
+
   /* ---------- Rendu ---------- */
   var appEl = document.getElementById("app");
   var sheetRoot = document.getElementById("sheet-root");
@@ -807,16 +824,17 @@
     if (cur && cur.getAttribute("data-k") === (invite ? "inv:" + invite : "welcome")) return;
     clearInterval(WL.timer);
     if (invite) { welcomeInvite(invite); return; }
+    var badge = wantsAppStore() && !isStandalone();
     var zz = [0, 1, 2].map(function (k) { return h("span", { class: "wl-z z" + k, "aria-hidden": "true", text: "z" }); });
     mount(h("main", { class: "wl", "data-k": "welcome" },
-      h("div", { class: "wl-hero" },
+      h("div", { class: "wl-hero" + (badge ? " with-badge" : "") },
         wlStars([[42, 88, 1.8, 0, 3.2], [96, 46, 1.2, .8, 2.6], [150, 120, 1.5, .3, 4], [250, 70, 1.3, 1.4, 3.4], [340, 196, 1.7, .6, 2.9], [30, 232, 1.2, 1.1, 3.8], [64, 330, 1.5, 2, 3.1], [352, 300, 1.3, .2, 2.7], [210, 30, 1.1, 1.7, 3.6]]),
         wlMoon(),
         h("div", { class: "wl-center wl-in" },
           h("div", { class: "wl-baby" }, wlBaby(150), zz),
           h("h1", { class: "wl-title wl-in", vars: { "--d": ".15s" }, text: "Gloups" }),
           h("p", { class: "wl-tag wl-in", vars: { "--d": ".3s" } }, "Le carnet de bébé", h("br"), "pour toute la famille."),
-          wantsAppStore() && !isStandalone() ? h("div", { class: "as-hero wl-in", vars: { "--d": ".45s" } }, appStoreBadge("accueil")) : null)),
+          badge ? h("div", { class: "as-hero wl-in", vars: { "--d": ".45s" } }, appStoreBadge("accueil")) : null)),
       wlCarousel(),
       h("div", { class: "wl-foot wl-in", vars: { "--d": ".8s" } }, googleButton(), legal())));
   }
@@ -1105,6 +1123,7 @@
       suiviCard(canWrite),
       divSoonCard(canWrite),
       !sleeping ? napCard(canWrite) : null,
+      ALARM && canWrite ? ALARM.card() : null,
       nextApptCard(),
       h("section", { class: "stack", vars: { gap: "8px" } },
         h("span", { class: "eyebrow", text: "En ce moment" }),
@@ -4709,7 +4728,8 @@
         h("button", { class: "btn full", onclick: function () { location.hash = "#/"; setTimeout(function () { startTour(true); }, 700); }, text: "Revoir la visite guidée" }),
         NATIVE.isNative && NATIVE.widget ? switchBtn(lsGet("gloups.daycard") !== "0", "Carte sur l'écran verrouillé", "Dernier repas et boutons Repas, Couche, Dodo, sans déverrouiller", function (v) {
           lsSet("gloups.daycard", v ? "1" : "0"); track("action", v ? "carte_jour_on" : "carte_jour_off"); nativeSync();
-        }) : null),
+        }) : null,
+        ALARM && S.role !== "lecture" ? ALARM.settings() : null),
       agendaSection(),
       h("section", { class: "card" }, h("b", { class: "title-m", text: "Aide" }),
         h("button", { class: "btn full", onclick: function () { sheetAvis("reglages"); }, text: "Donner mon avis" }),
@@ -5399,8 +5419,9 @@
   function route() {
     if (S.loading) return;
     nativeSync();
+    if (ALARM && S.child) ALARM.sync();
     // Un geste est en cours (glisser une ligne, décaler un minuteur) : on redessine juste après, pas sous le doigt
-    if (document.querySelector(".swipe.moving, .pill.drag")) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
+    if (document.querySelector(".swipe.moving, .pill.drag") || (ALARM && ALARM.busy())) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
     // Menu + ouvert : un rafraîchissement (chaque minute, saisie de l'autre parent, choix de l'enfant) ne doit pas le refermer
     if (fab.el && fab.level) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
     if (!S.user) { if (BETA) { screenBetaGate(); return; } screenWelcome(); return; }

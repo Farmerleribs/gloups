@@ -40,6 +40,15 @@
   N.widgetQueue = function () {
     return Widget.takeQueue().then(function (r) { try { return JSON.parse((r && r.json) || "[]"); } catch (e) { return []; } }, function () { return []; });
   };
+  // Alarme du prochain repas : une vraie alarme de l'iPhone (AlarmKit, iOS 26), programmée par l'app
+  var Alarm = plugin("GloupsAlarm");
+  N.alarm = {
+    supported: function () { return Alarm.status().then(function (r) { return !!(r && r.supported); }, function () { return false; }); },
+    set: function (p) { return Alarm.set(p); },
+    test: function (sound) { return Alarm.test({ sound: sound }); },
+    settings: function () { return Alarm.openSettings(); },
+    onOpen: function (fn) { Alarm.addListener("open", function (e) { fn((e && e.child) || null); }); }
+  };
   N.hasGoogle = function () { return !!N.GOOGLE_IOS_CLIENT_ID; };
 
   function rnd() { return Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }

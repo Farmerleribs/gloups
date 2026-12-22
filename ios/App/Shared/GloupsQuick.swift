@@ -34,6 +34,7 @@ enum GloupsQuick {
         var ok: (String, String)? = nil
 
         var action = action
+        let startedBreast = s.runBreastId != nil ? GloupsShared.date(s.feedAt) : nil
         // Depuis l'écran verrouillé : « switch » change de sein, « stop:<id> » arrête ce minuteur-là
         if action == "switch" { action = s.runBreastSide == "left" ? "d" : "g" }
         if action.hasPrefix("stop:") {
@@ -87,6 +88,10 @@ enum GloupsQuick {
         // L'envoi part en parallèle : la carte n'attend jamais le réseau pour réagir
         let batch = ops
         async let sent: Void = flush(batch, auth)
+        // Repas noté ici : l'alarme du prochain repas se décale (tétée en cours : elle attend la fin)
+        let breast = ops.contains { $0["type"] as? String == "feed.breast" }, fed = s.runBreastId == nil && s.feedAt == at
+        let mealStart: Date? = fed ? (startedBreast ?? now) : nil, mealEnd: Date? = fed ? now : nil
+        async let shifted: Void = GloupsAlarm.mealLogged(fed || breast, child: auth.child, start: mealStart, end: mealEnd)
         #if canImport(ActivityKit)
         if let ok = ok {
             // Le temps de voir la goutte se remplir avant la confirmation
@@ -96,7 +101,7 @@ enum GloupsQuick {
             WidgetCenter.shared.reloadAllTimelines()
             try? await Task.sleep(nanoseconds: 2_200_000_000)
             await GloupsDay.sync()   // retour au repos ; recrée la carte si iOS l'a retirée entre-temps
-            await sent
+            _ = await (sent, shifted)
             return
         }
         #endif
@@ -107,7 +112,7 @@ enum GloupsQuick {
         await GloupsDay.sync()
         #endif
         WidgetCenter.shared.reloadAllTimelines()
-        await sent
+        _ = await (sent, shifted)
     }
 
     // Envoie les saisies dans l'ordre ; celles qui ne passent pas attendent la prochaine ouverture de l'app

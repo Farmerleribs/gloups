@@ -426,6 +426,10 @@ class Review:
         return rep
 
 
+# Page de connexion : le badge App Store reste entièrement visible au-dessus de la carte
+BADGE_LIBRE = "(function(){var b=document.querySelector('.as-hero .as-badge'),c=document.querySelector('.wl-card');return !!b&&!!c&&c.getBoundingClientRect().top-b.getBoundingClientRect().bottom>=10;})()"
+
+
 def same_pos(base):
     def f(chk):
         p = chk.get("pos") or {}
@@ -575,7 +579,7 @@ def run_all(d, rv):
     js = d.js
 
     # 1. Arrivée sans compte
-    S("Accueil sans compte (Safari)", lambda: d.open("qa=anon"), lambda c: [] if d.exists("main.wl") else "Écran d'accueil absent")
+    S("Accueil sans compte (Safari)", lambda: d.open("qa=anon"), lambda c: [] if d.exists("main.wl") and js(BADGE_LIBRE) else "Écran d'accueil absent ou badge App Store recouvert par la carte", wait=1600)
     S("Arrivée depuis Instagram (iPhone)", lambda: d.open("qa=anon&fx=insta"), lambda c: [] if d.exists("main.wl.inapp") and not d.exists(".wl-gbox") else "Écran Instagram absent ou boutons de connexion visibles")
     S("Instagram : « Continuer dans Instagram quand même »", lambda: d.tap(".ia-skip"), lambda c: [] if d.exists("main.wl") and not d.exists("main.wl.inapp") else "L'écran d'accueil habituel n'apparaît pas")
     S("Arrivée depuis Instagram (Android)", lambda: d.open("qa=anon&fx=android"), lambda c: [] if d.exists(".ia-guide .btn.primary") else "Bouton « Ouvrir dans le navigateur » absent")
@@ -790,6 +794,22 @@ def run_all(d, rv):
     S("Tableau de bord : effet de la pop-up", lambda: (d.open("qa=auth&fx=popup", "#/admin"), d.wait(900), d.tap(".adm-tabs button:nth-child(3)")), lambda c: [] if [x.split()[0] for x in (js("Array.prototype.map.call(document.querySelectorAll('.adm-poprow'), function (e) { return e.textContent; })") or [])] == ["Alice", "Bruno", "Chloé", "David"] else "Suivi de la pop-up absent ou incomplet", wait=700)
 
     # 10. Invitation à donner son avis après une saisie
+    # Alarme du prochain repas (bêta) : la lune se glisse sans changer d'onglet, survit à un rafraîchissement, sonne, se coupe et se désactive
+    al = lambda k: js("(JSON.parse(localStorage.getItem('gloups.alarme') || '{}'))[%r]" % k)
+    S("Alarme du repas : carte sur l'accueil, éteinte", lambda: d.open("qa=auth&fx=alarme"), lambda c: [] if d.exists(".al-card") and js("document.querySelector('.al-card .al-sw').getAttribute('aria-checked')") == "false" else "La carte de l'alarme est absente ou déjà allumée")
+    def lune():
+        d.drag(".al-zone", fx=0.5, fy=0.5, dx=60, dy=3, ms=400)
+    S("Alarme du repas : glisser la lune met l'alarme", lune, lambda c: ([] if al("on") and al("m") > 210 and al("at") else ["Glisser la lune n'a pas réglé l'alarme (%s min)" % al("m")]) + ([] if c.get("hash") in ("", "#/", "#/home") else ["Le glissé a changé d'onglet"]), wait=900)
+    S("Alarme du repas : un rafraîchissement garde le réglage", lambda: js("document.dispatchEvent(new Event('visibilitychange'))"), lambda c: [] if d.exists(".al-card") and al("on") and js("document.querySelector('.al-card .al-sw').getAttribute('aria-checked')") == "true" else "La carte a perdu son réglage", wait=1200, shot=False)
+    S("Alarme du repas : écran Sonnerie", lambda: d.tap(".al-card .al-spk"), lambda c: [] if d.exists(".al-full .al-tones") else "L'écran Sonnerie ne s'ouvre pas", wait=1200)
+    S("Alarme du repas : choisir la Harpe", lambda: d.tap(".al-tones button:nth-child(3)"), lambda c: [] if al("tone") == 2 else "La sonnerie n'a pas changé", shot=False)
+    S("Alarme du repas : essai", lambda: d.tap(".al-low .al-big"), lambda c: [] if d.exists(".al-ring .al-clock") else "L'essai ne s'affiche pas", wait=1200)
+    S("Alarme du repas : revenir aux réglages", lambda: d.tap(".al-low .al-quiet"), lambda c: [] if d.exists(".al-full .al-tones") else "Le retour aux réglages ne marche pas", shot=False, wait=900)
+    S("Alarme du repas : désactiver l'option", lambda: d.tap(".al-low .al-quiet"), lambda c: [] if not d.exists(".al-card") and not d.exists(".al-full") and al("opt") is False else "La carte est encore là après désactivation", wait=1500)
+    S("Alarme du repas : elle sonne à l'heure", lambda: (d.open("qa=auth&fx=sonne"), wait_until(d, lambda: d.exists(".al-ring"), 20.0)), lambda c: [] if d.exists(".al-ring .al-clock") and al("at") is None else "L'alarme n'a pas sonné", wait=1500)
+    S("Alarme du repas : noter le repas depuis l'alarme", lambda: d.tap(".al-low .al-big"), lambda c: [] if not d.exists(".al-full") and d.exists(".sheet") else "La fiche du repas ne s'ouvre pas", wait=1500)
+    js("localStorage.removeItem('gloups.alarme')")
+
     def avis():
         d.open("qa=auth&fx=avis,nosleep")
         plus(d, rv, "couche", "pipi")
