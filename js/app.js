@@ -714,6 +714,14 @@
     return null;
   }
   function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  /* ---------- App iPhone sur l'App Store (v0.21.1) : badge officiel Apple, jamais redessiné ---------- */
+  var APP_STORE_URL = "https://apps.apple.com/fr/app/gloups-le-carnet-de-b%C3%A9b%C3%A9/id6846200652";
+  // Badge proposé sur iPhone et sur ordinateur ; pas dans l'app elle-même, ni sur Android (version web)
+  function wantsAppStore() { return !NATIVE.isNative && !/Android/.test(navigator.userAgent); }
+  function appStoreBadge(where, big) {
+    return h("a", { class: "as-badge" + (big ? " big" : ""), href: APP_STORE_URL, rel: "noopener", onclick: function () { track("action", "appstore_" + where); } },
+      h("img", { src: "icons/app-store-fr.svg", alt: "Télécharger dans l'App Store", width: big ? 177 : 152, height: big ? 56 : 48, draggable: "false" }));
+  }
   // Adresse à ouvrir dehors : gloups.info, avec l'invitation et la source si présentes
   function outUrl() {
     var q = new URLSearchParams(), inv = lsGet("gloups.invite"), src = lsGet("gloups.src");
@@ -763,6 +771,20 @@
     clearInterval(WL.timer);
     var name = INAPP_NAMES[kind] || "Cette app";
     track("screen", "inapp_" + kind);
+    if (isIOS() && wantsAppStore()) {
+      mount(h("main", { class: "wl inapp as", "data-k": "inapp" },
+        h("div", { class: "ia-body" },
+          h("span", { class: "ia-logo", "aria-hidden": "true" }, wlBaby(64)),
+          h("h1", { class: "ia-title", text: "Bienvenue sur Gloups" }),
+          h("p", { class: "ia-text", text: "Le carnet de bébé pour toute la famille. Installez l'app iPhone, gratuite, puis connectez-vous en un tap." }),
+          appStoreBadge("inapp_" + kind, true)),
+        h("div", { class: "ia-foot" },
+          h("button", { class: "ia-skip", type: "button", onclick: function () {
+            WL.inappSkip = true; try { sessionStorage.setItem("gloups.inapp", "1"); } catch (e) {}
+            track("action", "inapp_continuer"); screenWelcome();
+          }, text: "Continuer sur le web" }))));
+      return;
+    }
     mount(h("main", { class: "wl inapp", "data-k": "inapp" },
       isIOS() ? inAppArrow() : null,
       h("div", { class: "ia-body" },
@@ -793,7 +815,8 @@
         h("div", { class: "wl-center wl-in" },
           h("div", { class: "wl-baby" }, wlBaby(150), zz),
           h("h1", { class: "wl-title wl-in", vars: { "--d": ".15s" }, text: "Gloups" }),
-          h("p", { class: "wl-tag wl-in", vars: { "--d": ".3s" } }, "Le carnet de bébé", h("br"), "pour toute la famille."))),
+          h("p", { class: "wl-tag wl-in", vars: { "--d": ".3s" } }, "Le carnet de bébé", h("br"), "pour toute la famille."),
+          wantsAppStore() && !isStandalone() ? h("div", { class: "as-hero wl-in", vars: { "--d": ".45s" } }, appStoreBadge("accueil")) : null)),
       wlCarousel(),
       h("div", { class: "wl-foot wl-in", vars: { "--d": ".8s" } }, googleButton(), legal())));
   }
@@ -4683,7 +4706,10 @@
       })) : null,
       h("section", { class: "card" }, h("b", { class: "title-m", text: "Cet appareil" }),
         h("a", { href: "#/installer", class: "btn full", text: isStandalone() ? "App installée ✓" : "Installer sur l'écran d'accueil" }),
-        h("button", { class: "btn full", onclick: function () { location.hash = "#/"; setTimeout(function () { startTour(true); }, 700); }, text: "Revoir la visite guidée" })),
+        h("button", { class: "btn full", onclick: function () { location.hash = "#/"; setTimeout(function () { startTour(true); }, 700); }, text: "Revoir la visite guidée" }),
+        NATIVE.isNative && NATIVE.widget ? switchBtn(lsGet("gloups.daycard") === "1", "Carte sur l'écran verrouillé", "Dernier repas et boutons Repas, Couche, Dodo, sans déverrouiller", function (v) {
+          lsSet("gloups.daycard", v ? "1" : null); track("action", v ? "carte_jour_on" : "carte_jour_off"); nativeSync();
+        }) : null),
       agendaSection(),
       h("section", { class: "card" }, h("b", { class: "title-m", text: "Aide" }),
         h("button", { class: "btn full", onclick: function () { sheetAvis("reglages"); }, text: "Donner mon avis" }),
@@ -4883,12 +4909,36 @@
       })))
     ];
   }
+  // Effet de la pop-up « Gloups est arrivé sur l'App Store », personne par personne (30 derniers jours)
+  function adminPopup(P) {
+    var did = function (p, re) { return (p.features || []).some(function (x) { return re.test(x); }); };
+    var seen = P.filter(function (p) { return did(p, /^action:appstore_popup_vue$/); });
+    var steps = [
+      { k: "Connecté dans l'app", c: "#1F5C4F", t: function (p) { return did(p, /^action:connexion_(google|apple)_app$/); } },
+      { k: "App Store touché", c: "#4A4190", t: function (p) { return did(p, /^action:appstore_popup$/); } },
+      { k: "Plus tard", c: "#8A5212", t: function (p) { return did(p, /^action:appstore_popup_plus_tard$/); } },
+      { k: "Vue, sans réponse", c: "#5B655D", t: function () { return true; } }
+    ];
+    var last = function (p) { return steps.filter(function (s) { return s.t(p); })[0]; };
+    var n = function (i) { return seen.filter(steps[i].t).length; };
+    return h("section", { class: "card adm-popup" },
+      h("div", null, h("b", { text: "Pop-up App Store" }), h("div", { class: "small muted", text: "Utilisateurs du site sur iPhone, 30 derniers jours" })),
+      seen.length ? [
+        hbarRows([["Pop-up vue", seen.length, "#5B655D"], ["App Store touché", n(1), "#4A4190"], ["Connecté dans l'app", n(0), "#1F5C4F"], ["Plus tard", n(2), "#E9A35B"]]),
+        h("div", { class: "stack", vars: { gap: "0" } }, seen.map(function (p) {
+          var s = last(p);
+          return h("button", { type: "button", class: "adm-poprow", onclick: function () { sheetPerson(p); } }, h("b", { text: personName(p) }), h("span", { class: "adm-st", vars: { color: s.c }, text: s.k }));
+        }))
+      ] : h("span", { class: "small muted", text: "Personne n'a encore vu la pop-up." }),
+      h("span", { class: "small muted", text: "Apple ne dit pas qui télécharge : la première connexion dans l'app sert de preuve." }));
+  }
   function adminUsage(P, d, hours) {
     var tracked = P.filter(function (p) { return p.tracked && p.days30 > 0; });
     var feats = FEATS.map(function (f) { var k = tracked.filter(function (p) { return f[1](p.features || [], p); }).length; return [f[0], k]; });
     var bt = { repas: 0, couches: 0, sommeil: 0, pleurs: 0, autres: 0 }; P.forEach(function (p) { Object.keys(bt).forEach(function (k) { bt[k] += (p.by_type || {})[k] || 0; }); });
     var mxh = Math.max(1, Math.max.apply(null, hours || [0]));
     return [
+      adminPopup(P),
       h("section", { class: "card" }, h("div", null, h("b", { text: "Fonctions utilisées" }), h("div", { class: "small muted", text: "Comptes suivis actifs sur 30 jours : " + tracked.length })),
         tracked.length ? feats.map(function (f) {
           var pc = Math.round(f[1] / tracked.length * 100);
@@ -5085,11 +5135,17 @@
       }, text: "Installer Gloups" }),
       h("span", { class: "small muted", text: "Si rien ne s'affiche : menu ⋮ puis « Ajouter à l'écran d'accueil »." }));
     else if (b === "safari") content = safariGuide();
+    var asCard = !isStandalone() && wantsAppStore() && b !== "android" ? h("div", { class: "card as-card" },
+      h("b", { text: b === "desktop" ? "Sur iPhone : l'app Gloups" : "Le plus simple : l'app iPhone" }),
+      h("span", { class: "small", text: "Gratuite sur l'App Store, avec le même compte et la même famille." }),
+      appStoreBadge("installer")) : null;
+    if (asCard && ia && isIOS()) content = null;
     else content = h("ol", { class: "steps" }, steps[b].map(function (s, i) { return h("li", null, h("span", { class: "n", text: i + 1 }), h("span", { class: "t" }, h("b", { text: s[0] }), h("span", { text: s[1] }))); }));
     mount(h("main", { class: "screen plain" },
       h("a", { href: "#/", class: "row small", vars: { "text-decoration": "none", "font-weight": "650" } }, icon("back", 18), "Retour"),
       h("div", { class: "row" }, logo(), h("h1", { class: "title-l", text: "Mettez Gloups sur l'écran d'accueil" })),
       h("p", { class: "muted", text: "Une seule fois, 30 secondes. Ensuite Gloups s'ouvre en plein écran, déjà connecté." }),
+      asCard, asCard && content ? h("span", { class: "eyebrow", text: "Ou en version web" }) : null,
       h("span", { class: "small muted", text: "Détecté : " + (ia ? "navigateur intégré à " + (INAPP_NAMES[ia] || "une app") : names[b]) }), ia ? null : seg, content,
       S.family ? h("div", { class: "card ok small", text: "Votre famille est déjà enregistrée : depuis l'icône, vous retrouvez tout." }) : null,
       h("button", { class: "btn ghost", onclick: function () { lsSet("gloups.installHidden", "1"); location.hash = "#/"; }, text: "Plus tard, continuer dans le navigateur" })));
@@ -5115,6 +5171,53 @@
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); S.deferredInstall = e; });
 
   /* ---------- Navigation ---------- */
+  /* ---------- Web app sur iPhone : inviter vers l'app de l'App Store (v0.21.2) ----------
+     Pour les parents déjà connectés sur gloups.info (icône installée ou Safari). Jamais dans l'app, sur Android ou en bêta.
+     Le site ne propose que Google : le compte à reprendre dans l'app est donc toujours le compte Google. */
+  var ASI = { shown: false, KEY: "gloups.asInvite", DAYS: 7, MAX: 3 };
+  function asInviteState() { try { return JSON.parse(lsGet(ASI.KEY)) || {}; } catch (e) { return {}; } }
+  function asInviteEligible() {
+    if (ASI.shown || NATIVE.isNative || BETA || inApp()) return false;
+    // iPhone sous iOS 17 ou plus : en dessous, le widget et ses boutons n'existent pas
+    var m = /iPhone OS (\d+)_/.exec(navigator.userAgent);
+    if (!m || +m[1] < 17) return false;
+    if (!S.user || !S.family || !S.events.length) return false;
+    var st = asInviteState();
+    return !st.done && (st.n || 0) < ASI.MAX && !(st.at && Date.now() - st.at < ASI.DAYS * 864e5);
+  }
+  function asInviteSoon() {
+    if (!asInviteEligible()) return;
+    setTimeout(function () {
+      // Jamais par-dessus un geste, une fiche ou la visite guidée : ce sera pour la prochaine ouverture
+      if (!asInviteEligible() || document.hidden || TOUR.on || !lsGet(tourKey()) || sheetRoot.firstChild || fab.level || location.hash.replace(/^#\/?/, "")) return;
+      showAsInvite();
+    }, 1600 + openingLeft());
+  }
+  function showAsInvite() {
+    ASI.shown = true;
+    var st = asInviteState();
+    lsSet(ASI.KEY, JSON.stringify({ n: (st.n || 0) + 1, at: Date.now() }));
+    track("action", "appstore_popup_vue");
+    var badge = appStoreBadge("popup", true);
+    badge.addEventListener("click", function () { lsSet(ASI.KEY, JSON.stringify({ done: true })); setTimeout(closeSheet, 400); });
+    var later = function () { track("action", "appstore_popup_plus_tard"); closeSheet(); };
+    clearTimeout(toastTimer); toastRoot.replaceChildren();
+    var card = h("section", { class: "asi", role: "dialog", "aria-modal": "true", "aria-labelledby": "asi-t" },
+      h("div", { class: "asi-hero" }, h("img", { class: "asi-icon", src: "icons/icon.svg", alt: "", width: 92, height: 92, draggable: "false" })),
+      h("div", { class: "asi-body" },
+        h("h2", { id: "asi-t", class: "asi-title", text: "Gloups est arrivé sur l'App\u00a0Store" }),
+        h("p", { class: "asi-lead", text: "Pour profiter des nouveautés et de la meilleure expérience, nous vous invitons à télécharger l'application." }),
+        h("div", { class: "asi-keep" },
+          h("p", null, "Connectez-vous avec ", h("b", { text: "le même compte Google" }), " qu'ici."),
+          h("p", { text: "Vous y retrouverez toutes vos saisies." })),
+        badge,
+        h("p", { class: "asi-note", text: "Se connecter avec Apple peut créer un nouveau compte, vide." }),
+        h("button", { class: "btn ghost full", type: "button", onclick: later, text: "Plus tard" })));
+    var bd = h("div", { class: "backdrop asi-bd", onclick: function (e) { if (e.target === bd) later(); } }, card);
+    fill(sheetRoot, bd);
+    document.documentElement.classList.add("sheet-open");
+  }
+
   /* ---------- Visite guidée au premier lancement (v0.10.0) ---------- */
   var TOUR = { on: false, i: 0, steps: [], root: null, timer: null };
   function tourKey() { return "gloups.tour." + (S.user ? S.user.id : ""); }
@@ -5240,7 +5343,30 @@
         var runSleep = mine.find(function (e) { return !e.ended_at && e.type === "sleep"; });
         var runBreast = mine.find(function (e) { return !e.ended_at && e.type === "feed.breast"; });
         var runTitle = run ? (run.type === "sleep" ? "Sommeil" : run.type === "cry" ? "Pleurs" : label(run)) : null;
+        // Carte « journée en direct » de l'écran verrouillé : frise des 12 dernières heures et des 3 prochaines
+        var nowMs = Date.now(), from = nowMs - 12 * 3600000, span = 15 * 60, mn = function (t) { return Math.round((t - from) / 60000); };
+        var day = null;
+        if (lsGet("gloups.daycard") === "1") {
+          var sl = [], fd = [];
+          mine.forEach(function (e) {
+            var a = new Date(e.started_at).getTime(), b = e.ended_at ? new Date(e.ended_at).getTime() : nowMs;
+            if (b < from || a > nowMs) return;
+            if (e.type === "sleep") sl.push([Math.max(0, mn(a)), Math.min(720, mn(b))]);
+            else if (CAT[e.type] === "repas") fd.push(Math.max(0, mn(a)));
+          });
+          var nn = null; try { nn = sleep && !sleep.ended_at ? null : nextNap(); } catch (x) { nn = null; }
+          var lastBreast = feed && feed.type === "feed.breast" && feed.data ? feed.data.side : null;
+          day = { from: new Date(from).toISOString(), span: span, sleeps: sl.slice(0, 24), feeds: fd.slice(0, 30),
+            nextAt: nn ? new Date(Math.max(nowMs, nn.at.getTime())).toISOString() : null,
+            nextLo: nn ? new Date(Math.max(nowMs, nn.lo.getTime())).toISOString() : null,
+            nextHi: nn ? new Date(nn.hi.getTime()).toISOString() : null,
+            breast: !!lastBreast, nextSide: lastBreast === "left" ? "d" : "g" };
+          if (S.child.birth_date) day.ageDays = Math.max(0, Math.floor((nowMs - new Date(S.child.birth_date + "T12:00:00").getTime()) / 86400000));
+          var lastBottle = mine.find(function (e) { return e.type === "feed.bottle" && e.data && e.data.ml != null; });
+          if (lastBottle) { day.bottleMl = Math.round(+lastBottle.data.ml) || null; if (lastBottle.data.milk === "breastmilk" || lastBottle.data.milk === "formula") day.milk = lastBottle.data.milk; }
+        }
         NATIVE.widget({
+          day: day,
           child: S.child.first_name, color: S.child.color || "",
           feedAt: feed ? (feed.ended_at || feed.started_at) : null, feedLabel: feed ? label(feed).replace("Tétée ", "Sein ") : null,
           sleepRunning: !!(sleep && !sleep.ended_at), sleepAt: sleep ? (sleep.ended_at || sleep.started_at) : null,
@@ -5264,7 +5390,7 @@
     if (!ops || !ops.length) return;
     for (var i = 0; i < ops.length; i++) {
       var o = ops[i];
-      if (o.op === "start") await sb.from("events").upsert([{ id: o.id, family_id: o.family_id, child_id: o.child_id, type: o.type, data: o.data || {}, started_at: o.started_at, source: "shortcut" }], { onConflict: "id", ignoreDuplicates: true });
+      if (o.op === "start" || o.op === "log") await sb.from("events").upsert([{ id: o.id, family_id: o.family_id, child_id: o.child_id, type: o.type, data: o.data || {}, started_at: o.started_at, ended_at: o.op === "log" ? (o.ended_at || o.started_at) : null, source: "shortcut" }], { onConflict: "id", ignoreDuplicates: true });
       else if (o.op === "stop") await sb.from("events").update({ ended_at: o.ended_at }).eq("id", o.id).is("ended_at", null);
     }
     refresh();
@@ -5458,7 +5584,7 @@
   }
 
   // Animation d'ouverture (js/ouverture.js) : l'écran est prêt, elle peut se transformer en accueil
-  function opened() { if (window.GLOUPS_OUVERTURE) window.GLOUPS_OUVERTURE.ready(); }
+  function opened(quick) { if (window.GLOUPS_OUVERTURE) window.GLOUPS_OUVERTURE.ready(quick); }
   function openingLeft() { return window.GLOUPS_OUVERTURE ? window.GLOUPS_OUVERTURE.left() : 0; }
 
   async function boot(reload) {
@@ -5499,7 +5625,8 @@
     }
     S.loading = false;
     route();
-    opened();
+    opened(!S.user && !isStandalone());
+    asInviteSoon();
   }
   // Suppression définitive du compte (exigence App Store) : export proposé avant
   function sheetDeleteAccount() {
@@ -5527,6 +5654,15 @@
   }
 
   window.addEventListener("gloups:invite", function () { if (!S.user) route(); });
+  // Boutons de la carte de l'écran verrouillé qui ouvrent l'app sur une saisie (gloups://saisie?q=couche)
+  window.addEventListener("gloups:saisie", function (ev) {
+    var q = ev.detail, go = function () {
+      if (!S.child || !S.family || S.role === "lecture") return;
+      location.hash = "#/";
+      setTimeout(function () { if (q === "couche") sheetDiaper(); else if (q === "repas") sheetFeed(); else if (q === "sommeil") sheetSleep(); }, 350);
+    };
+    if (S.child) go(); else setTimeout(go, 1500);
+  });
   sb.auth.onAuthStateChange(function (event, session) {
     if (event === "SIGNED_IN" && (!S.user || S.user.id !== session.user.id)) { S.session = session; S.user = session.user; boot(true); }
     if (event === "SIGNED_OUT") { S.user = null; }

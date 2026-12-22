@@ -892,14 +892,18 @@
     before = 0,
     raf = 0,
     ready = false,
+    quick = false,
+    dark = true,
     fast = false,
     live = true,
     fits = false,
     main = null,
     parts = null;
 
+  let finest = 3,
+    slow = 0; // finesse du dessin, réduite si le téléphone ne suit pas
   function size() {
-    const d = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+    const d = Math.min(finest, Math.max(1, window.devicePixelRatio || 1));
     W = cv.clientWidth;
     H = cv.clientHeight;
     cv.width = Math.round(W * d);
@@ -1045,7 +1049,7 @@
       release();
     } finally {
       cv.remove();
-      if (theme) theme.content = themeWas;
+      lighten();
       window.removeEventListener("resize", resize);
       document.removeEventListener("pointerdown", hurry, true);
     }
@@ -1053,11 +1057,16 @@
   function frame(now) {
     try {
       // après un blocage (lecture des scripts, page en arrière-plan), l'animation reprend où elle en était
-      const dt = Math.min(0.05, before ? (now - before) / 1000 : 0) * (fast ? 2.5 : 1);
+      const gap = before ? (now - before) / 1000 : 0;
+      const dt = held() ? 0 : Math.min(0.05, gap) * (fast ? 2.5 : 1);
       before = now;
+      if (T > 0.4 && gap > 0.028 && gap < 0.2 && ++slow === 10 && finest > 1.5) {
+        finest = 1.5;
+        size();
+      }
       T += dt;
       if (X >= 0) X += dt;
-      else if (ready && T >= scene.I) {
+      else if (ready && T >= (quick ? 0.5 : scene.I)) {
         X = 0;
         collect();
         cv.style.pointerEvents = "none";
@@ -1070,13 +1079,13 @@
       }
       ctx.clearRect(0, 0, W, H);
       if (X >= 0 && !fits) {
-        scene.draw(G, scene.I, T, -1);
+        scene.draw(G, Math.min(T, scene.I), T, -1);
         IRIS.draw(G, X);
       } else {
         if (X >= 0) paintHome(X);
         if (X < end) scene.draw(G, Math.min(T, scene.I), T, X);
       }
-      if (theme && X > 0.45) theme.content = themeWas;
+      if (dark && X > 0.45) lighten();
       raf = requestAnimationFrame(frame);
     } catch (e) {
       stop();
@@ -1088,6 +1097,24 @@
     if (X < 0) scene.draw(G, Math.min(T, scene.I), T, -1);
     if (X >= 0) collect();
   }
+  // Barre d'état : claire sur le vert de l'animation, puis rendue à l'app (js/native.js écoute l'événement)
+  function lighten() {
+    if (!dark) return;
+    dark = false;
+    if (theme) theme.content = themeWas;
+    window.dispatchEvent(new Event("gloups:ouverture"));
+  }
+  // App iPhone : l'animation attend que l'écran de lancement d'iOS soit retiré (1,5 s au plus)
+  const born = performance.now(),
+    C_ = window.Capacitor;
+  let waiting = !!(C_ && C_.isNativePlatform && C_.isNativePlatform());
+  function held() {
+    return waiting && performance.now() - born < 1500;
+  }
+  // Saisie demandée depuis l'écran verrouillé : on va droit à l'accueil
+  window.addEventListener("gloups:saisie", function () {
+    if (live) quick = fast = true;
+  });
   function hurry() {
     fast = true;
   } // toucher l'écran accélère l'ouverture
@@ -1099,8 +1126,17 @@
 
   window.GLOUPS_OUVERTURE = {
     // l'écran de l'app est affiché sous l'animation : elle peut se transformer
-    ready: function () {
+    // (sansAttendre : visiteur pas encore connecté dans un navigateur, on n'attend pas la fin de la scène)
+    ready: function (sansAttendre) {
       ready = true;
+      if (sansAttendre) quick = true;
+    },
+    // l'écran de lancement d'iOS est retiré
+    start: function () {
+      waiting = false;
+    },
+    dark: function () {
+      return dark;
     },
     // temps restant (ms), pour que la visite guidée ou une question n'arrive pas pendant l'animation
     left: function () {

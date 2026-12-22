@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      beta_ref:
+        description: "Version bêta à publier sous /beta/ (branche, ex. beta-1 pour revenir à une version précédente)"
+        required: false
+        default: "beta"
 
 permissions:
   contents: read
@@ -23,6 +28,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Version bêta (réservée au compte administrateur) : publiée sous /beta/, à côté de la version de tout le monde.
+      # Elle ne change rien à la racine du site. Voir VERSIONS.md.
+      - name: Récupérer la version bêta
+        id: beta
+        run: |
+          set -euo pipefail
+          REF="${{ github.event.inputs.beta_ref || 'beta' }}"
+          if git ls-remote --exit-code origin "refs/heads/$REF" "refs/tags/$REF" >/dev/null 2>&1; then
+            git clone -q --depth 1 --branch "$REF" "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" /tmp/beta
+            echo "ok=1" >> "$GITHUB_OUTPUT"; echo "Bêta publiée depuis $REF ($(git -C /tmp/beta rev-parse --short HEAD))"
+          else
+            echo "ok=0" >> "$GITHUB_OUTPUT"; echo "Pas de bêta ($REF introuvable)"
+          fi
+
       - name: Récupérer supabase-js et la police (versions figées, empreintes vérifiées)
         run: |
           set -euo pipefail
@@ -33,6 +52,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           echo "a867edbcfb029370aeec7223dd6180b560b621fbe3bc64c6584fb0369d1b7bce  js/supabase.js" | sha256sum -c -
           echo "4f2ce47af77a0bb9ec3dbd2e81bab7eb97fbcfcd94e47fa63510bb4271b09113  fonts/google-sans-flex.woff2" | sha256sum -c -
+          if [ -d /tmp/beta ]; then cp js/supabase.js /tmp/beta/js/ && mkdir -p /tmp/beta/fonts && cp fonts/google-sans-flex.woff2 /tmp/beta/fonts/; fi
 
       - name: Générer les icônes PNG à partir du logo SVG
         run: |
@@ -42,12 +62,24 @@ jobs:
           rsvg-convert -w 512 -h 512 icons/icon.svg -o icons/icon-512.png
           rsvg-convert -w 32 -h 32 icons/icon.svg -o icons/favicon-32.png
           rsvg-convert -w 512 -h 512 icons/icon-maskable.svg -o icons/icon-maskable-512.png
+          if [ -d /tmp/beta ]; then
+            for f in apple-touch-icon.png icon-192.png icon-512.png favicon-32.png icon-maskable-512.png; do cp "icons/$f" /tmp/beta/icons/; done
+          fi
 
       - name: Préparer le site
         run: |
           mkdir _site
           cp -r *.html manifest.webmanifest sw.js css js fonts icons audio _site/
           touch _site/.nojekyll
+          if [ -d /tmp/beta ]; then
+            mkdir _site/beta
+            ( cd /tmp/beta && cp -r *.html manifest.webmanifest sw.js css js fonts icons audio "$GITHUB_WORKSPACE/_site/beta/" )
+            # Marque la copie comme bêta : accès réservé à l'admin, nom distinct sur l'écran d'accueil
+            sed -i 's/^};$/  ,channel: "beta"\n};/' _site/beta/js/config.js
+            sed -i 's/"name": "Gloups"/"name": "Gloups bêta"/; s/"short_name": "Gloups"/"short_name": "Gloups β"/' _site/beta/manifest.webmanifest
+            sed -i 's/<meta name="apple-mobile-web-app-title" content="Gloups">/<meta name="apple-mobile-web-app-title" content="Gloups β">/; s/<title>Gloups<\/title>/<title>Gloups bêta<\/title>/' _site/beta/index.html
+            grep -q 'channel: "beta"' _site/beta/js/config.js
+          fi
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

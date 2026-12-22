@@ -37,6 +37,7 @@ def main():
         b = getattr(p, a.engine).launch(**opts)
         for size, (w, h) in ((s, SIZES[s]) for s in a.device.split(",")):
             ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+            ctx.route("https://accounts.google.com/**", lambda r: r.abort())  # bouton Google : hauteur variable selon le réseau
             ref = {}
             for name, qs, hashp in {0: CASES, 1: CASES[:5], 2: CASES[5:]}[a.part]:
                 page = ctx.new_page(); errs = []
