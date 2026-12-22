@@ -1,8 +1,9 @@
 """Soumet une version de l'app iPhone à la revue Apple, via l'API App Store Connect.
 Étapes : attendre que le build soit traité, créer (ou reprendre) la version, écrire les nouveautés,
 rattacher le build, déclarer le chiffrement, puis envoyer à la revue.
-Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, VERSION, BUILD, NOTES (texte « Nouveautés », fr-FR), SUBMIT (true/false)."""
-import json, os, sys, time, urllib.request, urllib.error
+Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, VERSION, BUILD, NOTES (texte « Nouveautés », fr-FR), SUBMIT (true/false),
+SCREENSHOTS (dossier du dépôt : ses PNG 1320 × 2868 remplacent les captures iPhone 6,9 pouces de la fiche, dans l'ordre des noms)."""
+import glob, hashlib, json, os, sys, time, urllib.request, urllib.error
 import jwt  # PyJWT
 
 API = "https://api.appstoreconnect.apple.com"
@@ -10,6 +11,7 @@ BUNDLE = "info.gloups.app"
 V, B, NOTES = os.environ["VERSION"], os.environ["BUILD"], os.environ.get("NOTES", "").strip()
 SUBMIT = os.environ.get("SUBMIT", "true") == "true"
 REPLACE = os.environ.get("REPLACE", "false") == "true"  # retirer la soumission en attente pour changer de build
+SHOTS = os.environ.get("SCREENSHOTS", "").strip()
 
 def token():
     now = int(time.time())
@@ -67,6 +69,41 @@ if NOTES:
     for loc in call("GET", f"/v1/appStoreVersions/{VID}/appStoreVersionLocalizations")["data"]:
         call("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"whatsNew": NOTES}}})
         print(loc["attributes"]["locale"], "ok")
+
+if SHOTS:
+    files = sorted(glob.glob(os.path.join(SHOTS, "*.png")))
+    if not files: sys.exit("Aucune capture PNG dans " + SHOTS)
+    step(f"Captures iPhone 6,9 pouces : {len(files)} depuis {SHOTS}")
+    for loc in call("GET", f"/v1/appStoreVersions/{VID}/appStoreVersionLocalizations")["data"]:
+        LID = loc["id"]; print(loc["attributes"]["locale"])
+        sets = call("GET", f"/v1/appStoreVersionLocalizations/{LID}/appScreenshotSets?filter[screenshotDisplayType]=APP_IPHONE_67")["data"]
+        SET = sets[0]["id"] if sets else call("POST", "/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets",
+            "attributes": {"screenshotDisplayType": "APP_IPHONE_67"},
+            "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": LID}}}}})["data"]["id"]
+        for old in call("GET", f"/v1/appScreenshotSets/{SET}/appScreenshots?limit=50")["data"]:
+            call("DELETE", f"/v1/appScreenshots/{old['id']}"); print("  retirée :", old["attributes"].get("fileName"))
+        ids = []
+        for f in files:
+            data = open(f, "rb").read()
+            shot = call("POST", "/v1/appScreenshots", {"data": {"type": "appScreenshots",
+                "attributes": {"fileName": os.path.basename(f), "fileSize": len(data)},
+                "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": SET}}}}})["data"]
+            for op in shot["attributes"]["uploadOperations"]:
+                part = data[op["offset"]:op["offset"] + op["length"]]
+                req = urllib.request.Request(op["url"], method=op["method"], data=part,
+                                             headers={h["name"]: h["value"] for h in op["requestHeaders"]})
+                urllib.request.urlopen(req).read()
+            call("PATCH", f"/v1/appScreenshots/{shot['id']}", {"data": {"type": "appScreenshots", "id": shot["id"],
+                "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+            ids.append(shot["id"]); print("  envoyée :", os.path.basename(f))
+        call("PATCH", f"/v1/appScreenshotSets/{SET}/relationships/appScreenshots",
+             {"data": [{"type": "appScreenshots", "id": i} for i in ids]})
+        for i in range(40):
+            states = [x["attributes"]["assetDeliveryState"]["state"] for x in call("GET", f"/v1/appScreenshotSets/{SET}/appScreenshots?limit=50")["data"]]
+            print("  traitement :", states.count("COMPLETE"), "/", len(states))
+            if "FAILED" in states: sys.exit("Apple a refusé une capture")
+            if all(st == "COMPLETE" for st in states): break
+            time.sleep(10)
 
 if REPLACE:
     step("Retrait de la soumission en attente (pour changer de build)")

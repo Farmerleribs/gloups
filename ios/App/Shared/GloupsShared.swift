@@ -195,9 +195,10 @@ enum GloupsDay {
             }
             for a in days { await a.end(nil, dismissalPolicy: .immediate) }
             if (try? Activity.request(attributes: GloupsTimerAttributes(eventId: "day", kind: "day", child: s.child ?? ""),
-                                      content: content, pushType: nil)) != nil {
+                                      content: content, pushType: GloupsLivePush.pushType)) != nil {
                 GloupsShared.store?.set(Date().timeIntervalSince1970, forKey: startedKey)
             }
+            GloupsLivePush.watchAll()
         }
     }
 }
