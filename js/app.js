@@ -807,16 +807,17 @@
     if (cur && cur.getAttribute("data-k") === (invite ? "inv:" + invite : "welcome")) return;
     clearInterval(WL.timer);
     if (invite) { welcomeInvite(invite); return; }
+    var badge = wantsAppStore() && !isStandalone();
     var zz = [0, 1, 2].map(function (k) { return h("span", { class: "wl-z z" + k, "aria-hidden": "true", text: "z" }); });
     mount(h("main", { class: "wl", "data-k": "welcome" },
-      h("div", { class: "wl-hero" },
+      h("div", { class: "wl-hero" + (badge ? " with-badge" : "") },
         wlStars([[42, 88, 1.8, 0, 3.2], [96, 46, 1.2, .8, 2.6], [150, 120, 1.5, .3, 4], [250, 70, 1.3, 1.4, 3.4], [340, 196, 1.7, .6, 2.9], [30, 232, 1.2, 1.1, 3.8], [64, 330, 1.5, 2, 3.1], [352, 300, 1.3, .2, 2.7], [210, 30, 1.1, 1.7, 3.6]]),
         wlMoon(),
         h("div", { class: "wl-center wl-in" },
           h("div", { class: "wl-baby" }, wlBaby(150), zz),
           h("h1", { class: "wl-title wl-in", vars: { "--d": ".15s" }, text: "Gloups" }),
           h("p", { class: "wl-tag wl-in", vars: { "--d": ".3s" } }, "Le carnet de bébé", h("br"), "pour toute la famille."),
-          wantsAppStore() && !isStandalone() ? h("div", { class: "as-hero wl-in", vars: { "--d": ".45s" } }, appStoreBadge("accueil")) : null)),
+          badge ? h("div", { class: "as-hero wl-in", vars: { "--d": ".45s" } }, appStoreBadge("accueil")) : null)),
       wlCarousel(),
       h("div", { class: "wl-foot wl-in", vars: { "--d": ".8s" } }, googleButton(), legal())));
   }

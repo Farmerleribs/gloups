@@ -1375,6 +1375,13 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .as-badge.big img { height: 56px; }
 .as-hero { margin-top: 14px; display: flex; justify-content: center; }
 .as-hero .as-badge img { height: 44px; }
+/* Grands écrans : le haut se resserre pour que la carte ne recouvre pas le badge */
+@media (min-height: 781px) {
+  .wl-hero.with-badge { height: clamp(440px, 54dvh, 460px); }
+  .wl-hero.with-badge .wl-center { top: calc(56px + var(--safe-top)); }
+  .wl-hero.with-badge .wl-baby svg { width: 128px; height: 128px; }
+  .wl-hero.with-badge .wl-title { margin-top: 12px; }
+}
 .as-card { display: flex; flex-direction: column; gap: 6px; }
 .as-card .as-badge { margin-top: 8px; }
 .inapp.as .ia-body { gap: 18px; }
