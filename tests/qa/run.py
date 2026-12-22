@@ -426,6 +426,10 @@ class Review:
         return rep
 
 
+# Page de connexion : le badge App Store reste entièrement visible au-dessus de la carte
+BADGE_LIBRE = "(function(){var b=document.querySelector('.as-hero .as-badge'),c=document.querySelector('.wl-card');return !!b&&!!c&&c.getBoundingClientRect().top-b.getBoundingClientRect().bottom>=10;})()"
+
+
 def same_pos(base):
     def f(chk):
         p = chk.get("pos") or {}
@@ -575,7 +579,7 @@ def run_all(d, rv):
     js = d.js
 
     # 1. Arrivée sans compte
-    S("Accueil sans compte (Safari)", lambda: d.open("qa=anon"), lambda c: [] if d.exists("main.wl") else "Écran d'accueil absent")
+    S("Accueil sans compte (Safari)", lambda: d.open("qa=anon"), lambda c: [] if d.exists("main.wl") and js(BADGE_LIBRE) else "Écran d'accueil absent ou badge App Store recouvert par la carte", wait=1600)
     S("Arrivée depuis Instagram (iPhone)", lambda: d.open("qa=anon&fx=insta"), lambda c: [] if d.exists("main.wl.inapp") and not d.exists(".wl-gbox") else "Écran Instagram absent ou boutons de connexion visibles")
     S("Instagram : « Continuer dans Instagram quand même »", lambda: d.tap(".ia-skip"), lambda c: [] if d.exists("main.wl") and not d.exists("main.wl.inapp") else "L'écran d'accueil habituel n'apparaît pas")
     S("Arrivée depuis Instagram (Android)", lambda: d.open("qa=anon&fx=android"), lambda c: [] if d.exists(".ia-guide .btn.primary") else "Bouton « Ouvrir dans le navigateur » absent")
@@ -782,6 +786,12 @@ def run_all(d, rv):
         S("Rythme : vue %s" % nom, lambda v=v: d.tap(".rh-seg button:nth-child(%d)" % (["frise", "horloge", "heures", "siestes"].index(v) + 1)),
           lambda c, sel=sel, nom=nom: [] if d.exists(sel) else "La vue %s ne s'affiche pas" % nom, wait=900)
     S("Rythme : toucher un jour ouvre le journal", lambda: d.tap(".rhythm .rrow:nth-child(5)"), lambda c: [] if c.get("hash") == "#/journal" else "Le journal ne s'ouvre pas (%s)" % c.get("hash"), wait=1200)
+
+    # Invitation vers l'app de l'App Store (v0.21.2) : web app sur iPhone, une fois connecté
+    S("App Store : invitation sur iPhone", lambda: d.open("qa=auth&fx=appstore"), lambda c: [] if d.exists(".asi .as-badge") and "même compte Google" in (js("__qa.text('.asi')") or "") else "Invitation App Store absente", wait=2600)
+    S("App Store : « Plus tard » referme et mémorise", lambda: d.tap(".asi .btn.ghost"), lambda c: [] if not d.exists(".asi") and js("JSON.parse(localStorage.getItem('gloups.asInvite')).n") == 1 else "L'invitation reste ouverte ou n'est pas mémorisée", wait=700)
+
+    S("Tableau de bord : effet de la pop-up", lambda: (d.open("qa=auth&fx=popup", "#/admin"), d.wait(900), d.tap(".adm-tabs button:nth-child(3)")), lambda c: [] if [x.split()[0] for x in (js("Array.prototype.map.call(document.querySelectorAll('.adm-poprow'), function (e) { return e.textContent; })") or [])] == ["Alice", "Bruno", "Chloé", "David"] else "Suivi de la pop-up absent ou incomplet", wait=700)
 
     # 10. Invitation à donner son avis après une saisie
     def avis():

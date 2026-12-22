@@ -24,6 +24,26 @@ env:
     echo "a867edbcfb029370aeec7223dd6180b560b621fbe3bc64c6584fb0369d1b7bce  js/supabase.js" | shasum -a 256 -c -
 
 jobs:
+  ouverture:
+    name: Animations d'ouverture, moteur Safari
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer le site (comme la mise en ligne)
+        run: bash -c "${SITE_PREP//shasum -a 256/sha256sum}"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Installer Playwright (WebKit)
+        run: pip install playwright && python -m playwright install --with-deps webkit
+      - name: Les cinq animations, accueil et autres écrans
+        run: |
+          python3 tests/qa/serve.py 8765 & sleep 2
+          python3 tests/qa/ouverture.py --engine webkit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ouverture, path: tests/qa/out, retention-days: 7 }
+
   safari:
     name: Moteur Safari, 4 tailles d'iPhone
     runs-on: macos-15
@@ -119,7 +139,7 @@ jobs:
 
   rapport:
     name: Rapport
-    needs: [safari, iphone, clavier]
+    needs: [ouverture, safari, iphone, clavier]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
@@ -130,6 +150,12 @@ jobs:
         run: |
           pip install pillow
           python3 tests/qa/report.py tests/qa/out /tmp/site
+          python3 -c "
+          import glob, os
+          from PIL import Image
+          os.makedirs('/tmp/site/ouverture', exist_ok=True)
+          for f in glob.glob('tests/qa/out/ouverture/**/*.png', recursive=True):
+              im = Image.open(f).convert('RGB'); im.thumbnail((480, 1040)); im.save('/tmp/site/ouverture/' + os.path.basename(f)[:-4] + '.jpg', quality=72)"
       - name: Publier le rapport sur la branche rapport-tests${{ github.ref_name == 'beta' && '-beta' || '' }}
         run: |
           cd /tmp/site

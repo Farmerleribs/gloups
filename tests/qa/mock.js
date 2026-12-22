@@ -7,6 +7,8 @@
   var FX = (P.get("fx") || "").split(",");   // empty, nosleep, avis, insta, android, longbreast
   var U = "11111111-1111-1111-1111-111111111111", C2 = "22222222-2222-2222-2222-222222222222";
   var F = "aaaaaaaa-0000-0000-0000-000000000001", CH = "bbbbbbbb-0000-0000-0000-000000000001", CH2 = "cccccccc-2222-2222-2222-222222222222";
+  // Animation d'ouverture : coupée pour la revue des écrans, jouée avec ?ouv=0 à 4
+  window.GLOUPS_OUV = P.has("ouv") ? Number(P.get("ouv")) : "off";
   var NOW = Date.now();
   function iso(m) { return new Date(NOW - m * 60000).toISOString(); }
   function fut(m) { return new Date(NOW + m * 60000).toISOString(); }
@@ -98,6 +100,8 @@
       localStorage.setItem("sb-xdyiaitqqfetcrlhtzjw-auth-token", JSON.stringify({ access_token: "x.y.z", refresh_token: "r", expires_at: Math.floor(NOW / 1000) + 86400, expires_in: 86400, token_type: "bearer", user: USER }));
       localStorage.setItem("gloups.tour." + U, "done");
       localStorage.setItem("gloups.installHidden", "1");
+      // Invitation vers l'App Store : seulement avec fx=appstore (sinon elle s'ouvrirait pendant les autres étapes)
+      if (has("appstore")) localStorage.removeItem("gloups.asInvite"); else localStorage.setItem("gloups.asInvite", '{"done":true}');
     } else {
       localStorage.removeItem("sb-xdyiaitqqfetcrlhtzjw-auth-token");
     }
@@ -175,6 +179,11 @@
       var daily = []; for (var i = 0; i < 30; i++) daily.push({ day: new Date(NOW - (29 - i) * 864e5).toISOString().slice(0, 10), active: i % 4, opens: (i * 7) % 14, events: (i * 13) % 40, new_users: i > 27 ? 1 : 0, new_families: i === 28 ? 1 : 0 });
       return ok({ generated_at: new Date().toISOString(), families: 3, children: 4, users: 6, members_by_role: { parent: 5, proche: 1 }, families_multi_child: 1, families_multi_parent: 2, active: { d1: 2, d7: 4, d30: 6 }, opens: { d1: 9, d7: 31, d30: 80 }, events: { total: 500, d1: 30, d7: 200 }, events_by_type_30d: { "feed.breast": 120, diaper: 90, sleep: 80 }, appointments_upcoming: 2, calendar_feeds: 0, daily: daily });
     }
+    // fx=popup : quatre personnes à des étapes différentes de la pop-up App Store
+    if (has("popup") && has_("/rest/v1/rpc/api_admin_people")) return ok({ generated_at: new Date().toISOString(), event_hours_7d: [], people: [
+      ["Alice", ["action:appstore_popup_vue", "action:appstore_popup", "action:connexion_google_app"]], ["Bruno", ["action:appstore_popup_vue", "action:appstore_popup"]],
+      ["Chloé", ["action:appstore_popup_vue", "action:appstore_popup_plus_tard"]], ["David", ["action:appstore_popup_vue"]], ["Emma", ["screen:accueil"]]
+    ].map(function (x, i) { return { id: "p" + i, first_name: x[0], initial: "T", tracked: true, role: "parent", founder: true, family_no: i + 1, family_size: 1, children: 1, platform: "ios", created_at: iso(20000), last_at: iso(5), days30: 5, opens30: 9, events30: 12, events_total: 12, by_type: {}, features: x[1] }; }) });
     if (has_("/rest/v1/rpc/api_admin_people")) return ok({ generated_at: new Date().toISOString(), people: [{ user_id: U, first_name: "Axel", initial: "M", role: "parent", source: "ig", baby_age: "0-3 mois", device: "iPhone", created_at: iso(20000), last_seen: iso(5), opens_30d: 40, events_30d: 120, events_by_type: { sleep: 40, "feed.breast": 50, diaper: 30 }, features: ["agenda", "sons"], path: [] }], event_hours_7d: [] });
     if (has_("/rest/v1/rpc/api_v1_create_calendar_feed")) return ok("c".repeat(64));
     if (has_("/rest/v1/rpc/")) return ok(null);

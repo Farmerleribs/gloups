@@ -48,8 +48,10 @@ p { margin: 0; }
 
 #app { max-width: 520px; margin: 0 auto; min-height: 100dvh; position: relative; }
 
-.splash { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 22px; font-weight: 700; }
-.splash img { border-radius: 20px; }
+/* Lancement : même image que l'écran de lancement iPhone (icône centrée), puis animation (js/ouverture.js) */
+.splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--green); }
+.splash img { width: 20.413vh; height: 20.413vh; }
+#ouverture { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1000; touch-action: none; }
 .noscript { padding: 24px; }
 
 /* Mise en page des écrans */
@@ -898,6 +900,8 @@ html.tour-open .fab, html.tour-open .dock-wrap { pointer-events: none; }
 .adm-chips.feats span.on { color: var(--ok); background: var(--ok-bg); }
 .adm-person { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; background: var(--card); border: 0; border-radius: 18px; padding: 12px 14px; font: inherit; color: var(--ink); }
 .adm-person:active { transform: scale(.99); }
+.adm-poprow { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; border: 0; border-top: 1px solid var(--line); background: transparent; padding: 0; font: inherit; color: var(--ink); text-align: left; }
+.adm-poprow:active { opacity: .6; }
 .adm-av { width: 40px; height: 40px; border-radius: 50%; flex: none; background: var(--green); color: #F7F2E8; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .adm-av.l { width: 52px; height: 52px; font-size: 18px; }
 .adm-pt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -1371,7 +1375,29 @@ html.kb .sheet { max-height: calc(var(--vv-h, 88dvh) - 12px); padding-bottom: 14
 .as-badge.big img { height: 56px; }
 .as-hero { margin-top: 14px; display: flex; justify-content: center; }
 .as-hero .as-badge img { height: 44px; }
+/* Grands écrans : le haut se resserre pour que la carte ne recouvre pas le badge */
+@media (min-height: 781px) {
+  .wl-hero.with-badge { height: clamp(440px, 54dvh, 460px); }
+  .wl-hero.with-badge .wl-center { top: calc(56px + var(--safe-top)); }
+  .wl-hero.with-badge .wl-baby svg { width: 128px; height: 128px; }
+  .wl-hero.with-badge .wl-title { margin-top: 12px; }
+}
 .as-card { display: flex; flex-direction: column; gap: 6px; }
 .as-card .as-badge { margin-top: 8px; }
 .inapp.as .ia-body { gap: 18px; }
 .inapp.as .ia-skip { font-size: 15px; font-weight: 650; text-decoration: none; color: var(--ink); min-height: 48px; }
+/* Annonce « Gloups est arrivé sur l'App Store », dans la web app sur iPhone (v0.21.2) */
+.asi-bd { align-items: center; padding: calc(16px + var(--safe-top)) 20px calc(16px + var(--safe-bottom)); }
+.asi { width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: var(--bg); border-radius: 30px; box-shadow: 0 24px 60px rgba(30,42,36,.28); text-align: center; animation: asi-in .42s cubic-bezier(.2,.9,.3,1.1) both; }
+.backdrop.closing .asi { animation: asi-out .22s cubic-bezier(.4,0,1,1) forwards; }
+@keyframes asi-in { from { opacity: 0; transform: translateY(16px) scale(.94); } }
+@keyframes asi-out { to { opacity: 0; transform: scale(.96); } }
+.asi-hero { background: var(--green); padding: 30px 0 28px; display: flex; justify-content: center; }
+.asi-icon { display: block; border-radius: 22px; box-shadow: 0 0 0 3px rgba(247,242,232,.9), 0 12px 28px rgba(0,0,0,.28); }
+.asi-body { padding: 24px 22px 10px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.asi-title { font-size: 26px; font-weight: 750; text-wrap: balance; }
+.asi-lead { font-size: 15.5px; line-height: 1.45; color: #2E3A33; }
+.asi-keep { width: 100%; background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 15px; line-height: 1.4; }
+.asi-note { font-size: 13px; line-height: 1.4; color: var(--muted); }
+@media (max-height: 720px) { .asi-hero { padding: 18px 0 16px; } .asi-icon { width: 72px; height: 72px; border-radius: 17px; } .asi-body { padding-top: 18px; gap: 12px; } .asi-title { font-size: 23px; } .asi-keep { padding: 11px 14px; gap: 6px; } }
+@media (prefers-reduced-motion: reduce) { .asi, .backdrop.closing .asi { animation-duration: .01s; } }
