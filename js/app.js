@@ -515,8 +515,7 @@
     var at = forgot ? new Date(new Date(ev.started_at).getTime() + BREAST_DEFAULT * 60000).toISOString() : new Date().toISOString();
     var patch = { ended_at: at };
     if (SND.id && SND.linked === ev.id) {
-      // Pleurs : on retient le son qui jouait, pour « la dernière fois » ; sieste : le son s'arrête avec elle
-      if (ev.type === "cry" && !SND.paused) patch.data = Object.assign({}, ev.data || {}, { soothe: SND.id });
+      // Sieste : le son s'arrête avec elle
       if (ev.type === "sleep") sndStop();
     }
     var r = await sb.from("events").update(patch).eq("id", ev.id).select().single();
@@ -1119,7 +1118,6 @@
         h("div", { class: "who-side" },
           h("a", { href: "#/famille", class: "mstack", "aria-label": "Membres de la famille" }, membersInit),
           syncBadge())),
-      sootheCard(),
       reactionCard(canWrite),
       suiviCard(canWrite),
       divSoonCard(canWrite),
@@ -1258,7 +1256,7 @@
   // Bulles : libellé, couleur, icône (ou lettre), diamètre
   var BUB = {
     repas: ["Repas", "repas", "bottle", 60], sommeil: ["Sommeil", "sommeil", "moon", 60], couche: ["Couche", "couche", "diaper", 60],
-    pleurs: ["Pleurs", "pleurs", "wave", 60], plus: ["Plus", "neutre", "dots", 60],
+    plus: ["Plus", "neutre", "dots", 60],
     g: ["Sein gauche", "repas", "G", 78], d: ["Sein droit", "repas", "D", 78], biberon: ["Biberon", "repas", "bottle", 58], tirelait: ["Tire-lait", "repas", "drop", 58], solide: ["Solide", "repas", "spoon", 58],
     pipi: ["Pipi", "couche", "drop", 64], deux: ["Les deux", "couche", "diaper", 64], selles: ["Selles", "couche", "diaper", 64],
     bain: ["Bain", "sante", "bath", 56], temp: ["Température", "sante", "temp", 56], poids: ["Poids", "sante", "scale", 56], note: ["Note ou signe", "neutre", "note", 56], sons: ["Sons", "sommeil", "music", 56]
@@ -1269,7 +1267,7 @@
     return o;
   }
   var LEVELS = {
-    root: arc(["repas", "sommeil", "couche", "pleurs", "plus"]),
+    root: arc(["repas", "sommeil", "couche", "plus"]),
     repas: { g: [-92, -112], d: [92, -112], biberon: [-46, -218], tirelait: [46, -218] },
     // Avec les repas solides (dès 4 mois) : cinq bulles en éventail
     repas5: { g: [-112, -70], d: [-84, -178], biberon: [6, -228], solide: [92, -166], tirelait: [114, -62] },
@@ -1301,7 +1299,6 @@
         var ev = await logEvent("sleep", {}, { running: true }); var s2 = lsGet("gloups.sndSleep");
         if (ev && s2 && s2 !== "none") sndPlay(s2, sndMinutes(), ev.id);
       }); return;
-      case "pleurs": then(function () { var c = runningOf("cry"); if (c) stopWithToast(c); else logEvent("cry", {}, { running: true }); }); return;
       case "g": then(function () { dockBreast("left"); }); return;
       case "d": then(function () { dockBreast("right"); }); return;
       case "biberon": then(sheetBottle); return;
@@ -1365,9 +1362,8 @@
       else if (tag) tag.remove();
     }
     var k = Math.min(1, Math.max(0.72, (window.innerWidth / 2 - 52) / 135));
-    var sug = suggestedSide(), sleeping = runningOf("sleep"), crying = runningOf("cry");
+    var sug = suggestedSide(), sleeping = runningOf("sleep");
     fab.bubbles.sommeil.lbl.textContent = sleeping ? "Réveil" : "Sommeil";
-    fab.bubbles.pleurs.lbl.textContent = crying ? "Fin des pleurs" : "Pleurs";
     Object.keys(fab.bubbles).forEach(function (id) {
       var b = fab.bubbles[id], p = cur[id], on = !!p;
       b.btn.style.setProperty("--x", (on ? p[0] * k : 0) + "px");
@@ -1692,7 +1688,6 @@
     }
     var n = Object.keys(fab.pills || {}).length + (SND.el ? 1 : 0);
     document.documentElement.style.setProperty("--pills-h", (n * 72) + "px");
-    var card = document.querySelector("main .soothe"); if (card) card.replaceWith(sootheCard());
   }
   // Toute la bibliothèque : berceuses, bruits, minuterie, volume
   function sheetSounds(tab) {
@@ -1729,24 +1724,6 @@
     draw();
     openSheet("Sons apaisants", body);
   }
-  // Pendant des pleurs : apaiser en un tap, et ce qui a marché la dernière fois
-  function sootheCard() {
-    var cry = runningOf("cry");
-    if (!cry) return h("span", { class: "soothe", hidden: true });
-    var opts = [["chut", "Chut répété"], ["coeur", "Battements de cœur"], ["blanc", "Bruit blanc"]];
-    var last = S.events.find(function (e) { return e.type === "cry" && e.ended_at && e.data && e.data.soothe; });
-    var lastTxt = last ? (sndInfo(last.data.soothe) || {}).name + ", calmé en " + dur((new Date(last.ended_at) - new Date(last.started_at)) / 60000) : null;
-    return h("section", { class: "card soothe" },
-      h("div", { class: "row between" }, h("b", { text: "Apaiser" }), h("button", { class: "linkbtn", onclick: function () { sheetSounds("bruit"); }, text: "Tous les sons" })),
-      h("div", { class: "soothe-grid" }, opts.map(function (o) {
-        var on = SND.id === o[0] && !SND.paused;
-        return h("button", { class: "soothe-btn s-" + o[0] + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", onclick: function () {
-          if (on) sndStop(); else sndPlay(o[0], "30", cry.id);
-        } }, h("span", { class: "disc" }, on ? h("span", { class: "eq", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i")) : icon(o[0] === "coeur" ? "heart" : o[0] === "chut" ? "wave" : "noise", 22)), h("span", { text: o[1] }));
-      })),
-      lastTxt ? h("span", { class: "small muted", text: "La dernière fois : " + lastTxt + "." }) : null);
-  }
-
   /* ---------- Feuilles de saisie ---------- */
   // Heure de la saisie : règle horizontale à faire glisser, à la minute près, jusqu'à 24 h en arrière (v0.12.2)
   function timeChooser(initial) {
@@ -2292,7 +2269,7 @@
   }
   // Feuille « après coup » ouverte par un appui long sur une bulle du +
   var AFTER = {
-    sommeil: { t: "Sommeil, après coup", type: "sleep", data: {} }, pleurs: { t: "Pleurs, après coup", type: "cry", data: {} },
+    sommeil: { t: "Sommeil, après coup", type: "sleep", data: {} },
     g: { t: "Sein gauche, après coup", type: "feed.breast", data: { side: "left" }, len: 15 }, d: { t: "Sein droit, après coup", type: "feed.breast", data: { side: "right" }, len: 15 },
     pipi: { t: "Pipi, après coup", type: "diaper", point: true, data: { pee: true, poo: false } },
     selles: { t: "Selles, après coup", type: "diaper", point: true, poo: false }, deux: { t: "Pipi et selles, après coup", type: "diaper", point: true, poo: true }
@@ -2323,7 +2300,6 @@
   function sheetPlus() {
     openSheet("Plus", h("div", { class: "stack" }, entryPicker(),
       h("div", { class: "big3" },
-        h("button", { class: "bigbtn pleurs", onclick: function () { logEvent("cry", {}, { running: true }); }, text: "Pleurs" }),
         h("button", { class: "bigbtn couche", onclick: function () { logEvent("bath", {}, {}); }, text: "Bain" }),
         h("button", { class: "bigbtn neutral", onclick: sheetNote, text: "Note" })),
       h("div", { class: "big3" },
@@ -2873,10 +2849,10 @@
     openSheet(o.title + " · " + (o.day != null ? (o.day === startOfDay(new Date()).getTime() ? "aujourd'hui" : fmtDayLong(o.day)) : "7 jours"), body);
   }
   function byStart(a, b) { return new Date(b.started_at) - new Date(a.started_at); }
-  // Sommeil, repas, pleurs : les saisies qui touchent la journée (un sommeil commencé la veille compte)
+  // Sommeil, repas : les saisies qui touchent la journée (un sommeil commencé la veille compte)
   function evTouching(pred) { return function (a, b) { return S.events.filter(function (e) { var s = new Date(e.started_at).getTime(); return pred(e) && s < b && Math.max(s, evEnd(e)) >= a; }).sort(byStart); }; }
   function minutesIn(list, a, b) { return list.reduce(function (s, e) { var x = Math.max(a, new Date(e.started_at).getTime()), y = Math.min(b, Math.max(x, evEnd(e))); return s + Math.max(0, y - x) / 60000; }, 0); }
-  var isSleep = function (e) { return e.type === "sleep"; }, isCry = function (e) { return e.type === "cry"; };
+  var isSleep = function (e) { return e.type === "sleep"; };
   function sheetSleepDetail(day) {
     var rows = evTouching(isSleep);
     sheetDetail({ title: "Sommeil", day: day, rows: rows,
@@ -2900,11 +2876,6 @@
         var per = gs.filter(function (g) { return g.rows.length; }).map(function (g) { return g.rows.length; });
         return [[per.length ? dec(mean(per)) : "-", "repas / jour"], [all.length > 1 ? dur(avgGap(all)) : "-", "écart moyen"], [String(all.length), "sur 7 jours"]];
       } });
-  }
-  function sheetCryDetail(day) {
-    sheetDetail({ title: "Pleurs", day: day, rows: evTouching(isCry),
-      sub: function (n, gs) { var m = gs.reduce(function (s, g) { return s + minutesIn(g.rows, g.d, g.d + DAY_MS); }, 0); return n + " épisode" + (n > 1 ? "s" : "") + " · " + (m >= 1 ? dur(m) : "0 min") + " au total"; },
-      empty: "Aucun pleur noté ce jour.", empty7: "Aucun pleur noté sur 7 jours." });
   }
   var TR = { diaper: lsGet("gloups.trDiaper") || "wet", rythme: lsGet("gloups.trRythme") || "frise" };
   function sheetDiaperDetail(day, mode) {
@@ -3069,19 +3040,6 @@
       return card;
     }
 
-    // Pleurs : carte de chaleur 7 x 24, chaque ligne s'ouvre
-    var cryMin = 0;
-    var heat = h("div", { class: "heat" + (ENTER ? " rise" : "") }, days.map(function (d, i) {
-      var cells = []; for (var hh = 0; hh < 24; hh++) cells.push(0);
-      inDay(d, isCry).forEach(function (s) {
-        cryMin += s.min;
-        for (var hh2 = Math.floor(s.a); hh2 < Math.min(24, Math.ceil(s.b)); hh2++) cells[hh2] += Math.max(0, Math.min(s.b, hh2 + 1) - Math.max(s.a, hh2)) * 60;
-      });
-      return h("button", { type: "button", class: "hrow", vars: { "--i": i }, "aria-label": "Pleurs du " + fmtDayLong(d) + ", voir le détail", onclick: function () { sheetCryDetail(d); } }, h("span", { class: "d", text: i === 6 ? "auj." : DAYS_SHORT[new Date(d).getDay()] }),
-        h("div", { class: "cells" }, cells.map(function (m) { return h("span", { vars: m > 0 ? { background: "rgba(176,74,58," + (0.2 + Math.min(1, m / 30) * 0.75).toFixed(2) + ")" } : null }); })));
-    }));
-    var cryDays = days.filter(function (d) { return S.events.some(function (e) { var t = new Date(e.started_at).getTime(); return t >= d && t < d + DAY_MS; }); }).length;
-
     // Courbe (poids ou température) : points touchables
     function curve(list, o) {
       var svg = document.createElementNS(SVGNS, "svg");
@@ -3163,9 +3121,6 @@
           stat(gaps.length ? dur(gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length) : "-", "écart moyen"),
           stat(left + right ? Math.round(left / (left + right) * 100) + " / " + Math.round(right / (left + right) * 100) : "-", "% gauche / droit")) }),
       diaperCard(),
-      h("section", { class: "card chart" },
-        h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Pleurs par heure" }), headBtn("pleurs", cryMin ? Math.round(cryMin / Math.max(1, cryDays)) + NB + "min / jour" : "aucune donnée", function () { sheetCryDetail(null); })),
-        heat, h("div", { class: "heat-x" }, hourAxis())),
       h("section", { class: "card chart" },
         h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Température" }), headBtn("sante", lastT ? measVal(lastT) + " le " + shortDate(lastT.measured_at) : "aucune donnée", function () { sheetMeasList("temp_dc"); })),
         curve(temp7, { cls: "temp", aria: "Courbe de température sur 7 jours", empty: temp7.length || !tempAll.length ? (canWrite ? "Notez une température avec Plus, puis Température" : "Aucune température notée") : "Aucune température sur 7 jours",
@@ -4274,7 +4229,8 @@
         sum(feedsN + " repas", breast ? dur(breast) + " au sein" : "aucune tétée chronométrée"),
         sum(wetN + " + " + pooN, "couches mouillées + selles"),
         sum(dur(sleepM), "de sommeil"),
-        sum(cryM >= 1 ? dur(cryM) : "0 min", "de pleurs, " + cries.length + " épisode" + (cries.length > 1 ? "s" : ""))));
+        // Les pleurs ne se notent plus (bêta 19) : la ligne ne reste que pour les jours où il y en avait
+        !cries.length ? null : sum(cryM >= 1 ? dur(cryM) : "0 min", "de pleurs, " + cries.length + " épisode" + (cries.length > 1 ? "s" : ""))));
     var dayNotes = J.list ? [] : dayEvs.filter(function (e) { return e.type === "note"; }).sort(function (a, b) { return new Date(a.started_at) - new Date(b.started_at); });
     var notesBox = dayNotes.length ? h("section", { class: "card day-notes" }, h("h2", { class: "title-m", text: dayNotes.length > 1 ? "Notes du jour" : "Note du jour" }),
       h("div", { class: "list" }, dayNotes.map(function (e) { return noteRow(e, canWrite, true); }))) : null;
@@ -5253,12 +5209,12 @@
     var canWrite = S.role !== "lecture";
     var all = [
       { title: "Bienvenue dans Gloups", body: c + " est prêt. On vous montre l'essentiel en 30 secondes.", cta: "C'est parti", first: true },
-      canWrite ? { sel: ".fab", round: true, title: "Notez en un tap", body: "Touchez +, puis une bulle : Repas, Sommeil, Couche ou Pleurs. Le minuteur démarre automatiquement. « Plus » donne le bain, la température, le poids, une note et les berceuses." } : null,
+      canWrite ? { sel: ".fab", round: true, title: "Notez en un tap", body: "Touchez +, puis une bulle : Repas, Sommeil ou Couche. Le minuteur démarre automatiquement. « Plus » donne le bain, la température, le poids, une note et les berceuses." } : null,
       canWrite ? { sel: ".fab", round: true, demo: true, title: "C'était plus tôt ?", body: "Ouvrez le +, puis restez appuyé sur une bulle : glissez sur l'arc pour placer le début et la fin." } : null,
       { sel: "main.screen .nap", title: "Sa prochaine sieste", body: "Gloups apprend son rythme à chaque sommeil et repas notés, et estime la prochaine sieste." },
       { sel: function () { var s = document.querySelector("main.screen section.card .strip"); if (!s) return null; var c = s.closest("section.card"); return [c.firstElementChild, c.querySelector(".counts") || s]; }, title: "Toute la journée d'un coup d'œil", body: "Chaque saisie apparaît sur la frise et dans la liste. Restez appuyé sur une saisie pour la modifier, glissez-la vers la gauche pour la supprimer." },
       { sel: '.dock [data-tab="journal"]', title: "Journal", body: "Toutes les saisies jour par jour ou en vue semaine, avec vos rendez-vous." },
-      { sel: '.dock [data-tab="tendances"]', title: "Tendances", body: "Son rythme sur 7 jours, le sommeil par 24 heures, les pleurs par heure et la courbe de poids." },
+      { sel: '.dock [data-tab="tendances"]', title: "Tendances", body: "Son rythme sur 7 jours, le sommeil par 24 heures, les couches et la courbe de poids." },
       { sel: '.dock [data-tab="famille"]', title: "Famille", body: "Invitez l'autre parent avec un code : tout arrive chez lui en direct. Ajoutez un enfant, notez les rendez-vous, installez l'app. Vous pourrez aussi y revoir cette visite." },
       { title: "À vous de jouer", body: "Bonne route avec " + c + " !", cta: "Terminer", last: true }
     ];
