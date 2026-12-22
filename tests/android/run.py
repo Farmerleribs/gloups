@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 import websocket
 
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
-URL = "http://localhost:8765/prototypes/android-notifications/"
+URL = "http://localhost:8765/"
 CHROME = "com.android.chrome"
 report = {"etapes": [], "problemes": []}
 
@@ -81,7 +81,7 @@ def expand():
         sh(f"input tap {p[0]} {p[1]}"); time.sleep(2)
     return bool(find(r"^(Repas|Arrêter|Réveil)$", 2))
 
-def main():
+def preparer():
     report["android"] = sh("getprop ro.build.version.release"); report["appareil"] = sh("getprop ro.product.model")
     # Téléphone en français, heure de Paris
     adb("root"); time.sleep(3); adb("wait-for-device")
@@ -93,45 +93,41 @@ def main():
     sh("cmd alarm set-timezone Europe/Paris; settings put system screen_off_timeout 1800000; settings put system time_12_24 24; settings put global heads_up_notifications_enabled 0")
     sh("settings put secure lock_screen_show_notifications 1; settings put secure lock_screen_allow_private_notifications 1")
     report["chrome"] = sh(f"dumpsys package {CHROME} | grep -m1 versionName").split("=")[-1]
-    print(report, flush=True)
     sh(f"echo 'chrome --disable-fre --no-first-run --no-default-browser-check --remote-allow-origins=*' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line; am set-debug-app --persistent {CHROME}")
     sh(f"pm grant {CHROME} android.permission.POST_NOTIFICATIONS")
     adb("reverse", "tcp:8765", "tcp:8765"); unlock()
-    page = open_page(); time.sleep(3); shot("00-page")
-    report["maxActions"] = page.js("Notification.maxActions")
-    page.js("autoriser()", wait=False); time.sleep(3); shot("01-demande-autorisation", "Chrome demande l'accord une seule fois")
-    tap(r"^(Autoriser|Allow)$"); report["permission"] = page.js("Notification.permission")
-    print("permission", report["permission"], "maxActions", report["maxActions"], flush=True)
 
-    print(page.js("afficher({})"), flush=True); time.sleep(3)
-    sh("cmd statusbar expand-notifications"); time.sleep(3); expand(); shot("02-volet", "Volet des notifications, téléphone déverrouillé")
-    open(f"{OUT}/notification.txt", "w").write(sh("dumpsys notification --noredact | grep -A60 'pkg=" + CHROME + "'")[:12000])
-    sh("cmd statusbar collapse")
-    # Écran verrouillé, avec un code
+def ops(): return json.load(urllib.request.urlopen("http://127.0.0.1:8765/_ops"))
+def verifie(nom, ok): report.setdefault("controles", {})[nom] = bool(ok); print("OK " if ok else "ÉCHEC", nom, flush=True); ok or report["problemes"].append(nom)
+
+def main():
+    """L'app entière, avec la famille fictive : réglage, écran verrouillé, touchers, écritures reçues par la fausse base."""
+    global URL
+    preparer()
+    sh(f"am start -a android.intent.action.VIEW -d '{URL}?fx=nosleep#/reglages' {CHROME}"); time.sleep(12); page = Page()
+    page.js("document.querySelector('[role=switch][aria-checked=false]') && [...document.querySelectorAll('[role=switch]')].find(b=>/verrouill/.test(b.textContent)).scrollIntoView({block:'center'})"); time.sleep(1); shot("00-reglage")
+    page.js("[...document.querySelectorAll('[role=switch]')].find(b=>/verrouill/.test(b.textContent)).click()", wait=False); time.sleep(3); shot("01-demande-autorisation")
+    tap(r"^(Autoriser|Allow)$"); time.sleep(2); shot("02-reglage-active")
     sh("locksettings set-pin 1234"); time.sleep(2)
-    lock(); shot("03-verrouille-tel-quel", "Ce qu'on voit en allumant l'écran, sans rien toucher")
-    report["boutons_visibles_sans_deplier"] = bool(find(r"^Repas$", 1)); report["depliee"] = expand(); shot("04-verrouille-depliee")
-    # Rester verrouillé pendant toute la saisie : biberon, correction, sein, couche
-    tap(r"^Repas$"); shot("05-repas")
-    tap(r"^Biberon 120 ml$"); shot("06-biberon-note")
-    tap(r"\+ 30 ml"); shot("07-biberon-corrige")
-    report["toujours_verrouille"] = locked(); report["textes_apres_biberon"] = texts()
-    for name, etat in [("08-tetee", "{run:{id:'x',type:'feed.breast',side:'left',at:Date.now()-8*60000}}"), ("09-dodo", "{run:{id:'x',type:'sleep',at:Date.now()-42*60000}}"),
-                       ("09b-autre", "{step:'autre'}"), ("10-couche", "{step:'couche'}"), ("11-illustree", "{illustree:true}")]:
-        unlock("1234"); sh(f"am start -n {CHROME}/com.google.android.apps.chrome.Main"); time.sleep(3)
-        try: print(name, page.js(f"afficher({etat})"), flush=True)
-        except Exception:
-            page = open_page(); print(name, page.js(f"afficher({etat})"), flush=True)
-        time.sleep(3); lock(); expand(); shot(name)
-        if name == "10-couche": tap("^Pipi$"); shot("10b-couche-notee")
-        if name == "11-illustree": sombre(True); shot("11b-illustree-sombre"); sombre(False)
-        if name == "08-tetee": tap("^Changer de sein$"); shot("08b-changer-de-sein"); report["change_sein_verrouille"] = locked()
-    # Chrome fermé : le bouton doit encore réveiller la carte
-    unlock("1234"); sh("input keyevent 3"); sh(f"kill -9 $(pidof {CHROME})"); time.sleep(4)
-    report["chrome_ferme"] = sh(f"pidof {CHROME}") == ""
-    lock(); expand(); tap(r"^Repas$", wait=6); shot("12-bouton-chrome-ferme"); report["reponse_chrome_ferme"] = bool(find(r"^Nouveau repas$", 3))
-    unlock("1234"); page = open_page(); report["journal"] = page.js("journal()")
-    sh("locksettings clear --old 1234")
+    lock(); shot("03-verrouille-tel-quel"); verifie("carte sur l'écran verrouillé", expand()); shot("04-verrouille-depliee")
+    # Chrome arrêté : tout passe par le service worker, téléphone verrouillé
+    sh(f"kill -9 $(pidof {CHROME})"); time.sleep(3); verifie("Chrome arrêté", sh(f"pidof {CHROME}") == "")
+    tap("^Repas$", wait=5); shot("05-repas"); tap(r"^Biberon \d+.ml$"); shot("06-biberon-note"); tap(r"^\+ 30"); shot("07-biberon-corrige")
+    o = ops(); verifie("biberon écrit puis corrigé", [x["m"] for x in o] == ["POST", "PATCH"] and o[1]["corps"]["data"]["ml"] == o[0]["corps"][0]["data"]["ml"] + 30)
+    time.sleep(21); verifie("retour au repos sans toucher", find("^Couche / Dodo$", 3)); shot("08-retour-au-repos")
+    tap("^Couche / Dodo$"); shot("09-autre"); tap("^Couche$"); shot("10-couche"); tap("^Pipi$"); shot("11-couche-notee"); tap("^. ?Selles$"); shot("12-couche-les-deux")
+    o = ops(); verifie("une seule couche, pipi et selles", len(o) == 4 and o[3]["corps"]["data"] == {"pee": True, "poo": True})
+    tap("^Fermer$"); tap("^Repas$"); tap("^Sein "); shot("13-tetee"); tap("^Changer de sein$"); shot("14-changer-de-sein"); tap("^Arrêter$"); shot("15-arretee")
+    o = ops(); verifie("tétée : départ, arrêt, départ, arrêt", [x["m"] for x in o[4:]] == ["POST", "PATCH", "POST", "PATCH"])
+    tap("^Couche / Dodo$"); tap("^Dodo$"); shot("16-dodo"); sombre(True); shot("16b-dodo-sombre"); sombre(False); tap("^Réveil$"); shot("17-reveil")
+    o = ops(); verifie("dodo : départ, arrêt", [x["m"] for x in o[8:]] == ["POST", "PATCH"])
+    # Base injoignable : gardé sur le téléphone et dit
+    urllib.request.urlopen("http://127.0.0.1:8765/_statut?503"); tap("^Couche / Dodo$"); tap("^Couche$"); tap("^Selles$"); shot("18-hors-ligne")
+    verifie("hors ligne annoncé", find("Gardé sur ce téléphone", 2)); verifie("toujours verrouillé", locked())
+    urllib.request.urlopen("http://127.0.0.1:8765/_statut?0"); n = len(ops())
+    unlock("1234"); sh(f"am start -a android.intent.action.VIEW -d '{URL}?fx=nosleep#/' {CHROME}"); time.sleep(14)
+    verifie("envoyé à la réouverture", len(ops()) == n + 1); shot("19-app-rouverte")
+    sh("locksettings clear --old 1234"); report["ecritures"] = ops()
 
 def natif():
     """Le second prototype : une petite app Android, avec la carte de l'iPhone redessinée."""
@@ -164,8 +160,11 @@ def essai(f):
     try: f()
     except Exception as e:
         import traceback; traceback.print_exc(); report["problemes"].append(f.__name__ + " : " + repr(e)); shot("99-erreur-" + f.__name__)
-try: essai(main); essai(natif)
+try:
+    essai(main)
+    if len(sys.argv) > 2: essai(natif)  # prototype d'app, seulement si on donne l'APK
 except Exception as e:
     import traceback; traceback.print_exc(); report["problemes"].append(repr(e)); shot("99-erreur")
 finally:
     json.dump(report, open(f"{OUT}/rapport.json", "w"), ensure_ascii=False, indent=1); print(json.dumps(report, ensure_ascii=False, indent=1))
+    sys.exit(1 if report['problemes'] else 0)
