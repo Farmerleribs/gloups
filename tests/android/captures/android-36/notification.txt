@@ -1,0 +1,61 @@
+NotificationRecord(0x0b044183: pkg=com.android.chrome user=UserHandle{0} id=-1 tag=p#http://localhost:8765/#1gloups-carte importance=3 key=0|com.android.chrome|-1|p#http://localhost:8765/#1gloups-carte|10160: Notification(channel=web:http://localhost:8765;13442403716685536 shortcut=null contentView=null vibrate=null sound=null tick defaults=0 flags=ONLY_ALERT_ONCE color=0x00000000 groupKey=Web:localhost:8765 actions=3 vis=PRIVATE publicVersion=Notification(channel=web:http://localhost:8765;13442403716685536 shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=0 color=0x00000000 vis=PRIVATE)))
+      uid=10160 userId=0
+      opPkg=com.android.chrome
+      icon=Icon(typ=BITMAP size=96x96)
+      flags=ONLY_ALERT_ONCE
+      originalFlags=ONLY_ALERT_ONCE
+      pri=0
+      key=0|com.android.chrome|-1|p#http://localhost:8765/#1gloups-carte|10160
+      seen=true
+      groupKey=0|com.android.chrome|g:Web:localhost:8765
+      notification=
+            fullscreenIntent=null
+            contentIntent=PendingIntent{b17ff00: PendingIntentRecord{cb55fe7 com.android.chrome startActivity (allowlist: 41f623d:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+            deleteIntent=PendingIntent{2e9c339: PendingIntentRecord{219e4e8 com.android.chrome broadcastIntent (allowlist: 41f623d:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+            number=0
+            groupAlertBehavior=1
+            when=1797925739169/1797925739169
+            tickerText=Dernier repas à 8 h 48
+Biberon 120 ml · Léa
+            vis=0
+            contentView=null
+            bigContentView=null
+            headsUpContentView=null
+            color=0x00000000
+            timeout=PT72H
+            actions={
+                [0] "Repas" -> PendingIntent{e19ad7e: PendingIntentRecord{c355701 com.android.chrome broadcastIntent (allowlist: 41f623d:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+                [1] "Couche / Dodo" -> PendingIntent{13f72df: PendingIntentRecord{efe89a6 com.android.chrome broadcastIntent (allowlist: 41f623d:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+                [2] "Désabonner" -> PendingIntent{47e0b2c: PendingIntentRecord{177ee0b com.android.chrome broadcastIntent (allowlist: 41f623d:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+              }
+            extras={
+                android.title=String (Dernier repas à 8 h 48)
+                android.reduced.images=Boolean (true)
+                android.subText=String (localhost:8765)
+                android.template=String (android.app.Notification$BigTextStyle)
+                android.showChronometer=Boolean (false)
+                android.text=String (Biberon 120 ml · Léa)
+                android.progress=Integer (0)
+                androidx.core.app.extra.COMPAT_TEMPLATE=String (androidx.core.app.NotificationCompat$BigTextStyle)
+                android.progressMax=Integer (0)
+                android.appInfo=ApplicationInfo (ApplicationInfo{11a59f5 com.android.chrome})
+                android.showWhen=Boolean (true)
+                android.largeIcon=Icon (Icon(typ=BITMAP size=126x126))
+                android.bigText=String (Biberon 120 ml · Léa)
+                android.infoText=null
+                android.progressIndeterminate=Boolean (false)
+                android.remoteInputHistory=null
+            }
+      publicNotification=
+            fullscreenIntent=null
+            contentIntent=null
+            deleteIntent=null
+            number=0
+            groupAlertBehavior=0
+            when=1797930119217/1797930119217
+            tickerText=null
+            vis=0
+            contentView=null
+            bigContentView=null
+            headsUpContentView=null
+            color=0x00000000

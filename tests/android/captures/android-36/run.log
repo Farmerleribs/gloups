@@ -1,0 +1,236 @@
+{'etapes': [], 'problemes': [], 'android': '16', 'appareil': 'sdk_gphone64_x86_64', 'chrome': '133.0.6943.137'}
+capture 00-page 
+capture 01-demande-autorisation Chrome demande l'accord une seule fois
+permission granted maxActions 2
+ok
+capture 02-volet Volet des notifications, téléphone déverrouillé
+capture 03-verrouille-tel-quel Ce qu'on voit en allumant l'écran, sans rien toucher
+capture 04-verrouille-depliee 
+capture 05-repas 
+capture 06-biberon-note 
+capture 07-biberon-corrige 
+08-tetee ok
+capture 08-tetee 
+capture 08b-changer-de-sein 
+09-dodo ok
+capture 09-dodo 
+10-couche ok
+capture 10-couche 
+11-illustree ok
+capture 11-illustree 
+capture 12-bouton-chrome-ferme 
+Serving...
+Performing Incremental Install
+Success
+Install command complete in 157 ms
+capture 20-app-tel-quel App : écran allumé, rien touché
+capture 21-app-repos 
+capture 22-app-repas 
+capture 23-app-gouttes 
+capture 24-app-note 
+capture 25-app-retour 
+capture 26-app-couche 
+capture 27-app-tetee 
+capture 28-app-dodo 
+{
+ "etapes": [
+  {
+   "capture": "00-page",
+   "note": "",
+   "verrouille": false
+  },
+  {
+   "capture": "01-demande-autorisation",
+   "note": "Chrome demande l'accord une seule fois",
+   "verrouille": false
+  },
+  {
+   "capture": "02-volet",
+   "note": "Volet des notifications, téléphone déverrouillé",
+   "verrouille": false
+  },
+  {
+   "capture": "03-verrouille-tel-quel",
+   "note": "Ce qu'on voit en allumant l'écran, sans rien toucher",
+   "verrouille": true
+  },
+  {
+   "capture": "04-verrouille-depliee",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "05-repas",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "06-biberon-note",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "07-biberon-corrige",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "08-tetee",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "08b-changer-de-sein",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "09-dodo",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "10-couche",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "11-illustree",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "12-bouton-chrome-ferme",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "20-app-tel-quel",
+   "note": "App : écran allumé, rien touché",
+   "verrouille": true
+  },
+  {
+   "capture": "21-app-repos",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "22-app-repas",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "23-app-gouttes",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "24-app-note",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "25-app-retour",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "26-app-couche",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "27-app-tetee",
+   "note": "",
+   "verrouille": true
+  },
+  {
+   "capture": "28-app-dodo",
+   "note": "",
+   "verrouille": true
+  }
+ ],
+ "problemes": [],
+ "android": "16",
+ "appareil": "sdk_gphone64_x86_64",
+ "chrome": "133.0.6943.137",
+ "maxActions": 2,
+ "permission": "granted",
+ "boutons_visibles_sans_deplier": false,
+ "depliee": true,
+ "toujours_verrouille": true,
+ "textes_apres_biberon": [
+  "Chrome",
+  "•",
+  "localhost:8765",
+  "•",
+  "maintenant",
+  "Réduire",
+  "Biberon noté : 150 ml",
+  "À 10 h 02. Corriger la quantité :",
+  "− 30 ml",
+  "− 30 ml",
+  "+ 30 ml",
+  "+ 30 ml",
+  "Désabonner",
+  "Désabonner",
+  "Gérer",
+  "Gérer",
+  "Tout effacer",
+  "Supprimer toutes les notifications",
+  "Internet, AndroidWifi",
+  "Internet,AndroidWifi",
+  "Internet",
+  "Bluetooth, Activé",
+  "Bluetooth.",
+  "Bluetooth",
+  "Lampe de poche, Désactivé",
+  "Lampe de poche",
+  "Lampe de poche",
+  "Modes, Aucun mode actif",
+  "Modes. Aucun mode actif",
+  "Modes",
+  "10:02",
+  "10:02",
+  "Mar. 22 déc.",
+  "Signal Wi-Fi excellent",
+  "T-Mobile, bon.",
+  "Batterie en charge : 100 %.",
+  "100 %"
+ ],
+ "change_sein_verrouille": true,
+ "chrome_ferme": false,
+ "reponse_chrome_ferme": true,
+ "journal": {
+  "child": "Léa",
+  "step": "repas",
+  "feedAt": 1797925892122,
+  "feedLabel": "Biberon 120 ml",
+  "bottleMl": 120,
+  "milk": "formula",
+  "nextSide": "left",
+  "run": null,
+  "feeds": [
+   1797890672122,
+   1797902912122,
+   1797914792122
+  ],
+  "sleeps": [
+   [
+    1797892832122,
+    1797902192122
+   ],
+   [
+    1797904712122,
+    1797914072122
+   ],
+   [
+    1797918032122,
+    1797924872122
+   ]
+  ],
+  "illustree": true,
+  "journal": []
+ },
+ "app_toujours_verrouille": true
+}
