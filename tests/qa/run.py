@@ -787,6 +787,8 @@ def run_all(d, rv):
     S("App Store : invitation sur iPhone", lambda: d.open("qa=auth&fx=appstore"), lambda c: [] if d.exists(".asi .as-badge") and "même compte Google" in (js("__qa.text('.asi')") or "") else "Invitation App Store absente", wait=2600)
     S("App Store : « Plus tard » referme et mémorise", lambda: d.tap(".asi .btn.ghost"), lambda c: [] if not d.exists(".asi") and js("JSON.parse(localStorage.getItem('gloups.asInvite')).n") == 1 else "L'invitation reste ouverte ou n'est pas mémorisée", wait=700)
 
+    S("Tableau de bord : effet de la pop-up", lambda: (d.open("qa=auth&fx=popup", "#/admin"), d.wait(900), d.tap(".adm-tabs button:nth-child(3)")), lambda c: [] if [x.split()[0] for x in (js("Array.prototype.map.call(document.querySelectorAll('.adm-poprow'), function (e) { return e.textContent; })") or [])] == ["Alice", "Bruno", "Chloé", "David"] else "Suivi de la pop-up absent ou incomplet", wait=700)
+
     # 10. Invitation à donner son avis après une saisie
     def avis():
         d.open("qa=auth&fx=avis,nosleep")
