@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         version: [apres]
-        os: [macos-26, macos-15]
+        os: [macos-15-intel, macos-15]
     name: ${{ matrix.version }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -36,8 +36,14 @@ jobs:
       - name: Compiler
         run: |
           set -o pipefail
-          brew install xcodegen ffmpeg >/dev/null
-          cd tests/ios-carte && xcodegen generate
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$X" ] && sudo xcode-select -s "$X"
+          # Pas de Homebrew : sur Mac Intel, il compile tout pendant une heure
+          mkdir -p ~/outils && cd ~/outils
+          curl -fsSL -o x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -qo x.zip
+          npm i --silent ffmpeg-static@5
+          echo "$HOME/outils/node_modules/ffmpeg-static" >> "$GITHUB_PATH"
+          cd "$GITHUB_WORKSPACE/tests/ios-carte" && ~/outils/xcodegen/bin/xcodegen generate
           xcodebuild -project Carte.xcodeproj -scheme Carte -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build ARCHS=$(uname -m) build-for-testing > xb.log 2>&1 || { grep -n -B2 -A8 "error:" xb.log | head -120; tail -30 xb.log; exit 1; }
       - name: Filmer le parcours
@@ -58,7 +64,6 @@ jobs:
         if: always()
         run: |
           cd tests/ios-carte/out
-          ffprobe -v error -show_entries stream=width,height,duration,avg_frame_rate -of csv film.mp4
           ffmpeg -v error -i film.mp4 -an -vf "crop=iw:ih*0.42:0:ih*0.55,scale=600:-2" -fps_mode vfr -c:v libx264 -crf 25 -preset medium petit.mp4
           ls -l petit.mp4
           echo DEBUT_FILM; base64 -b 4000 -i petit.mp4; echo FIN_FILM
