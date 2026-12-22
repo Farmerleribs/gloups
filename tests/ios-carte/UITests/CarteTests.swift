@@ -22,7 +22,7 @@ final class CarteTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Banc"].waitForExistence(timeout: 20))
         Thread.sleep(forTimeInterval: 3)
         press("pressLockButton"); Thread.sleep(forTimeInterval: 2)
-        press("pressHomeButton"); Thread.sleep(forTimeInterval: 3)
+        XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3)
         shot("0-ecran")
         let allow = board.buttons.matching(NSPredicate(format: "label IN {'Allow', 'Autoriser'}")).firstMatch
         if allow.exists { allow.tap(); Thread.sleep(forTimeInterval: 1) }

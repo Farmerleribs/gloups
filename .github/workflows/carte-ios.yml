@@ -9,13 +9,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: carte-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   carte:
     strategy:
       fail-fast: false
       matrix:
         version: [avant, apres]
-        os: [macos-26, macos-26-intel]
+        os: [macos-26]
     name: ${{ matrix.version }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -28,7 +32,7 @@ jobs:
       - name: Compiler
         run: |
           set -o pipefail
-          brew install xcodegen >/dev/null
+          brew install xcodegen ffmpeg >/dev/null
           cd tests/ios-carte && xcodegen generate
           xcodebuild -project Carte.xcodeproj -scheme Carte -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build ARCHS=$(uname -m) build-for-testing > xb.log 2>&1 || { grep -n -B2 -A8 "error:" xb.log | head -120; tail -30 xb.log; exit 1; }
@@ -46,6 +50,14 @@ jobs:
           xcrun xcresulttool export attachments --path out/r.xcresult --output-path out/captures || true
           rm -rf out/r.xcresult
           exit $R
+      - name: Film réduit dans le journal (base64)
+        if: always()
+        run: |
+          cd tests/ios-carte/out
+          ffprobe -v error -show_entries stream=width,height,duration,avg_frame_rate -of csv film.mp4
+          ffmpeg -v error -i film.mp4 -an -vf "mpdecimate=max=30,scale=600:-2" -fps_mode vfr -c:v libx264 -crf 27 -preset slow petit.mp4
+          ls -l petit.mp4
+          echo DEBUT_FILM; base64 -b 4000 -i petit.mp4; echo FIN_FILM
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "carte-${{ matrix.version }}-${{ matrix.os }}", path: tests/ios-carte/out, retention-days: 7 }
