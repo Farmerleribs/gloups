@@ -24,6 +24,10 @@ on:
         type: choice
         options: [macos-26, macos-15-intel]
         default: macos-26
+      simulateur:
+        description: "Compiler d'abord pour le simulateur (à décocher seulement si ce code y est déjà passé)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -35,6 +39,7 @@ concurrency:
 jobs:
   simulateur:
     name: Compilation et lancement dans le simulateur
+    if: github.event_name != 'workflow_dispatch' || inputs.simulateur
     runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 45
     steps:
@@ -87,7 +92,7 @@ jobs:
 
   testflight:
     name: Archive signée et envoi vers TestFlight
-    if: github.event_name == 'workflow_dispatch' && inputs.testflight
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.testflight && needs.simulateur.result != 'failure' && needs.simulateur.result != 'cancelled' }}
     needs: simulateur
     runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 60
@@ -113,6 +118,12 @@ jobs:
         run: |
           mkdir -p ~/.appstoreconnect/private_keys
           printf '%s' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      # Les Mac Intel de GitHub portent parfois le même nom qu'un Mac précédent : Apple croit alors que son certificat y est déjà,
+      # et Xcode propose de le révoquer. Un nom unique évite le conflit sans rien révoquer.
+      - name: Nom unique pour ce Mac
+        run: |
+          N="gloups-${{ github.run_id }}-${{ github.run_attempt }}"
+          for k in ComputerName HostName LocalHostName; do sudo scutil --set $k "$N"; done
       - name: Archiver (signature automatique)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
