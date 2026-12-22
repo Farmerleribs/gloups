@@ -14,15 +14,19 @@ capture 08-tetee
 capture 08b-changer-de-sein 
 09-dodo ok
 capture 09-dodo 
+09b-autre ok
+capture 09b-autre 
 10-couche ok
 capture 10-couche 
+capture 10b-couche-notee 
 11-illustree ok
 capture 11-illustree 
+capture 11b-illustree-sombre 
 capture 12-bouton-chrome-ferme 
 Serving...
 Performing Incremental Install
 Success
-Install command complete in 89 ms
+Install command complete in 968 ms
 capture 20-app-tel-quel App : écran allumé, rien touché
 capture 21-app-repos 
 capture 22-app-repas 
@@ -30,124 +34,727 @@ capture 23-app-gouttes
 capture 24-app-note 
 capture 25-app-retour 
 capture 26-app-couche 
+capture 26b-app-couche-notee 
+capture 26c-app-repos-sombre 
+capture 27-app-tetee-repliee 
 capture 27-app-tetee 
+capture 28-app-dodo-repliee 
 capture 28-app-dodo 
 {
  "etapes": [
   {
    "capture": "00-page",
    "note": "",
-   "verrouille": false
+   "verrouille": false,
+   "zones": {
+    "Carte de l'écran verrouillé\n(prototype, bébé fictif)": "[241,1149][840,1275]",
+    "Activer": "[241,1367][840,1516]",
+    "Accueil": "[0,128][126,275]",
+    "localhost:8765/prototypes/android-notifications/": "[221,136][807,267]",
+    "Changer d'onglet ou fermer les onglets": "[828,128][954,275]",
+    "Plus d'options": "[954,128][1080,275]"
+   }
   },
   {
    "capture": "01-demande-autorisation",
    "note": "Chrome demande l'accord une seule fois",
-   "verrouille": false
+   "verrouille": false,
+   "zones": {
+    "Accueil": "[0,128][126,275]",
+    "localhost:8765/prototypes/android-notifications/": "[221,136][807,267]",
+    "Changer d'onglet ou fermer les onglets": "[828,128][954,275]",
+    "Plus d'options": "[954,128][1080,275]",
+    "\"http://localhost:8765\" souhaite vous envoyer des notifications": "[90,1162][990,1319]",
+    "Bloquer": "[549,1324][780,1450]",
+    "Autoriser": "[801,1324][1032,1450]"
+   }
   },
   {
    "capture": "02-volet",
    "note": "Volet des notifications, téléphone déverrouillé",
-   "verrouille": false
+   "verrouille": false,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "Il y a 1 heure": "[565,620][609,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Dernier repas à 9 h 09": "[179,699][734,756]",
+    "Biberon 120 ml · Léa": "[179,772][996,823]",
+    "Repas": "[147,839][312,965]",
+    "Couche / Dodo": "[323,839][629,965]",
+    "Paramètres": "[640,839][893,965]",
+    "Silencieux": "[53,1028][281,1154]",
+    "Système Android": "[179,1211][422,1254]",
+    "Développer": "[852,1159][1038,1306]",
+    "2": "[894,1201][933,1264]",
+    "Console série activée": "[179,1285][541,1336]",
+    "Les performances sont affectées. Pour désactiver la console série, vérifiez le bootloader.": "[541,1285][1006,1336]",
+    "Configurer AT Translated Set 2 keyboard": "[179,1357][853,1408]",
+    "Appuyez pour sélectionner la langue et la disposition": "[853,1357][1006,1408]",
+    "Gérer": "[84,1487][279,1613]",
+    "Tout effacer": "[691,1487][996,1613]",
+    "10:22": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "03-verrouille-tel-quel",
    "note": "Ce qu'on voit en allumant l'écran, sans rien toucher",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Dernier repas à 9 h 09": "[179,634][433,685]",
+    "•": "[663,640][674,683]",
+    "localhost:8765": "[464,640][653,683]",
+    "Il y a 1 heure": "[684,640][728,683]",
+    "Biberon 120 ml · Léa": "[179,690][733,743]",
+    "Développer": "[891,576][1038,807]",
+    "10:22": "[74,175][612,474]",
+    "Mar. 22 déc.": "[84,474][314,523]",
+    "T-Mobile": "[50,0][481,128]",
+    "100 %": "[838,1][948,128]",
+    "Chargé": "[439,2190][641,2316]",
+    "Appareil verrouillé": "[446,2018][634,2206]"
+   }
   },
   {
    "capture": "04-verrouille-depliee",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "Il y a 1 heure": "[565,620][609,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Dernier repas à 9 h 09": "[179,699][734,756]",
+    "Biberon 120 ml · Léa": "[179,772][996,823]",
+    "Repas": "[147,839][312,965]",
+    "Couche / Dodo": "[323,839][629,965]",
+    "Paramètres": "[640,839][893,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "10:22": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "05-repas",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "Il y a 1 heure": "[565,620][609,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Nouveau repas": "[179,699][734,756]",
+    "Dernier : biberon 120 ml, à 9 h 09": "[179,772][996,823]",
+    "Biberon 120 ml": "[147,839][458,965]",
+    "Sein gauche": "[469,839][731,965]",
+    "Paramètres": "[742,839][995,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "10:22": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "06-biberon-note",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "maintenant": "[565,620][726,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Biberon noté : 120 ml": "[179,699][734,756]",
+    "À 10 h 22. Corriger la quantité :": "[179,772][996,823]",
+    "− 30 ml": "[147,839][331,965]",
+    "+ 30 ml": "[342,839][526,965]",
+    "Paramètres": "[537,839][790,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "10:22": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "07-biberon-corrige",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "maintenant": "[565,620][726,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Biberon noté : 150 ml": "[179,699][734,756]",
+    "À 10 h 22. Corriger la quantité :": "[179,772][996,823]",
+    "− 30 ml": "[147,839][331,965]",
+    "+ 30 ml": "[342,839][526,965]",
+    "Paramètres": "[537,839][790,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "10:23": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "08-tetee",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "Il y a 8 minutes": "[565,620][645,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Sein gauche depuis 10 h 15": "[179,699][734,756]",
+    "Léa · tétée en cours": "[179,772][996,823]",
+    "Arrêter": "[147,839][324,965]",
+    "Changer de sein": "[335,839][662,965]",
+    "Paramètres": "[673,839][926,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "10:23": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "08b-changer-de-sein",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "maintenant": "[565,620][726,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Sein droit depuis 10 h 23": "[179,699][734,756]",
+    "Léa · tétée en cours": "[179,772][996,823]",
+    "Arrêter": "[147,839][324,965]",
+    "Changer de sein": "[335,839][662,965]",
+    "Paramètres": "[673,839][926,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "10:23": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "09-dodo",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "Il y a 42 minutes": "[565,620][663,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Léa dort depuis 9 h 41": "[179,699][734,756]",
+    "Dernier repas à 9 h 10 · Biberon 120 ml": "[179,772][996,823]",
+    "Réveil": "[147,839][308,965]",
+    "Repas": "[319,839][484,965]",
+    "Paramètres": "[495,839][748,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "10:24": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
+  },
+  {
+   "capture": "09b-autre",
+   "note": "",
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "Il y a 1 heure": "[565,620][609,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Couche ou dodo ?": "[179,699][734,756]",
+    "Léa": "[179,772][996,823]",
+    "Couche": "[147,839][333,965]",
+    "Dodo": "[344,839][493,965]",
+    "Paramètres": "[504,839][757,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "10:24": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "10-couche",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "Il y a 1 heure": "[565,620][609,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Couche": "[179,699][734,756]",
+    "Qu'y avait-il ?": "[179,772][996,823]",
+    "Pipi": "[147,839][273,965]",
+    "Selles": "[284,839][445,965]",
+    "Paramètres": "[456,839][709,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "10:25": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
+  },
+  {
+   "capture": "10b-couche-notee",
+   "note": "",
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "maintenant": "[565,620][726,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Couche notée : pipi": "[179,699][734,756]",
+    "À 10 h 25": "[179,772][996,823]",
+    "+ Selles": "[147,839][338,965]",
+    "Fermer": "[349,839][529,965]",
+    "Paramètres": "[540,839][793,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "10:25": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "11-illustree",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "Il y a 1 heure": "[565,620][609,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Dernier repas à 9 h 12": "[179,699][734,756]",
+    "Biberon 120 ml · Léa": "[179,772][996,825]",
+    "Repas": "[147,1283][312,1409]",
+    "Couche / Dodo": "[323,1283][629,1409]",
+    "Paramètres": "[640,1283][893,1409]",
+    "Gérer": "[84,1462][279,1588]",
+    "Tout effacer": "[691,1462][996,1588]",
+    "10:25": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
+  },
+  {
+   "capture": "11b-illustree-sombre",
+   "note": "",
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "Il y a 1 heure": "[565,620][609,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Dernier repas à 9 h 12": "[179,699][734,756]",
+    "Biberon 120 ml · Léa": "[179,772][996,825]",
+    "Repas": "[147,1283][312,1409]",
+    "Couche / Dodo": "[323,1283][629,1409]",
+    "Paramètres": "[640,1283][893,1409]",
+    "Gérer": "[84,1462][279,1588]",
+    "Tout effacer": "[691,1462][996,1588]",
+    "10:25": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "12-bouton-chrome-ferme",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "Il y a 1 heure": "[565,620][609,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Nouveau repas": "[179,699][734,756]",
+    "Dernier : biberon 120 ml, à 9 h 12": "[179,772][996,823]",
+    "Biberon 120 ml": "[147,839][458,965]",
+    "Sein gauche": "[469,839][731,965]",
+    "Paramètres": "[742,839][995,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "10:26": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "20-app-tel-quel",
    "note": "App : écran allumé, rien touché",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Dernier repas": "[311,628][708,671]",
+    "Biberon 120 ml · Léa": "[311,671][708,709]",
+    "9 h 13": "[729,642][854,695]",
+    "Développer": "[891,576][1038,761]",
+    "10:26": "[74,175][614,474]",
+    "Mar. 22 déc.": "[84,474][314,523]",
+    "T-Mobile": "[50,0][481,128]",
+    "100 %": "[838,1][948,128]",
+    "Chargé": "[439,2190][641,2316]",
+    "Appareil verrouillé": "[446,2018][634,2206]"
+   }
   },
   {
    "capture": "21-app-repos",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Gloups": "[179,620][280,663]",
+    "•": "[290,620][301,663]",
+    "Il y a 1 heure": "[311,620][355,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Dernier repas": "[364,740][792,797]",
+    "Biberon 120 ml · Léa": "[364,797][792,848]",
+    "9 h 13": "[813,758][959,829]",
+    "Repas": "[227,884][452,994]",
+    "Couche": "[474,884][700,994]",
+    "Dodo": "[722,884][948,994]",
+    "Gérer": "[84,1120][279,1246]",
+    "10:26": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "22-app-repas",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Gloups": "[179,620][280,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Nouveau repas": "[364,740][959,797]",
+    "Dernier : biberon 120 ml": "[364,797][959,848]",
+    "Biberon": "[227,884][452,994]",
+    "Sein G": "[474,884][700,994]",
+    "Sein D": "[722,884][948,994]",
+    "Gérer": "[84,1120][279,1246]",
+    "10:27": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "23-app-gouttes",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Gloups": "[179,620][280,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Biberon": "[364,740][959,797]",
+    "Quelle quantité a bu Léa ?": "[364,797][959,848]",
+    "60 ml": "[216,884][401,1065]",
+    "60": "[286,1012][330,1065]",
+    "90 ml": "[401,884][587,1065]",
+    "90": "[472,1012][516,1065]",
+    "120 ml": "[587,884][773,1065]",
+    "120": "[647,1012][713,1065]",
+    "150 ml": "[773,884][959,1065]",
+    "150": "[833,1012][899,1065]",
+    "Gérer": "[84,1191][279,1317]",
+    "10:27": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "24-app-note",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Gloups": "[179,620][280,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Biberon noté": "[364,740][959,797]",
+    "120 ml · à l'instant": "[364,797][959,848]",
+    "Gérer": "[84,1010][279,1136]",
+    "10:27": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "25-app-retour",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Gloups": "[179,620][280,663]",
+    "•": "[290,620][301,663]",
+    "maintenant": "[311,620][472,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Dernier repas": "[364,740][762,797]",
+    "Biberon 120 ml · Léa": "[364,797][762,848]",
+    "10 h 27": "[783,758][959,829]",
+    "Repas": "[227,884][452,994]",
+    "Couche": "[474,884][700,994]",
+    "Dodo": "[722,884][948,994]",
+    "Gérer": "[84,1120][279,1246]",
+    "10:27": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
   },
   {
    "capture": "26-app-couche",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Gloups": "[179,620][280,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Couche": "[364,740][959,797]",
+    "Qu'y avait-il ?": "[364,797][959,848]",
+    "Pipi": "[227,884][452,994]",
+    "Selles": "[474,884][700,994]",
+    "Les deux": "[722,884][948,994]",
+    "Gérer": "[84,1120][279,1246]",
+    "10:27": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
+  },
+  {
+   "capture": "26b-app-couche-notee",
+   "note": "",
+   "verrouille": true,
+   "zones": {}
+  },
+  {
+   "capture": "26c-app-repos-sombre",
+   "note": "",
+   "verrouille": true,
+   "zones": {
+    "Internet, AndroidWifi": "[42,126][529,284]",
+    "Internet": "[163,179][418,230]",
+    "Bluetooth, Activé": "[550,126][1037,284]",
+    "Bluetooth": "[671,179][979,230]",
+    "Lampe de poche, Désactivé": "[42,305][529,463]",
+    "Lampe de poche": "[163,358][471,409]",
+    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
+    "Ne pas déranger": "[671,358][979,409]",
+    "Gloups": "[179,620][280,663]",
+    "•": "[290,620][301,663]",
+    "maintenant": "[311,620][472,663]",
+    "Réduire": "[891,568][1038,715]",
+    "Dernier repas": "[364,740][762,797]",
+    "Biberon 120 ml · Léa": "[364,797][762,848]",
+    "10 h 27": "[783,758][959,829]",
+    "Repas": "[227,884][452,994]",
+    "Couche": "[474,884][700,994]",
+    "Dodo": "[722,884][948,994]",
+    "Gérer": "[84,1120][279,1246]",
+    "10:27": "[50,0][150,126]",
+    "Mar. 22 déc.": "[171,31][481,94]",
+    "100 %": "[915,32][1027,95]"
+   }
+  },
+  {
+   "capture": "27-app-tetee-repliee",
+   "note": "",
+   "verrouille": true,
+   "zones": {}
   },
   {
    "capture": "27-app-tetee",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {}
+  },
+  {
+   "capture": "28-app-dodo-repliee",
+   "note": "",
+   "verrouille": true,
+   "zones": {}
   },
   {
    "capture": "28-app-dodo",
    "note": "",
-   "verrouille": true
+   "verrouille": true,
+   "zones": {}
   }
  ],
  "problemes": [],
@@ -179,7 +786,7 @@ capture 28-app-dodo
   "maintenant",
   "Réduire",
   "Biberon noté : 150 ml",
-  "À 10 h 02. Corriger la quantité :",
+  "À 10 h 22. Corriger la quantité :",
   "− 30 ml",
   "− 30 ml",
   "+ 30 ml",
@@ -190,8 +797,8 @@ capture 28-app-dodo
   "Gérer",
   "Tout effacer",
   "Supprimer toutes les notifications",
-  "10:02",
-  "09:02",
+  "10:23",
+  "09:23",
   "Mar. 22 déc.",
   "Signal Wi-Fi excellent",
   "Signal excellent",
@@ -199,38 +806,39 @@ capture 28-app-dodo
   "100 %"
  ],
  "change_sein_verrouille": true,
- "chrome_ferme": false,
+ "chrome_ferme": true,
  "reponse_chrome_ferme": true,
  "journal": {
   "child": "Léa",
   "step": "repas",
-  "feedAt": 1797925853033,
+  "feedAt": 1797927139814,
   "feedLabel": "Biberon 120 ml",
   "bottleMl": 120,
   "milk": "formula",
   "nextSide": "left",
   "run": null,
   "feeds": [
-   1797890633033,
-   1797902873033,
-   1797914753033
+   1797891919814,
+   1797904159814,
+   1797916039814
   ],
   "sleeps": [
    [
-    1797892793033,
-    1797902153033
+    1797894079814,
+    1797903439814
    ],
    [
-    1797904673033,
-    1797914033033
+    1797905959814,
+    1797915319814
    ],
    [
-    1797917993033,
-    1797924833033
+    1797919279814,
+    1797926119814
    ]
   ],
   "illustree": true,
   "journal": []
  },
- "app_toujours_verrouille": true
+ "app_toujours_verrouille": true,
+ "app_resiste_au_balayage": true
 }
