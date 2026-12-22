@@ -91,10 +91,11 @@ enum GloupsQuick {
         if let ok = ok {
             // Le temps de voir la goutte se remplir avant la confirmation
             if action.hasPrefix("bq:") { try? await Task.sleep(nanoseconds: 420_000_000) }
+            GloupsDay.holdConfirmation()
             await GloupsDay.setStep("ok", okTitle: ok.0, okSub: ok.1)
             WidgetCenter.shared.reloadAllTimelines()
             try? await Task.sleep(nanoseconds: 2_200_000_000)
-            await GloupsDay.setStep("")
+            await GloupsDay.sync()   // retour au repos ; recrée la carte si iOS l'a retirée entre-temps
             await sent
             return
         }
@@ -164,7 +165,7 @@ enum GloupsQuick {
             var id: String? = nil, kind = "", title = "", startedAt = Date()
             if let b = s.runBreastId { id = b; kind = "feed.breast"; title = s.runBreastSide == "left" ? "Sein gauche" : "Sein droit"; startedAt = GloupsShared.date(s.feedAt) ?? Date() }
             else if let z = s.runSleepId { id = z; kind = "sleep"; title = "Sommeil"; startedAt = GloupsShared.date(s.sleepAt) ?? Date() }
-            for a in Activity<GloupsTimerAttributes>.activities where a.attributes.eventId != id && a.attributes.kind != "cry" { await a.end(nil, dismissalPolicy: .immediate) }
+            for a in Activity<GloupsTimerAttributes>.activities where a.attributes.eventId != id && a.attributes.kind != "cry" && (id != nil || a.attributes.kind != "day") { await a.end(nil, dismissalPolicy: .immediate) }
             guard let eid = id, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
             let state = GloupsTimerAttributes.ContentState(title: title, startedAt: startedAt)
             if let a = Activity<GloupsTimerAttributes>.activities.first(where: { $0.attributes.eventId == eid }) {
