@@ -254,9 +254,9 @@
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
 
-  /* ---------- Alarme du prochain repas : bêta seulement (js/alarme.js) ---------- */
-  var ALARM = BETA && window.GLOUPS_ALARME ? window.GLOUPS_ALARME({
-    h: h, vib: vib, dur: dur, lsGet: lsGet, lsSet: lsSet, native: false, root: document.getElementById("app"),
+  /* ---------- Alarme du prochain repas : bêta web et app iPhone (js/alarme.js) ---------- */
+  var ALARM = (BETA || (NATIVE.isNative && NATIVE.alarm)) && window.GLOUPS_ALARME ? window.GLOUPS_ALARME({
+    h: h, vib: vib, dur: dur, lsGet: lsGet, lsSet: lsSet, native: NATIVE.isNative ? NATIVE.alarm : null, root: document.getElementById("app"),
     toast: function (m, o) { toast(m, o); }, track: function (a, b) { track(a, b); }, switchBtn: function (a, b, c, d) { return switchBtn(a, b, c, d); },
     ready: function () { return !S.loading && !!S.user && !!S.child; },
     childId: function () { return S.child ? S.child.id : null; }, childName: function () { return S.child ? S.child.first_name : ""; },

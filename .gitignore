@@ -6,3 +6,4 @@ icons/*.png
 node_modules/
 www/
 tests/qa/out/
+__pycache__/

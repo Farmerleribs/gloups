@@ -1458,3 +1458,4 @@ html.al-open, html.al-open body { overflow: hidden; }
 .al-veil.out { opacity: 0; pointer-events: none; animation: none; }
 .al-veil b { display: block; font-size: 68px; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .al-veil span { font-size: 16px; }
+html.al-open #toast-root { z-index: 160; bottom: calc(24px + var(--safe-bottom)); }

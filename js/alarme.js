@@ -27,7 +27,7 @@
       Object.keys(st).forEach((k) => { if (o && k in o && (st[k] === null || typeof o[k] === typeof st[k])) st[k] = o[k]; });
       st.m = cl(Math.round(st.m / 5) * 5 || 210, LO, HI); st.vol = cl(Math.round(st.vol) || 3, 1, 5); st.tone = TONES[st.tone] ? st.tone : 0;
     } catch (e) { /* réglages illisibles : valeurs de départ */ }
-    const save = () => app.lsSet(KEY, JSON.stringify(st));
+    const save = () => { app.lsSet(KEY, JSON.stringify(st)); push(); };
     // Dernier repas de l'enfant affiché : { key, start, end, run } ou null
     const meal = () => { const e = app.lastMeal(); return e ? { key: e.id + "|" + e.started_at + "|" + (e.ended_at || ""), start: +new Date(e.started_at), end: +new Date(e.ended_at || e.started_at), run: !e.ended_at } : null; };
     const mine = () => st.on && st.child === app.childId();
@@ -45,6 +45,24 @@
       return !!was && !!st.at && was !== st.at;
     }
     const waiting = () => mine() && !st.at;
+
+    /* ---------- App iPhone : c'est l'iPhone qui sonne, l'app lui confie l'heure ---------- */
+    let able = !app.native, sent = "", pushT = 0;
+    const file = () => `repas-${st.tone}-${st.vol}-${st.ramp ? 1 : 0}.caf`;
+    const refused = (e) => (e && e.code === "denied" ? app.toast("Gloups n'a pas le droit de régler des alarmes. Autorisez-le dans les Réglages de l'iPhone.", { error: true, action: { label: "Réglages", fn: () => app.native.settings() } }) : app.toast("L'iPhone n'a pas pu programmer l'alarme. Réessayez.", { error: true }));
+    // Regroupe les changements rapprochés (lune qui glisse) ; n'envoie que ce qui a changé
+    function push() {
+      if (!app.native || !able) return; clearTimeout(pushT);
+      pushT = setTimeout(() => {
+        const p = { on: st.opt && st.on, at: st.opt && st.on && st.at > Date.now() ? st.at : null, minutes: st.m, fromEnd: st.from === "fin", child: st.child || "", title: "C'est l'heure du repas" + (st.name ? " · " + st.name : ""), sound: file() }, key = JSON.stringify(p);
+        if (key === sent) return; sent = key;
+        app.native.set(p).catch((e) => { if (sent === key) sent = ""; if (!p.on) return; st.on = false; st.at = null; save(); on.to(0); labels(); refused(e); });
+      }, 350);
+    }
+    if (app.native) {
+      app.native.supported().then((ok) => { able = ok; if (ok) { push(); app.redraw(); } });
+      app.native.onOpen((id) => { let n = 0; const go = () => { if (app.ready()) { finish(); if (full) closeNow(); app.track("action", "alarme_noter"); app.openFeed(id || st.child); } else if (n++ < 40) setTimeout(go, 250); }; go(); });
+    }
 
     /* ---------- Ressorts : une seule horloge pour toutes les animations ---------- */
     const springs = [];
@@ -242,9 +260,9 @@
       const ramp = toggle("Commence doucement", () => { st.ramp = !st.ramp; save(); sync(); app.vib(8); play(6); }, st.ramp);
       const sync = () => { [...tones.children].forEach((b, i) => b.setAttribute("aria-checked", i === st.tone ? "true" : "false")); name.textContent = VOL[st.vol - 1]; input.value = st.vol; input.setAttribute("aria-valuetext", VOL[st.vol - 1]); [...bars.children].forEach((b, i) => b.classList.toggle("on", i < (BARS * st.vol) / 5)); ramp.setAttribute("aria-checked", st.ramp ? "true" : "false"); };
       ui.low = h("div", { class: "al-low" }, tones,
-        h("div", { class: "al-vol" }, h("div", { class: "al-row" }, h("span", { text: "Volume" }), name), bars, input, h("small", { text: app.native ? "Dépend aussi du volume des alarmes de l'iPhone." : "Dépend aussi du volume du téléphone. L'alarme ne sonne que si Gloups reste ouvert à l'écran, qui s'assombrit tout seul." })),
+        h("div", { class: "al-vol" }, h("div", { class: "al-row" }, h("span", { text: "Volume" }), name), bars, input, h("small", { text: app.native ? "Dépend aussi du volume des sonneries, dans les Réglages de l'iPhone." : "Dépend aussi du volume du téléphone. L'alarme ne sonne que si Gloups reste ouvert à l'écran, qui s'assombrit tout seul." })),
         h("div", { class: "al-row al-line" }, h("span", { text: "Commence doucement" }), ramp),
-        h("button", { type: "button", class: "al-big", onclick: () => ring(true) }, "Faire sonner pour essayer"),
+        h("button", { type: "button", class: "al-big", onclick: () => (app.native ? tryNative() : ring(true)) }, app.native ? "Essayer dans 10 secondes" : "Faire sonner pour essayer"),
         h("button", { type: "button", class: "al-quiet", onclick: () => { const was = mine(); option(false); shut(); app.redraw(); app.toast("Alarme du repas désactivée. Pour la retrouver : Famille, puis Réglages et aide.", { action: { label: "Annuler", fn: () => { option(true); app.redraw(); if (was) arm(true); } } }); } }, "Désactiver l'alarme du repas"));
       ui.eq = [...tones.children].map((b) => [...b.querySelectorAll(".al-eq i")]); ui.clock = null; sync();
       return h("div", { class: "al-layer" }, h("div", { class: "al-head" }, h("h2", { text: "Sonnerie" }), h("button", { type: "button", class: "al-x", "aria-label": "Fermer", onclick: shut }, svg("M6 6l12 12M18 6L6 18", 20))), ui.low);
@@ -257,6 +275,8 @@
         h("button", { type: "button", class: "al-quiet", onclick: () => { if (test) return close(); finish(); shut(); app.toast("Alarme arrêtée. Elle se remettra au prochain repas noté."); } }, test ? "Revenir aux réglages" : "Arrêter"));
       return h("div", { class: "al-layer al-ring" }, h("div", { class: "al-top" }, ui.clock, h("h2", { text: test ? "Essai de l'alarme" : "C'est l'heure du repas" }), h("p", { text: test ? "Réglez aussi le volume du téléphone." : (st.name || app.childName()) + " · " + app.dur(st.m) + " après le dernier" })), ui.low);
     }
+    // Le vrai essai : la même alarme système, avec le vrai volume. Il faut verrouiller l'iPhone pour la voir comme la nuit.
+    function tryNative() { mute(); app.vib(12); app.track("action", "alarme_essai"); app.native.test(file()).then(() => app.toast("Verrouillez l'iPhone maintenant : l'alarme d'essai sonne dans 10 secondes."), refused); }
     function finish() { st.snz = null; st.done = st.meal; st.at = null; save(); labels(); paint(); }
     function ring(test) {
       if (test && full) { ui.test = true; layer("ring"); rg.to(1, 6, 0.9); } else { const v = document.activeElement; if (v && v.blur) v.blur(); openFull("ring", false); }
@@ -295,17 +315,20 @@
       hold(); dim();
       const now = Date.now(), m = Math.floor(now / MIN); if (m !== minute) { minute = m; if (card && !drag) { labels(); wake(); } }
       if (!st.opt || !st.on || !st.at || now < st.at || now - seen < 4000 || drag || (full && ui.mode === "ring" && !ui.test) || !app.ready()) return;
+      if (app.native && now < st.at + 5000) return; // laisse l'iPhone sonner avant de tourner la page
+      if (app.native) { st.done = st.meal; st.snz = null; st.at = null; save(); labels(); wake(); app.track("action", "alarme_sonne"); return; }
       if (now - st.at > LATE) { st.done = st.meal; st.snz = null; st.at = null; save(); labels(); wake(); app.toast("L'alarme n'a pas sonné : Gloups était fermé. Elle se remettra au prochain repas noté.", { error: true }); app.track("action", "alarme_manquee"); return; }
       app.track("action", "alarme_sonne"); st.done = st.meal; st.snz = null; st.at = null; save(); if (full) closeNow(); ring(false);
     }, 1000);
 
     return {
       // Rappelé à chaque rendu de l'app, quel que soit l'écran
-      sync() { if (!st.opt || drag) return; const moved = compute(); on.to(mine() ? 1 : 0); if (card) { labels(); if (moved) ripple({}); wake(); } },
-      card() { if (!st.opt || !MOON) return null; if (!card) build(); labels(); Promise.resolve().then(paint); return card; },
+      sync() { if (!st.opt || !able || drag) return; const moved = compute(); on.to(mine() ? 1 : 0); if (card) { labels(); if (moved) ripple({}); wake(); } },
+      card() { if (!st.opt || !able || !MOON) return null; if (!card) build(); labels(); Promise.resolve().then(paint); return card; },
       busy: () => !!drag,
       state: st,
       settings() {
+        if (!able) return null;
         const seg = h("div", { class: "seg", role: "group", "aria-label": "Compter le délai depuis" }), more = h("div", { class: "field", hidden: !st.opt }, h("span", { text: "Compter le délai de l'alarme depuis" }), seg);
         [["début", "Début du repas"], ["fin", "Fin du repas"]].forEach(([v, t]) => seg.append(h("button", { type: "button", "aria-pressed": st.from === v ? "true" : "false", onclick: () => { st.from = v; st.done = null; compute(); save(); [...seg.children].forEach((b, i) => b.setAttribute("aria-pressed", (i ? "fin" : "début") === v ? "true" : "false")); }, text: t })));
         return [app.switchBtn(st.opt, "Alarme du prochain repas", "Une carte sur l'accueil pour ne pas laisser passer un repas la nuit", (v) => { option(v); more.hidden = !v; }), more];

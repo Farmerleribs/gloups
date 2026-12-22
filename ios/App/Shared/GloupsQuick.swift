@@ -32,6 +32,7 @@ enum GloupsQuick {
         var ok: (String, String)? = nil
 
         var action = action
+        let startedBreast = s.runBreastId != nil ? GloupsShared.date(s.feedAt) : nil
         // Depuis l'écran verrouillé : « switch » change de sein, « stop:<id> » arrête ce minuteur-là
         if action == "switch" { action = s.runBreastSide == "left" ? "d" : "g" }
         if action.hasPrefix("stop:") {
@@ -82,6 +83,10 @@ enum GloupsQuick {
         default: return
         }
         GloupsShared.saveSummary(s)
+        // Repas noté ici : l'alarme du prochain repas se décale (tétée en cours : elle attend la fin)
+        let breast = ops.contains { $0["type"] as? String == "feed.breast" }
+        if s.runBreastId != nil { if breast { await GloupsAlarm.mealLogged(child: auth.child, start: nil, end: nil) } }
+        else if s.feedAt == at { await GloupsAlarm.mealLogged(child: auth.child, start: startedBreast ?? now, end: now) }
         for op in ops { if !(await send(op, auth)) { enqueue(op) } }
         // Pleurs arrêtés depuis l'écran verrouillé : leur minuteur n'est pas suivi dans le résumé, on le ferme directement
         if let stopped = ops.first(where: { $0["op"] as? String == "stop" })?["id"] as? String { await endActivity(stopped) }

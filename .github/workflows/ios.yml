@@ -54,6 +54,8 @@ jobs:
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID"
           APP=build/Build/Products/Debug-iphonesimulator/App.app
           echo "Icône dans l'app :"; ls "$APP" | grep -i appicon || echo "AUCUN fichier AppIcon"
+          echo "Sons de l'alarme dans l'app : $(ls "$APP" | grep -c "^repas-.*\.caf")"; [ "$(ls "$APP" | grep -c "^repas-.*\.caf")" = 40 ]
+          afinfo "$APP/repas-0-5-1.caf" | grep -E "Data format|estimated duration"
           xcrun assetutil --info "$APP/Assets.car" | grep -i '"Name" : "AppIcon' | sort -u || true
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl launch "$UDID" info.gloups.app

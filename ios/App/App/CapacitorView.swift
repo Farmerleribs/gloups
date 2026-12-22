@@ -5,6 +5,7 @@ import Capacitor
 class GloupsBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(GloupsWidgetPlugin())
+        bridge?.registerPluginInstance(GloupsAlarmPlugin())
     }
 }
 
