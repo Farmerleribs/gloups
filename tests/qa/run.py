@@ -796,16 +796,26 @@ def run_all(d, rv):
     # 10. Invitation à donner son avis après une saisie
     # Alarme du prochain repas (bêta) : la lune se glisse sans changer d'onglet, survit à un rafraîchissement, sonne, se coupe et se désactive
     al = lambda k: js("(JSON.parse(localStorage.getItem('gloups.alarme') || '{}'))[%r]" % k)
-    S("Alarme du repas : carte sur l'accueil, éteinte", lambda: d.open("qa=auth&fx=alarme"), lambda c: [] if d.exists(".al-card") and js("document.querySelector('.al-card .al-sw').getAttribute('aria-checked')") == "false" else "La carte de l'alarme est absente ou déjà allumée")
+    haut = lambda: js("(document.querySelector('.pill') || {}).offsetHeight || 0")
+    def dormir():
+        d.tap(".fab"); d.wait(500); d.tap(".bub[data-b=sommeil]")
+    S("Alarme du repas : la nuit, un sommeil lancé déplie le minuteur", lambda: (d.open("qa=auth&fx=alarme,nosleep"), dormir()), lambda c: ([] if haut() > 190 and d.exists(".pill.al-on") else ["Le minuteur ne se déplie pas (%s px)" % haut()]) + (["La carte est restée sur l'accueil"] if d.exists(".al-card") else []), wait=2200)
+    S("Alarme du repas : sans réponse, il se replie sans alarme", lambda: wait_until(d, lambda: not d.exists(".pill.al-on"), 12.0), lambda c: [] if haut() < 90 and not al("on") else "Le minuteur reste déplié ou l'alarme est mise toute seule", wait=900)
     def lune():
-        d.drag(".al-zone", fx=0.5, fy=0.5, dx=60, dy=3, ms=400)
-    S("Alarme du repas : glisser la lune met l'alarme", lune, lambda c: ([] if al("on") and al("m") > 210 and al("at") else ["Glisser la lune n'a pas réglé l'alarme (%s min)" % al("m")]) + ([] if c.get("hash") in ("", "#/", "#/home") else ["Le glissé a changé d'onglet"]), wait=900)
-    S("Alarme du repas : un rafraîchissement garde le réglage", lambda: js("document.dispatchEvent(new Event('visibilitychange'))"), lambda c: [] if d.exists(".al-card") and al("on") and js("document.querySelector('.al-card .al-sw').getAttribute('aria-checked')") == "true" else "La carte a perdu son réglage", wait=1200, shot=False)
-    S("Alarme du repas : écran Sonnerie", lambda: d.tap(".al-card .al-spk"), lambda c: [] if d.exists(".al-full .al-tones") else "L'écran Sonnerie ne s'ouvre pas", wait=1200)
+        d.tap(".al-lune"); d.wait(1000)
+        d.drag(".al-zone", fx=0.5, fy=0.4, dx=60, dy=20, ms=400)
+    S("Alarme du repas : glisser la lune met l'alarme", lune, lambda c: ([] if al("on") and al("m") > 210 and al("at") else ["Glisser la lune n'a pas réglé l'alarme (%s min)" % al("m")]) + ([] if c.get("hash") in ("", "#/", "#/home") else ["Le glissé a changé d'onglet"]), wait=300)
+    S("Alarme du repas : repliée, l'heure est dans le minuteur", lambda: wait_until(d, lambda: not d.exists(".pill.al-on"), 6.0), lambda c: [] if haut() < 90 and "Alarme à" in (js("__qa.text('.al-set .al-line2')") or "") else "L'heure de l'alarme n'est pas dans le minuteur", wait=900)
+    # Un pouce descend un peu en glissant : le téléphone ne doit pas pouvoir prendre le geste pour un défilement
+    S("Alarme du repas : la lune tenue ne s'arrête pas en route", lambda: (d.tap(".al-lune"), d.wait(900)), lambda c: [] if js("(function () { var e = new Event('touchstart', { bubbles: true, cancelable: true }); e.touches = [{ clientX: 0, clientY: 0 }, { clientX: 1, clientY: 1 }]; document.querySelector('.al-zone').dispatchEvent(e); return e.defaultPrevented; })()") else "Le téléphone peut encore prendre le geste pour un défilement", shot=False)
+    S("Alarme du repas : un rafraîchissement garde le réglage", lambda: js("document.dispatchEvent(new Event('visibilitychange'))"), lambda c: [] if d.exists(".pill.al-on") and al("on") else "Le réglage a disparu au rafraîchissement", wait=900)
+    S("Alarme du repas : écran Sonnerie", lambda: d.tap(".pill .al-spk"), lambda c: [] if d.exists(".al-full .al-tones") else "L'écran Sonnerie ne s'ouvre pas", wait=1200)
     S("Alarme du repas : choisir la Harpe", lambda: d.tap(".al-tones button:nth-child(3)"), lambda c: [] if al("tone") == 2 else "La sonnerie n'a pas changé", shot=False)
     S("Alarme du repas : essai", lambda: d.tap(".al-low .al-big"), lambda c: [] if d.exists(".al-ring .al-clock") else "L'essai ne s'affiche pas", wait=1200)
     S("Alarme du repas : revenir aux réglages", lambda: d.tap(".al-low .al-quiet"), lambda c: [] if d.exists(".al-full .al-tones") else "Le retour aux réglages ne marche pas", shot=False, wait=900)
-    S("Alarme du repas : désactiver l'option", lambda: d.tap(".al-low .al-quiet"), lambda c: [] if not d.exists(".al-card") and not d.exists(".al-full") and al("opt") is False else "La carte est encore là après désactivation", wait=1500)
+    S("Alarme du repas : désactiver l'option", lambda: d.tap(".al-low .al-quiet"), lambda c: [] if not d.exists(".al-lune") and not d.exists(".al-full") and d.exists(".pill") and al("opt") is False else "L'alarme est toujours là", wait=1200)
+    S("Alarme du repas : le jour, le minuteur reste simple", lambda: (d.open("qa=auth&fx=alarme,jour,nosleep"), dormir()), lambda c: [] if d.exists(".al-lune") and haut() < 90 else "L'alarme est proposée en dehors des heures choisies", wait=2200)
+    S("Alarme du repas : réglages d'usine, 22 h à 9 h", lambda: d.open("qa=auth&fx=alarme,defaut", "#/reglages"), lambda c: [] if js("Array.prototype.map.call(document.querySelectorAll('.al-hours input'), function (e) { return e.value; }).join()") == "22:00,09:00" else "Heures par défaut absentes ou fausses", wait=1200)
     S("Alarme du repas : elle sonne à l'heure", lambda: (d.open("qa=auth&fx=sonne"), wait_until(d, lambda: d.exists(".al-ring"), 20.0)), lambda c: [] if d.exists(".al-ring .al-clock") and al("at") is None else "L'alarme n'a pas sonné", wait=1500)
     S("Alarme du repas : noter le repas depuis l'alarme", lambda: d.tap(".al-low .al-big"), lambda c: [] if not d.exists(".al-full") and d.exists(".sheet") else "La fiche du repas ne s'ouvre pas", wait=1500)
     js("localStorage.removeItem('gloups.alarme')")

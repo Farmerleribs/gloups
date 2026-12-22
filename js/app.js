@@ -504,6 +504,7 @@
       action: { label: "Annuler", fn: function () { removeEvent(mine, true, true); } }
     });
     avisAfterLog();
+    if (ALARM && opts.running && type === "sleep" && mine.child_id === S.child.id) ALARM.propose();
     return mine;
   }
   // Tétée : au-delà de 1 h 20, le minuteur a sans doute été oublié ; on note 25 min (demandé par Axel le 06/12, durées revues le 07/12)
@@ -1123,7 +1124,6 @@
       suiviCard(canWrite),
       divSoonCard(canWrite),
       !sleeping ? napCard(canWrite) : null,
-      ALARM && canWrite ? ALARM.card() : null,
       nextApptCard(),
       h("section", { class: "stack", vars: { gap: "8px" } },
         h("span", { class: "eyebrow", text: "En ce moment" }),
@@ -1429,8 +1429,9 @@
     var tm = h("span", { class: "time", "data-start": ev.started_at, text: clock((Date.now() - new Date(ev.started_at)) / 1000) });
     var txt = h("div", { class: "txt" }, tEl, tm);
     var el = h("div", { class: "pill", "data-id": ev.id }, h("span", { class: "breath", "aria-hidden": "true" }), txt, acts);
+    if (ALARM && canWrite && ev.type === "sleep") ALARM.pill(el);
     // Tant que le geste n'a jamais servi : la pastille esquisse le mouvement et une bulle l'explique (3 fois au plus, v0.18.2)
-    if (canWrite && !lsGet("gloups.pillDragUsed") && !pillHintShown && +(lsGet("gloups.pillHint") || 0) < 3 && !fab.pills[ev.id]) {
+    if (canWrite && !(ALARM && ev.type === "sleep" && ALARM.asks()) && !lsGet("gloups.pillDragUsed") && !pillHintShown && +(lsGet("gloups.pillHint") || 0) < 3 && !fab.pills[ev.id]) {
       pillHintShown = true; lsSet("gloups.pillHint", String(+(lsGet("gloups.pillHint") || 0) + 1));
       el.classList.add("hint-drag");
       setTimeout(function () { toast("Glissez la pastille vers la gauche ou la droite pour corriger l'heure de début"); }, 900);

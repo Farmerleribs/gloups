@@ -23,6 +23,15 @@ enum GloupsAlarm {
         var child: String      // identifiant de l'enfant
         var title: String
         var sound: String      // nom du fichier, extension comprise
+        var w0: Int? = nil     // plage de nuit, en minutes depuis minuit : l'alarme n'y survit pas
+        var w1: Int? = nil
+
+        func inNight(_ t: Double) -> Bool {
+            guard let a = w0, let b = w1, a != b else { return true }
+            let c = Calendar.current.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: t))
+            let x = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+            return a < b ? (x >= a && x < b) : (x >= a || x < b)
+        }
     }
 
     static var plan: Plan? {
@@ -41,6 +50,8 @@ enum GloupsAlarm {
     static func mealLogged(_ concerned: Bool, child: String, start: Date?, end: Date?) async {
         guard concerned, var p = plan, p.on, p.child == child else { return }
         p.at = end.map { ((p.fromEnd ? $0 : (start ?? $0)).addingTimeInterval(Double(p.minutes) * 60)).timeIntervalSince1970 }
+        // Le repas du matin termine la nuit : pas d'alarme en pleine journée
+        if let at = p.at, !p.inNight(at) { p.on = false; p.at = nil }
         #if canImport(AlarmKit)
         if #available(iOS 26.0, *) { try? await GloupsAlarmKit.queue.apply(p) }
         #endif

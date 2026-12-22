@@ -31,7 +31,7 @@ public class GloupsAlarmPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func set(_ call: CAPPluginCall) {
         let p = GloupsAlarm.Plan(on: call.getBool("on") ?? false, at: call.getDouble("at").map { $0 / 1000 }, minutes: call.getInt("minutes") ?? 210,
                                  fromEnd: call.getBool("fromEnd") ?? true, child: call.getString("child") ?? "",
-                                 title: call.getString("title") ?? "C'est l'heure du repas", sound: call.getString("sound") ?? "")
+                                 title: call.getString("title") ?? "C'est l'heure du repas", sound: call.getString("sound") ?? "", w0: call.getInt("w0"), w1: call.getInt("w1"))
         run(call) {
             #if canImport(AlarmKit)
             if #available(iOS 26.0, *) { try await GloupsAlarmKit.queue.apply(p) }

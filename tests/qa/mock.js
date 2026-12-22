@@ -47,9 +47,10 @@
   }
   events.forEach(function (e) { if (Date.parse(e.ended_at) < Date.parse(e.started_at)) { var t = e.started_at; e.started_at = e.ended_at; e.ended_at = t; } });
   // Alarme du repas (bêta) : active le canal bêta ; « sonne » place la fin du dernier repas pour que l'alarme de 2 h tombe 8 s après l'ouverture
+  // Sans précision, l'alarme est proposée à toute heure (w0 = w1) ; « jour » : plage qui exclut maintenant ; « defaut » : réglages d'usine
   if (has("alarme") || has("sonne")) {
     var cfg; Object.defineProperty(window, "GLOUPS_CONFIG", { configurable: true, get: function () { return cfg; }, set: function (v) { v.channel = "beta"; cfg = v; } });
-    try { if (has("sonne")) localStorage.setItem("gloups.alarme", JSON.stringify({ on: true, m: 120, child: CH, vol: 1 })); else if (!has("garde")) localStorage.removeItem("gloups.alarme"); } catch (e) { /* rien */ }
+    try { if (has("sonne")) localStorage.setItem("gloups.alarme", JSON.stringify({ on: true, m: 120, child: CH, vol: 1, w0: 0, w1: 0 })); else if (has("defaut")) localStorage.removeItem("gloups.alarme"); else if (!has("garde")) localStorage.setItem("gloups.alarme", JSON.stringify(has("jour") ? { w0: (new Date().getHours() * 60 + 120) % 1440, w1: (new Date().getHours() * 60 + 180) % 1440 } : { w0: 0, w1: 0 })); } catch (e) { /* rien */ }
   }
   if (has("sonne")) events.forEach(function (e) { if (e.id === "e2") { e.started_at = iso(135); e.ended_at = iso(120 - 8 / 60); } });
   if (has("nosleep")) events = events.filter(function (e) { return e.id !== "e1"; });
