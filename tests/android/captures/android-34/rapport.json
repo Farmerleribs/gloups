@@ -1,25 +1,23 @@
 {
  "etapes": [
   {
-   "capture": "00-page",
+   "capture": "00-reglage",
    "note": "",
    "verrouille": false,
    "zones": {
-    "Carte de l'écran verrouillé\n(prototype, bébé fictif)": "[241,1149][840,1275]",
-    "Activer": "[241,1367][840,1516]",
     "Accueil": "[0,128][126,275]",
-    "localhost:8765/prototypes/android-notifications/": "[221,136][807,267]",
+    "localhost:8765/?fx=nosleep#/reglages": "[221,136][807,267]",
     "Changer d'onglet ou fermer les onglets": "[828,128][954,275]",
     "Plus d'options": "[954,128][1080,275]"
    }
   },
   {
    "capture": "01-demande-autorisation",
-   "note": "Chrome demande l'accord une seule fois",
+   "note": "",
    "verrouille": false,
    "zones": {
     "Accueil": "[0,128][126,275]",
-    "localhost:8765/prototypes/android-notifications/": "[221,136][807,267]",
+    "localhost:8765/?fx=nosleep#/reglages": "[221,136][807,267]",
     "Changer d'onglet ou fermer les onglets": "[828,128][954,275]",
     "Plus d'options": "[954,128][1080,275]",
     "\"http://localhost:8765\" souhaite vous envoyer des notifications": "[90,1162][990,1319]",
@@ -28,55 +26,50 @@
    }
   },
   {
-   "capture": "02-volet",
-   "note": "Volet des notifications, téléphone déverrouillé",
+   "capture": "02-reglage-active",
+   "note": "",
    "verrouille": false,
    "zones": {
-    "Internet, AndroidWifi": "[42,126][529,284]",
-    "Internet": "[163,179][418,230]",
-    "Bluetooth, Activé": "[550,126][1037,284]",
-    "Bluetooth": "[671,179][979,230]",
-    "Lampe de poche, Désactivé": "[42,305][529,463]",
-    "Lampe de poche": "[163,358][471,409]",
-    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
-    "Ne pas déranger": "[671,358][979,409]",
-    "Chrome": "[179,620][292,663]",
-    "•": "[544,620][555,663]",
-    "localhost:8765": "[323,620][534,663]",
-    "Il y a 1 heure": "[565,620][609,663]",
-    "Réduire": "[891,568][1038,715]",
-    "Dernier repas à 9 h 09": "[179,699][734,756]",
-    "Biberon 120 ml · Léa": "[179,772][996,823]",
-    "Repas": "[147,839][312,965]",
-    "Couche / Dodo": "[323,839][629,965]",
-    "Paramètres": "[640,839][893,965]",
-    "Silencieux": "[53,1028][281,1154]",
-    "Système Android": "[179,1211][422,1254]",
-    "Développer": "[852,1159][1038,1306]",
-    "2": "[894,1201][933,1264]",
-    "Console série activée": "[179,1285][541,1336]",
-    "Les performances sont affectées. Pour désactiver la console série, vérifiez le bootloader.": "[541,1285][1006,1336]",
-    "Configurer AT Translated Set 2 keyboard": "[179,1357][853,1408]",
-    "Appuyez pour sélectionner la langue et la disposition": "[853,1357][1006,1408]",
-    "Gérer": "[84,1487][279,1613]",
-    "Tout effacer": "[691,1487][996,1613]",
-    "10:22": "[50,0][150,126]",
-    "Mar. 22 déc.": "[171,31][481,94]",
-    "100 %": "[915,32][1027,95]"
+    "‹ Famille": "[44,275][175,205]",
+    "Réglages et aide": "[44,275][1036,330]",
+    "Mode jumeaux Choisir à chaque saisie : un enfant ou les deux d'un coup": "[86,411][994,634]",
+    "Cet appareil": "[86,755][994,834]",
+    "Installer sur l'écran d'accueil": "[246,902][837,960]",
+    "Revoir la visite guidée": "[86,1028][994,1170]",
+    "Carte sur l'écran verrouillé Dernier repas et boutons pour noter, sans déverrouiller": "[86,1196][994,1419]",
+    "Autre agenda (iPhone, Outlook)": "[86,1542][994,1619]",
+    "Un lien privé à ajouter une seule fois dans l'agenda de l'iPhone ou dans Outlook. Les rendez-vous s'y ajoutent ensuite automatiquement.": "[86,1647][994,1794]",
+    "Créer le lien d'abonnement": "[86,1815][994,1957]",
+    "Aide": "[86,2078][994,2157]",
+    "Donner mon avis": "[86,2183][994,2325]",
+    "Confidentialité": "[385,2393][695,2339]",
+    "Conditions d'utilisation": "[0,0][0,0]",
+    "Se déconnecter": "[0,0][0,0]",
+    "Supprimer mon compte": "[0,0][0,0]",
+    "Gloups 0.22.1-beta.14 · données hébergées dans l'UE": "[0,0][0,0]",
+    "Aujourd'hui": "[44,2267][207,2306]",
+    "Journal": "[280,2267][391,2306]",
+    "Tendances": "[672,2267][821,2306]",
+    "Famille": "[903,2267][1008,2306]",
+    "Nouvelle saisie": "[462,2112][622,2272]",
+    "Accueil": "[0,128][126,275]",
+    "localhost:8765/?fx=nosleep#/reglages": "[221,136][807,267]",
+    "Changer d'onglet ou fermer les onglets": "[828,128][954,275]",
+    "Plus d'options": "[954,128][1080,275]"
    }
   },
   {
    "capture": "03-verrouille-tel-quel",
-   "note": "Ce qu'on voit en allumant l'écran, sans rien toucher",
+   "note": "",
    "verrouille": true,
    "zones": {
-    "Dernier repas à 9 h 09": "[179,634][433,685]",
+    "Dernier repas à 9 h 27": "[179,634][433,685]",
     "•": "[663,640][674,683]",
     "localhost:8765": "[464,640][653,683]",
     "Il y a 1 heure": "[684,640][728,683]",
-    "Biberon 120 ml · Léa": "[179,690][733,743]",
+    "Sein gauche · Auguste": "[179,690][733,743]",
     "Développer": "[891,576][1038,807]",
-    "10:22": "[74,175][612,474]",
+    "11:03": "[74,175][583,474]",
     "Mar. 22 déc.": "[84,474][314,523]",
     "T-Mobile": "[50,0][481,128]",
     "100 %": "[838,1][948,128]",
@@ -102,14 +95,14 @@
     "localhost:8765": "[323,620][534,663]",
     "Il y a 1 heure": "[565,620][609,663]",
     "Réduire": "[891,568][1038,715]",
-    "Dernier repas à 9 h 09": "[179,699][734,756]",
-    "Biberon 120 ml · Léa": "[179,772][996,823]",
-    "Repas": "[147,839][312,965]",
-    "Couche / Dodo": "[323,839][629,965]",
-    "Paramètres": "[640,839][893,965]",
-    "Gérer": "[84,1018][279,1144]",
-    "Tout effacer": "[691,1018][996,1144]",
-    "10:22": "[50,0][150,126]",
+    "Dernier repas à 9 h 27": "[179,699][734,756]",
+    "Sein gauche · Auguste": "[179,772][996,825]",
+    "Repas": "[147,1283][312,1409]",
+    "Couche / Dodo": "[323,1283][629,1409]",
+    "Paramètres": "[640,1283][893,1409]",
+    "Gérer": "[84,1462][279,1588]",
+    "Tout effacer": "[691,1462][996,1588]",
+    "11:03": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
@@ -133,13 +126,13 @@
     "Il y a 1 heure": "[565,620][609,663]",
     "Réduire": "[891,568][1038,715]",
     "Nouveau repas": "[179,699][734,756]",
-    "Dernier : biberon 120 ml, à 9 h 09": "[179,772][996,823]",
-    "Biberon 120 ml": "[147,839][458,965]",
-    "Sein gauche": "[469,839][731,965]",
-    "Paramètres": "[742,839][995,965]",
+    "Dernier : Sein gauche, à 9 h 28": "[179,772][996,823]",
+    "Biberon 90 ml": "[147,839][437,965]",
+    "Sein droit": "[448,839][666,965]",
+    "Paramètres": "[677,839][930,965]",
     "Gérer": "[84,1018][279,1144]",
     "Tout effacer": "[691,1018][996,1144]",
-    "10:22": "[50,0][150,126]",
+    "11:04": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
@@ -162,14 +155,14 @@
     "localhost:8765": "[323,620][534,663]",
     "maintenant": "[565,620][726,663]",
     "Réduire": "[891,568][1038,715]",
-    "Biberon noté : 120 ml": "[179,699][734,756]",
-    "À 10 h 22. Corriger la quantité :": "[179,772][996,823]",
+    "Biberon noté : 90 ml": "[179,699][734,756]",
+    "À 11 h 04. Corriger la quantité :": "[179,772][996,823]",
     "− 30 ml": "[147,839][331,965]",
     "+ 30 ml": "[342,839][526,965]",
     "Paramètres": "[537,839][790,965]",
     "Gérer": "[84,1018][279,1144]",
     "Tout effacer": "[691,1018][996,1144]",
-    "10:22": "[50,0][150,126]",
+    "11:04": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
@@ -192,20 +185,20 @@
     "localhost:8765": "[323,620][534,663]",
     "maintenant": "[565,620][726,663]",
     "Réduire": "[891,568][1038,715]",
-    "Biberon noté : 150 ml": "[179,699][734,756]",
-    "À 10 h 22. Corriger la quantité :": "[179,772][996,823]",
+    "Biberon noté : 120 ml": "[179,699][734,756]",
+    "À 11 h 04. Corriger la quantité :": "[179,772][996,823]",
     "− 30 ml": "[147,839][331,965]",
     "+ 30 ml": "[342,839][526,965]",
     "Paramètres": "[537,839][790,965]",
     "Gérer": "[84,1018][279,1144]",
     "Tout effacer": "[691,1018][996,1144]",
-    "10:23": "[50,0][150,126]",
+    "11:04": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
   },
   {
-   "capture": "08-tetee",
+   "capture": "08-retour-au-repos",
    "note": "",
    "verrouille": true,
    "zones": {
@@ -220,82 +213,22 @@
     "Chrome": "[179,620][292,663]",
     "•": "[544,620][555,663]",
     "localhost:8765": "[323,620][534,663]",
-    "Il y a 8 minutes": "[565,620][645,663]",
+    "Il y a 1 heure": "[565,620][609,663]",
     "Réduire": "[891,568][1038,715]",
-    "Sein gauche depuis 10 h 15": "[179,699][734,756]",
-    "Léa · tétée en cours": "[179,772][996,823]",
-    "Arrêter": "[147,839][324,965]",
-    "Changer de sein": "[335,839][662,965]",
-    "Paramètres": "[673,839][926,965]",
-    "Gérer": "[84,1018][279,1144]",
-    "Tout effacer": "[691,1018][996,1144]",
-    "10:23": "[50,0][150,126]",
+    "Dernier repas à 9 h 29": "[179,699][734,756]",
+    "Biberon 120 ml · Auguste": "[179,772][996,825]",
+    "Repas": "[147,1283][312,1409]",
+    "Couche / Dodo": "[323,1283][629,1409]",
+    "Paramètres": "[640,1283][893,1409]",
+    "Gérer": "[84,1462][279,1588]",
+    "Tout effacer": "[691,1462][996,1588]",
+    "11:04": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
   },
   {
-   "capture": "08b-changer-de-sein",
-   "note": "",
-   "verrouille": true,
-   "zones": {
-    "Internet, AndroidWifi": "[42,126][529,284]",
-    "Internet": "[163,179][418,230]",
-    "Bluetooth, Activé": "[550,126][1037,284]",
-    "Bluetooth": "[671,179][979,230]",
-    "Lampe de poche, Désactivé": "[42,305][529,463]",
-    "Lampe de poche": "[163,358][471,409]",
-    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
-    "Ne pas déranger": "[671,358][979,409]",
-    "Chrome": "[179,620][292,663]",
-    "•": "[544,620][555,663]",
-    "localhost:8765": "[323,620][534,663]",
-    "maintenant": "[565,620][726,663]",
-    "Réduire": "[891,568][1038,715]",
-    "Sein droit depuis 10 h 23": "[179,699][734,756]",
-    "Léa · tétée en cours": "[179,772][996,823]",
-    "Arrêter": "[147,839][324,965]",
-    "Changer de sein": "[335,839][662,965]",
-    "Paramètres": "[673,839][926,965]",
-    "Gérer": "[84,1018][279,1144]",
-    "Tout effacer": "[691,1018][996,1144]",
-    "10:23": "[50,0][150,126]",
-    "Mar. 22 déc.": "[171,31][481,94]",
-    "100 %": "[915,32][1027,95]"
-   }
-  },
-  {
-   "capture": "09-dodo",
-   "note": "",
-   "verrouille": true,
-   "zones": {
-    "Internet, AndroidWifi": "[42,126][529,284]",
-    "Internet": "[163,179][418,230]",
-    "Bluetooth, Activé": "[550,126][1037,284]",
-    "Bluetooth": "[671,179][979,230]",
-    "Lampe de poche, Désactivé": "[42,305][529,463]",
-    "Lampe de poche": "[163,358][471,409]",
-    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
-    "Ne pas déranger": "[671,358][979,409]",
-    "Chrome": "[179,620][292,663]",
-    "•": "[544,620][555,663]",
-    "localhost:8765": "[323,620][534,663]",
-    "Il y a 42 minutes": "[565,620][663,663]",
-    "Réduire": "[891,568][1038,715]",
-    "Léa dort depuis 9 h 41": "[179,699][734,756]",
-    "Dernier repas à 9 h 10 · Biberon 120 ml": "[179,772][996,823]",
-    "Réveil": "[147,839][308,965]",
-    "Repas": "[319,839][484,965]",
-    "Paramètres": "[495,839][748,965]",
-    "Gérer": "[84,1018][279,1144]",
-    "Tout effacer": "[691,1018][996,1144]",
-    "10:24": "[50,0][150,126]",
-    "Mar. 22 déc.": "[171,31][481,94]",
-    "100 %": "[915,32][1027,95]"
-   }
-  },
-  {
-   "capture": "09b-autre",
+   "capture": "09-autre",
    "note": "",
    "verrouille": true,
    "zones": {
@@ -313,13 +246,13 @@
     "Il y a 1 heure": "[565,620][609,663]",
     "Réduire": "[891,568][1038,715]",
     "Couche ou dodo ?": "[179,699][734,756]",
-    "Léa": "[179,772][996,823]",
+    "Auguste": "[179,772][996,823]",
     "Couche": "[147,839][333,965]",
     "Dodo": "[344,839][493,965]",
     "Paramètres": "[504,839][757,965]",
     "Gérer": "[84,1018][279,1144]",
     "Tout effacer": "[691,1018][996,1144]",
-    "10:24": "[50,0][150,126]",
+    "11:04": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
@@ -349,13 +282,13 @@
     "Paramètres": "[456,839][709,965]",
     "Gérer": "[84,1018][279,1144]",
     "Tout effacer": "[691,1018][996,1144]",
-    "10:25": "[50,0][150,126]",
+    "11:05": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
   },
   {
-   "capture": "10b-couche-notee",
+   "capture": "11-couche-notee",
    "note": "",
    "verrouille": true,
    "zones": {
@@ -373,19 +306,19 @@
     "maintenant": "[565,620][726,663]",
     "Réduire": "[891,568][1038,715]",
     "Couche notée : pipi": "[179,699][734,756]",
-    "À 10 h 25": "[179,772][996,823]",
+    "À 11 h 05": "[179,772][996,823]",
     "+ Selles": "[147,839][338,965]",
     "Fermer": "[349,839][529,965]",
     "Paramètres": "[540,839][793,965]",
     "Gérer": "[84,1018][279,1144]",
     "Tout effacer": "[691,1018][996,1144]",
-    "10:25": "[50,0][150,126]",
+    "11:05": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
   },
   {
-   "capture": "11-illustree",
+   "capture": "12-couche-les-deux",
    "note": "",
    "verrouille": true,
    "zones": {
@@ -400,99 +333,21 @@
     "Chrome": "[179,620][292,663]",
     "•": "[544,620][555,663]",
     "localhost:8765": "[323,620][534,663]",
-    "Il y a 1 heure": "[565,620][609,663]",
+    "maintenant": "[565,620][726,663]",
     "Réduire": "[891,568][1038,715]",
-    "Dernier repas à 9 h 12": "[179,699][734,756]",
-    "Biberon 120 ml · Léa": "[179,772][996,825]",
-    "Repas": "[147,1283][312,1409]",
-    "Couche / Dodo": "[323,1283][629,1409]",
-    "Paramètres": "[640,1283][893,1409]",
-    "Gérer": "[84,1462][279,1588]",
-    "Tout effacer": "[691,1462][996,1588]",
-    "10:25": "[50,0][150,126]",
-    "Mar. 22 déc.": "[171,31][481,94]",
-    "100 %": "[915,32][1027,95]"
-   }
-  },
-  {
-   "capture": "11b-illustree-sombre",
-   "note": "",
-   "verrouille": true,
-   "zones": {
-    "Internet, AndroidWifi": "[42,126][529,284]",
-    "Internet": "[163,179][418,230]",
-    "Bluetooth, Activé": "[550,126][1037,284]",
-    "Bluetooth": "[671,179][979,230]",
-    "Lampe de poche, Désactivé": "[42,305][529,463]",
-    "Lampe de poche": "[163,358][471,409]",
-    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
-    "Ne pas déranger": "[671,358][979,409]",
-    "Chrome": "[179,620][292,663]",
-    "•": "[544,620][555,663]",
-    "localhost:8765": "[323,620][534,663]",
-    "Il y a 1 heure": "[565,620][609,663]",
-    "Réduire": "[891,568][1038,715]",
-    "Dernier repas à 9 h 12": "[179,699][734,756]",
-    "Biberon 120 ml · Léa": "[179,772][996,825]",
-    "Repas": "[147,1283][312,1409]",
-    "Couche / Dodo": "[323,1283][629,1409]",
-    "Paramètres": "[640,1283][893,1409]",
-    "Gérer": "[84,1462][279,1588]",
-    "Tout effacer": "[691,1462][996,1588]",
-    "10:25": "[50,0][150,126]",
-    "Mar. 22 déc.": "[171,31][481,94]",
-    "100 %": "[915,32][1027,95]"
-   }
-  },
-  {
-   "capture": "12-bouton-chrome-ferme",
-   "note": "",
-   "verrouille": true,
-   "zones": {
-    "Internet, AndroidWifi": "[42,126][529,284]",
-    "Internet": "[163,179][418,230]",
-    "Bluetooth, Activé": "[550,126][1037,284]",
-    "Bluetooth": "[671,179][979,230]",
-    "Lampe de poche, Désactivé": "[42,305][529,463]",
-    "Lampe de poche": "[163,358][471,409]",
-    "Ne pas déranger, Désactivé": "[550,305][1037,463]",
-    "Ne pas déranger": "[671,358][979,409]",
-    "Chrome": "[179,620][292,663]",
-    "•": "[544,620][555,663]",
-    "localhost:8765": "[323,620][534,663]",
-    "Il y a 1 heure": "[565,620][609,663]",
-    "Réduire": "[891,568][1038,715]",
-    "Nouveau repas": "[179,699][734,756]",
-    "Dernier : biberon 120 ml, à 9 h 12": "[179,772][996,823]",
-    "Biberon 120 ml": "[147,839][458,965]",
-    "Sein gauche": "[469,839][731,965]",
-    "Paramètres": "[742,839][995,965]",
+    "Couche notée : pipi et selles": "[179,699][734,756]",
+    "À 11 h 05": "[179,772][996,823]",
+    "Fermer": "[147,839][327,965]",
+    "Paramètres": "[338,839][591,965]",
     "Gérer": "[84,1018][279,1144]",
     "Tout effacer": "[691,1018][996,1144]",
-    "10:26": "[50,0][150,126]",
+    "11:05": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
   },
   {
-   "capture": "20-app-tel-quel",
-   "note": "App : écran allumé, rien touché",
-   "verrouille": true,
-   "zones": {
-    "Dernier repas": "[311,628][708,671]",
-    "Biberon 120 ml · Léa": "[311,671][708,709]",
-    "9 h 13": "[729,642][854,695]",
-    "Développer": "[891,576][1038,761]",
-    "10:26": "[74,175][614,474]",
-    "Mar. 22 déc.": "[84,474][314,523]",
-    "T-Mobile": "[50,0][481,128]",
-    "100 %": "[838,1][948,128]",
-    "Chargé": "[439,2190][641,2316]",
-    "Appareil verrouillé": "[446,2018][634,2206]"
-   }
-  },
-  {
-   "capture": "21-app-repos",
+   "capture": "13-tetee",
    "note": "",
    "verrouille": true,
    "zones": {
@@ -504,24 +359,25 @@
     "Lampe de poche": "[163,358][471,409]",
     "Ne pas déranger, Désactivé": "[550,305][1037,463]",
     "Ne pas déranger": "[671,358][979,409]",
-    "Gloups": "[179,620][280,663]",
-    "•": "[290,620][301,663]",
-    "Il y a 1 heure": "[311,620][355,663]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "maintenant": "[565,620][726,663]",
     "Réduire": "[891,568][1038,715]",
-    "Dernier repas": "[364,740][792,797]",
-    "Biberon 120 ml · Léa": "[364,797][792,848]",
-    "9 h 13": "[813,758][959,829]",
-    "Repas": "[227,884][452,994]",
-    "Couche": "[474,884][700,994]",
-    "Dodo": "[722,884][948,994]",
-    "Gérer": "[84,1120][279,1246]",
-    "10:26": "[50,0][150,126]",
+    "Sein droit depuis 11 h 05": "[179,699][734,756]",
+    "Auguste · tétée en cours": "[179,772][996,823]",
+    "Arrêter": "[147,839][324,965]",
+    "Changer de sein": "[335,839][662,965]",
+    "Paramètres": "[673,839][926,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "11:05": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
   },
   {
-   "capture": "22-app-repas",
+   "capture": "14-changer-de-sein",
    "note": "",
    "verrouille": true,
    "zones": {
@@ -533,21 +389,25 @@
     "Lampe de poche": "[163,358][471,409]",
     "Ne pas déranger, Désactivé": "[550,305][1037,463]",
     "Ne pas déranger": "[671,358][979,409]",
-    "Gloups": "[179,620][280,663]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "maintenant": "[565,620][726,663]",
     "Réduire": "[891,568][1038,715]",
-    "Nouveau repas": "[364,740][959,797]",
-    "Dernier : biberon 120 ml": "[364,797][959,848]",
-    "Biberon": "[227,884][452,994]",
-    "Sein G": "[474,884][700,994]",
-    "Sein D": "[722,884][948,994]",
-    "Gérer": "[84,1120][279,1246]",
-    "10:27": "[50,0][150,126]",
+    "Sein gauche depuis 11 h 05": "[179,699][734,756]",
+    "Auguste · tétée en cours": "[179,772][996,823]",
+    "Arrêter": "[147,839][324,965]",
+    "Changer de sein": "[335,839][662,965]",
+    "Paramètres": "[673,839][926,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "11:05": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
   },
   {
-   "capture": "23-app-gouttes",
+   "capture": "15-arretee",
    "note": "",
    "verrouille": true,
    "zones": {
@@ -559,26 +419,25 @@
     "Lampe de poche": "[163,358][471,409]",
     "Ne pas déranger, Désactivé": "[550,305][1037,463]",
     "Ne pas déranger": "[671,358][979,409]",
-    "Gloups": "[179,620][280,663]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "maintenant": "[565,620][726,663]",
     "Réduire": "[891,568][1038,715]",
-    "Biberon": "[364,740][959,797]",
-    "Quelle quantité a bu Léa ?": "[364,797][959,848]",
-    "60 ml": "[216,884][401,1065]",
-    "60": "[286,1012][330,1065]",
-    "90 ml": "[401,884][587,1065]",
-    "90": "[472,1012][516,1065]",
-    "120 ml": "[587,884][773,1065]",
-    "120": "[647,1012][713,1065]",
-    "150 ml": "[773,884][959,1065]",
-    "150": "[833,1012][899,1065]",
-    "Gérer": "[84,1191][279,1317]",
-    "10:27": "[50,0][150,126]",
+    "Dernier repas à 11 h 05": "[179,699][734,756]",
+    "Sein gauche · Auguste": "[179,772][996,825]",
+    "Repas": "[147,1283][312,1409]",
+    "Couche / Dodo": "[323,1283][629,1409]",
+    "Paramètres": "[640,1283][893,1409]",
+    "Gérer": "[84,1462][279,1588]",
+    "Tout effacer": "[691,1462][996,1588]",
+    "11:05": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
   },
   {
-   "capture": "24-app-note",
+   "capture": "16-dodo",
    "note": "",
    "verrouille": true,
    "zones": {
@@ -590,18 +449,25 @@
     "Lampe de poche": "[163,358][471,409]",
     "Ne pas déranger, Désactivé": "[550,305][1037,463]",
     "Ne pas déranger": "[671,358][979,409]",
-    "Gloups": "[179,620][280,663]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "maintenant": "[565,620][726,663]",
     "Réduire": "[891,568][1038,715]",
-    "Biberon noté": "[364,740][959,797]",
-    "120 ml · à l'instant": "[364,797][959,848]",
-    "Gérer": "[84,1010][279,1136]",
-    "10:27": "[50,0][150,126]",
+    "Auguste dort depuis 11 h 05": "[179,699][734,756]",
+    "Dernier repas à 11 h 05 · Sein gauche": "[179,772][996,823]",
+    "Réveil": "[147,839][308,965]",
+    "Repas": "[319,839][484,965]",
+    "Paramètres": "[495,839][748,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "11:06": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
   },
   {
-   "capture": "25-app-retour",
+   "capture": "16b-dodo-sombre",
    "note": "",
    "verrouille": true,
    "zones": {
@@ -613,24 +479,25 @@
     "Lampe de poche": "[163,358][471,409]",
     "Ne pas déranger, Désactivé": "[550,305][1037,463]",
     "Ne pas déranger": "[671,358][979,409]",
-    "Gloups": "[179,620][280,663]",
-    "•": "[290,620][301,663]",
-    "maintenant": "[311,620][472,663]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "maintenant": "[565,620][726,663]",
     "Réduire": "[891,568][1038,715]",
-    "Dernier repas": "[364,740][762,797]",
-    "Biberon 120 ml · Léa": "[364,797][762,848]",
-    "10 h 27": "[783,758][959,829]",
-    "Repas": "[227,884][452,994]",
-    "Couche": "[474,884][700,994]",
-    "Dodo": "[722,884][948,994]",
-    "Gérer": "[84,1120][279,1246]",
-    "10:27": "[50,0][150,126]",
+    "Auguste dort depuis 11 h 05": "[179,699][734,756]",
+    "Dernier repas à 11 h 05 · Sein gauche": "[179,772][996,823]",
+    "Réveil": "[147,839][308,965]",
+    "Repas": "[319,839][484,965]",
+    "Paramètres": "[495,839][748,965]",
+    "Gérer": "[84,1018][279,1144]",
+    "Tout effacer": "[691,1018][996,1144]",
+    "11:06": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
   },
   {
-   "capture": "26-app-couche",
+   "capture": "17-reveil",
    "note": "",
    "verrouille": true,
    "zones": {
@@ -642,27 +509,25 @@
     "Lampe de poche": "[163,358][471,409]",
     "Ne pas déranger, Désactivé": "[550,305][1037,463]",
     "Ne pas déranger": "[671,358][979,409]",
-    "Gloups": "[179,620][280,663]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "maintenant": "[565,620][726,663]",
     "Réduire": "[891,568][1038,715]",
-    "Couche": "[364,740][959,797]",
-    "Qu'y avait-il ?": "[364,797][959,848]",
-    "Pipi": "[227,884][452,994]",
-    "Selles": "[474,884][700,994]",
-    "Les deux": "[722,884][948,994]",
-    "Gérer": "[84,1120][279,1246]",
-    "10:27": "[50,0][150,126]",
+    "Dernier repas à 11 h 05": "[179,699][734,756]",
+    "Sein gauche · Auguste": "[179,772][996,825]",
+    "Repas": "[147,1283][312,1409]",
+    "Couche / Dodo": "[323,1283][629,1409]",
+    "Paramètres": "[640,1283][893,1409]",
+    "Gérer": "[84,1462][279,1588]",
+    "Tout effacer": "[691,1462][996,1588]",
+    "11:06": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
   },
   {
-   "capture": "26b-app-couche-notee",
-   "note": "",
-   "verrouille": true,
-   "zones": {}
-  },
-  {
-   "capture": "26c-app-repos-sombre",
+   "capture": "18-hors-ligne",
    "note": "",
    "verrouille": true,
    "zones": {
@@ -674,129 +539,211 @@
     "Lampe de poche": "[163,358][471,409]",
     "Ne pas déranger, Désactivé": "[550,305][1037,463]",
     "Ne pas déranger": "[671,358][979,409]",
-    "Gloups": "[179,620][280,663]",
-    "•": "[290,620][301,663]",
-    "maintenant": "[311,620][472,663]",
+    "Chrome": "[179,620][292,663]",
+    "•": "[544,620][555,663]",
+    "localhost:8765": "[323,620][534,663]",
+    "maintenant": "[565,620][726,663]",
     "Réduire": "[891,568][1038,715]",
-    "Dernier repas": "[364,740][762,797]",
-    "Biberon 120 ml · Léa": "[364,797][762,848]",
-    "10 h 27": "[783,758][959,829]",
-    "Repas": "[227,884][452,994]",
-    "Couche": "[474,884][700,994]",
-    "Dodo": "[722,884][948,994]",
-    "Gérer": "[84,1120][279,1246]",
-    "10:27": "[50,0][150,126]",
+    "Couche notée : selles": "[179,699][734,756]",
+    "Gardé sur ce téléphone, envoyé quand vous ouvrirez Gloups.": "[179,772][996,876]",
+    "+ Pipi": "[147,892][301,1018]",
+    "Fermer": "[312,892][492,1018]",
+    "Paramètres": "[503,892][756,1018]",
+    "Gérer": "[84,1071][279,1197]",
+    "Tout effacer": "[691,1071][996,1197]",
+    "11:06": "[50,0][150,126]",
     "Mar. 22 déc.": "[171,31][481,94]",
     "100 %": "[915,32][1027,95]"
    }
   },
   {
-   "capture": "27-app-tetee-repliee",
+   "capture": "19-app-rouverte",
    "note": "",
-   "verrouille": true,
-   "zones": {}
-  },
-  {
-   "capture": "27-app-tetee",
-   "note": "",
-   "verrouille": true,
-   "zones": {}
-  },
-  {
-   "capture": "28-app-dodo-repliee",
-   "note": "",
-   "verrouille": true,
-   "zones": {}
-  },
-  {
-   "capture": "28-app-dodo",
-   "note": "",
-   "verrouille": true,
-   "zones": {}
+   "verrouille": false,
+   "zones": {
+    "Accueil": "[0,128][126,275]",
+    "localhost:8765/?fx=nosleep#/": "[221,136][807,267]",
+    "Changer d'onglet ou fermer les onglets": "[828,128][954,275]",
+    "Mise à jour disponible. Plus d'options": "[954,128][1080,275]"
+   }
   }
  ],
- "problemes": [],
+ "problemes": [
+  "Chrome arrêté"
+ ],
  "android": "14",
  "appareil": "sdk_gphone64_x86_64",
  "chrome": "113.0.5672.136",
- "maxActions": 2,
- "permission": "granted",
- "boutons_visibles_sans_deplier": false,
- "depliee": true,
- "toujours_verrouille": true,
- "textes_apres_biberon": [
-  "Internet, AndroidWifi",
-  "Internet,AndroidWifi",
-  "Internet",
-  "Bluetooth, Activé",
-  "Bluetooth.",
-  "Bluetooth",
-  "Lampe de poche, Désactivé",
-  "Lampe de poche",
-  "Lampe de poche",
-  "Ne pas déranger, Désactivé",
-  "Ne pas déranger.",
-  "Ne pas déranger",
-  "Chrome",
-  "•",
-  "localhost:8765",
-  "•",
-  "maintenant",
-  "Réduire",
-  "Biberon noté : 150 ml",
-  "À 10 h 22. Corriger la quantité :",
-  "− 30 ml",
-  "− 30 ml",
-  "+ 30 ml",
-  "+ 30 ml",
-  "Paramètres",
-  "Paramètres",
-  "Gérer",
-  "Gérer",
-  "Tout effacer",
-  "Supprimer toutes les notifications",
-  "10:23",
-  "09:23",
-  "Mar. 22 déc.",
-  "Signal Wi-Fi excellent",
-  "Signal excellent",
-  "Batterie en charge : 100 %.",
-  "100 %"
- ],
- "change_sein_verrouille": true,
- "chrome_ferme": true,
- "reponse_chrome_ferme": true,
- "journal": {
-  "child": "Léa",
-  "step": "repas",
-  "feedAt": 1797927139814,
-  "feedLabel": "Biberon 120 ml",
-  "bottleMl": 120,
-  "milk": "formula",
-  "nextSide": "left",
-  "run": null,
-  "feeds": [
-   1797891919814,
-   1797904159814,
-   1797916039814
-  ],
-  "sleeps": [
-   [
-    1797894079814,
-    1797903439814
-   ],
-   [
-    1797905959814,
-    1797915319814
-   ],
-   [
-    1797919279814,
-    1797926119814
-   ]
-  ],
-  "illustree": true,
-  "journal": []
+ "controles": {
+  "carte sur l'écran verrouillé": true,
+  "Chrome arrêté": false,
+  "biberon écrit puis corrigé": true,
+  "retour au repos sans toucher": true,
+  "une seule couche, pipi et selles": true,
+  "tétée : départ, arrêt, départ, arrêt": true,
+  "dodo : départ, arrêt": true,
+  "hors ligne annoncé": true,
+  "toujours verrouillé": true,
+  "envoyé à la réouverture": true
  },
- "app_toujours_verrouille": true,
- "app_resiste_au_balayage": true
+ "ecritures": [
+  {
+   "m": "POST",
+   "url": "/rest/v1/events",
+   "corps": [
+    {
+     "id": "608e0939-316a-4d0c-a21e-4e0c05a6b16b",
+     "family_id": "aaaaaaaa-0000-0000-0000-000000000001",
+     "child_id": "bbbbbbbb-0000-0000-0000-000000000001",
+     "type": "feed.bottle",
+     "data": {
+      "ml": 90,
+      "milk": "breastmilk"
+     },
+     "started_at": "2026-12-22T10:04:14.273Z",
+     "source": "shortcut",
+     "ended_at": "2026-12-22T10:04:14.273Z"
+    }
+   ],
+   "jeton": true
+  },
+  {
+   "m": "PATCH",
+   "url": "/rest/v1/events?id=eq.608e0939-316a-4d0c-a21e-4e0c05a6b16b",
+   "corps": {
+    "data": {
+     "ml": 120,
+     "milk": "breastmilk"
+    }
+   },
+   "jeton": true
+  },
+  {
+   "m": "POST",
+   "url": "/rest/v1/events",
+   "corps": [
+    {
+     "id": "ac219d9f-01b5-4d4c-8afe-58b43617c90a",
+     "family_id": "aaaaaaaa-0000-0000-0000-000000000001",
+     "child_id": "bbbbbbbb-0000-0000-0000-000000000001",
+     "type": "diaper",
+     "data": {
+      "pee": true,
+      "poo": false
+     },
+     "started_at": "2026-12-22T10:05:07.252Z",
+     "source": "shortcut",
+     "ended_at": "2026-12-22T10:05:07.252Z"
+    }
+   ],
+   "jeton": true
+  },
+  {
+   "m": "PATCH",
+   "url": "/rest/v1/events?id=eq.ac219d9f-01b5-4d4c-8afe-58b43617c90a",
+   "corps": {
+    "data": {
+     "pee": true,
+     "poo": true
+    }
+   },
+   "jeton": true
+  },
+  {
+   "m": "POST",
+   "url": "/rest/v1/events",
+   "corps": [
+    {
+     "id": "0df0d828-af9a-480a-9671-5ada92c41b3b",
+     "family_id": "aaaaaaaa-0000-0000-0000-000000000001",
+     "child_id": "bbbbbbbb-0000-0000-0000-000000000001",
+     "type": "feed.breast",
+     "data": {
+      "side": "right"
+     },
+     "started_at": "2026-12-22T10:05:30.648Z",
+     "source": "shortcut"
+    }
+   ],
+   "jeton": true
+  },
+  {
+   "m": "PATCH",
+   "url": "/rest/v1/events?id=eq.0df0d828-af9a-480a-9671-5ada92c41b3b&ended_at=is.null",
+   "corps": {
+    "ended_at": "2026-12-22T10:05:37.687Z"
+   },
+   "jeton": true
+  },
+  {
+   "m": "POST",
+   "url": "/rest/v1/events",
+   "corps": [
+    {
+     "id": "052edde0-a1ec-42c9-97b2-a2d863d05365",
+     "family_id": "aaaaaaaa-0000-0000-0000-000000000001",
+     "child_id": "bbbbbbbb-0000-0000-0000-000000000001",
+     "type": "feed.breast",
+     "data": {
+      "side": "left"
+     },
+     "started_at": "2026-12-22T10:05:37.687Z",
+     "source": "shortcut"
+    }
+   ],
+   "jeton": true
+  },
+  {
+   "m": "PATCH",
+   "url": "/rest/v1/events?id=eq.052edde0-a1ec-42c9-97b2-a2d863d05365&ended_at=is.null",
+   "corps": {
+    "ended_at": "2026-12-22T10:05:44.740Z"
+   },
+   "jeton": true
+  },
+  {
+   "m": "POST",
+   "url": "/rest/v1/events",
+   "corps": [
+    {
+     "id": "26707958-a79d-4a05-8d91-aa866aa87c5a",
+     "family_id": "aaaaaaaa-0000-0000-0000-000000000001",
+     "child_id": "bbbbbbbb-0000-0000-0000-000000000001",
+     "type": "sleep",
+     "data": {},
+     "started_at": "2026-12-22T10:05:56.407Z",
+     "source": "shortcut"
+    }
+   ],
+   "jeton": true
+  },
+  {
+   "m": "PATCH",
+   "url": "/rest/v1/events?id=eq.26707958-a79d-4a05-8d91-aa866aa87c5a&ended_at=is.null",
+   "corps": {
+    "ended_at": "2026-12-22T10:06:12.793Z"
+   },
+   "jeton": true
+  },
+  {
+   "m": "POST",
+   "url": "/rest/v1/events",
+   "corps": [
+    {
+     "id": "ca917fbf-f7df-4c33-898b-a67562739900",
+     "family_id": "aaaaaaaa-0000-0000-0000-000000000001",
+     "child_id": "bbbbbbbb-0000-0000-0000-000000000001",
+     "type": "diaper",
+     "data": {
+      "pee": false,
+      "poo": true
+     },
+     "started_at": "2026-12-22T10:06:29.111Z",
+     "source": "shortcut",
+     "ended_at": "2026-12-22T10:06:29.111Z"
+    }
+   ],
+   "jeton": true
+  }
+ ]
 }
