@@ -67,8 +67,9 @@ public class GloupsWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
                 if !found {
                     let attrs = GloupsTimerAttributes(eventId: id, kind: kind, child: child)
-                    _ = try? Activity.request(attributes: attrs, content: ActivityContent(state: state, staleDate: nil), pushType: nil)
+                    _ = try? Activity.request(attributes: attrs, content: ActivityContent(state: state, staleDate: nil), pushType: GloupsLivePush.pushType)
                 }
+                GloupsLivePush.watchAll()
                 call.resolve()
             }
             return
