@@ -118,26 +118,20 @@ jobs:
         run: |
           mkdir -p ~/.appstoreconnect/private_keys
           printf '%s' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
-      # Les Mac Intel de GitHub portent parfois le même nom qu'un Mac précédent : Apple croit alors que son certificat y est déjà,
-      # et Xcode propose de le révoquer. Un nom unique évite le conflit sans rien révoquer.
-      - name: Nom unique pour ce Mac
-        run: |
-          N="gloups-${{ github.run_id }}-${{ github.run_attempt }}"
-          for k in ComputerName HostName LocalHostName; do sudo scutil --set $k "$N"; done
-      - name: Archiver (signature automatique)
+      # Archive sans certificat de développement : sur un Mac de GitHub déjà vu, Apple croit que ce certificat y est encore et
+      # Xcode voudrait le révoquer. On pose seulement les droits de l'app (signature locale), l'export signe pour la distribution.
+      - name: Archiver
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/Gloups.xcarchive \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO \
             ${{ inputs.build != '' && format('CURRENT_PROJECT_VERSION={0}', inputs.build) || '' }} archive | tail -40
+          APP=build/Gloups.xcarchive/Products/Applications/App.app
+          codesign --force --sign - --entitlements ios/App/GloupsWidget/GloupsWidget.entitlements "$APP"/PlugIns/GloupsWidget.appex
+          codesign --force --sign - --entitlements ios/App/App/App.entitlements "$APP"
       - name: Envoyer vers App Store Connect (TestFlight)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -149,14 +143,29 @@ jobs:
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>export</string>
             <key>teamID</key><string>${TEAM}</string>
             <key>signingStyle</key><string>automatic</string>
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           EOF
-          xcodebuild -exportArchive -archivePath build/Gloups.xcarchive \
-            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          exporter() {
+            xcodebuild -exportArchive -archivePath build/Gloups.xcarchive \
+              -exportOptionsPlist build/ExportOptions.plist -exportPath "$1" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+              -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          }
+          # D'abord un export local : on n'envoie rien si un droit (notifications, connexion Apple, groupe partagé) manque
+          exporter build/controle
+          unzip -q build/controle/*.ipa -d build/ipa
+          APP=build/ipa/Payload/App.app
+          codesign --verify --deep --strict "$APP"
+          codesign -d --entitlements - --xml "$APP" > build/app.plist
+          codesign -d --entitlements - --xml "$APP"/PlugIns/GloupsWidget.appex > build/widget.plist
+          plutil -p build/app.plist | grep -vi team; plutil -p build/widget.plist | grep group
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' build/app.plist)" = production ]
+          /usr/libexec/PlistBuddy -c 'Print :com.apple.developer.applesignin:0' build/app.plist
+          for f in app widget; do /usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' build/$f.plist | grep -qx group.info.gloups.app; done
+          plutil -replace destination -string upload build/ExportOptions.plist
+          exporter build/export
