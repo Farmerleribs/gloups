@@ -156,8 +156,9 @@ enum GloupsQuick {
                 await a.update(ActivityContent(state: state, staleDate: nil))
             } else {
                 _ = try? Activity.request(attributes: GloupsTimerAttributes(eventId: eid, kind: kind, child: child),
-                                          content: ActivityContent(state: state, staleDate: nil), pushType: nil)
+                                          content: ActivityContent(state: state, staleDate: nil), pushType: GloupsLivePush.pushType)
             }
+            GloupsLivePush.watchAll()
         }
         #endif
     }
