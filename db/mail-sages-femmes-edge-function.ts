@@ -6,13 +6,19 @@ import nodemailer from "npm:nodemailer@6.9.16";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const FROM = "contact@gloups.info";
-const FILES = "https://raw.githubusercontent.com/Farmerleribs/gloups/995cefd7897ec90898f09fbbe0e6321cd240a8ce/";
+const FILES = "https://raw.githubusercontent.com/Farmerleribs/gloups/f754373cdb74111e44d713a70eb9061fa6b4c4bd/";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-const PIED = "J'ai trouvé votre adresse dans l'annuaire des sages-femmes libérales de Haute-Normandie. " +
+// Annuaire où l'adresse a été trouvée : cité en bas de chaque mail
+const SOURCES: Record<string, string> = {
+  normandie: "l'annuaire des sages-femmes libérales de Haute-Normandie",
+  perinat92: "l'annuaire public du Réseau Périnat 92",
+  idf: "l'annuaire du Réseau Sages-Femmes Paris Île-de-France",
+};
+const pied = (source: string) => `J'ai trouvé votre adresse dans ${SOURCES[source]}. ` +
   "Si vous ne souhaitez plus de message de ma part, répondez simplement « non merci ».";
 
-function presentation(nom: string) {
+function presentation(nom: string, source: string) {
   return `Bonjour ${nom},
 
 À la naissance de mon fils, on nous a recommandé à l'hôpital de tout suivre : ses repas, ses couches, son sommeil. Notre sage-femme nous l'a demandé aussi. Je voulais un outil plus clair et plus agréable qu'une feuille à remplir, alors j'ai créé Gloups.
@@ -24,7 +30,7 @@ Gloups est une application gratuite et sans publicité. En un geste, les parents
 • le rythme de sommeil, de jour comme de nuit ;
 • le poids et leurs observations.
 
-Les deux parents partagent le même carnet, chacun sur son téléphone. Fini les « il a mangé quand, déjà ? » à 3 h du matin.
+Les deux parents partagent le même carnet, chacun sur son téléphone. Fini les « il a mangé quand, déjà ? » à 3 h du matin.
 
 Et quand vous leur demandez comment se passent les journées, la réponse est sous leurs yeux : combien de repas, combien de couches, combien d'heures de sommeil.
 
@@ -41,10 +47,10 @@ Bien à vous,
 Le créateur de Gloups
 contact@gloups.info
 
-${PIED}`;
+${pied(source)}`;
 }
 
-function relance(nom: string) {
+function relance(nom: string, source: string) {
   return `Bonjour ${nom},
 
 Je vous ai écrit la semaine dernière au sujet de Gloups, l'application gratuite qui aide les jeunes parents à suivre les repas, les couches et le sommeil de leur bébé.
@@ -56,7 +62,7 @@ Bonne journée,
 Le créateur de Gloups
 contact@gloups.info
 
-${PIED}`;
+${pied(source)}`;
 }
 
 // Vignettes placées sous le paragraphe « Gloups est disponible » (images jointes au mail)
@@ -72,8 +78,11 @@ function html(texte: string, code: string) {
     if (b.startsWith("• ")) {
       return `<ul style="margin:0 0 16px;padding-left:20px">${b.split("\n").map((l) => `<li style="margin:0 0 6px">${esc(l.slice(2))}</li>`).join("")}</ul>`;
     }
-    const pied = b === PIED ? ";font-size:12px;color:#5B655D" : "";
-    const p = `<p style="margin:0 0 16px${pied}">${esc(b).replace(/\n/g, "<br>")}</p>`;
+    const petit = b.startsWith("J'ai trouvé votre adresse") ? ";font-size:12px;color:#5B655D" : "";
+    const p = `<p style="margin:0 0 16px${petit}">${esc(b).replace(/\n/g, "<br>")}</p>`;
+    if (b.startsWith("Les deux parents partagent")) {
+      return p + `<p style="margin:0 0 16px"><a href="https://apps.apple.com/fr/app/id6846200652"><img src="cid:captures@gloups" width="600" alt="Trois écrans de Gloups : la journée de bébé, le journal et la famille" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:12px"></a></p>`;
+    }
     if (!b.startsWith("Gloups est disponible")) return p;
     return p + `<p style="margin:0 0 16px">${VIGNETTES.map((v) =>
       `<a href="${v.url(code)}" style="display:inline-block;margin:0 8px 8px 0;text-decoration:none"><img src="cid:${v.id}@gloups" width="${v.w}" height="48" alt="${v.alt}" style="display:block;border:0"></a>`).join("")}</p>`;
@@ -81,10 +90,10 @@ function html(texte: string, code: string) {
   return `<!doctype html><html lang="fr"><body style="margin:0;padding:16px;font:16px/1.5 Arial,sans-serif;color:#1E2A24"><div style="max-width:600px">${blocs.join("")}</div></body></html>`;
 }
 
-async function vignette(id: string) {
-  const r = await fetch(`${FILES}marketing/sages-femmes/vignette-${id}.png`);
-  if (!r.ok) throw new Error("Vignette introuvable : " + id);
-  return { filename: id + ".png", cid: id + "@gloups", contentType: "image/png", contentDisposition: "inline" as const, content: new Uint8Array(await r.arrayBuffer()) };
+async function image(fichier: string, id: string, contentType: string) {
+  const r = await fetch(`${FILES}marketing/sages-femmes/${fichier}`);
+  if (!r.ok) throw new Error("Image introuvable : " + fichier);
+  return { filename: fichier, cid: id + "@gloups", contentType, contentDisposition: "inline" as const, content: new Uint8Array(await r.arrayBuffer()) };
 }
 
 async function pdf(path: string, filename: string) {
@@ -108,10 +117,10 @@ Deno.serve(async (req) => {
   try {
     if (b.action === "verifier") { await smtp.verify(); return json({ ok: true }); }
     if (b.action !== "presentation" && b.action !== "relance") return json({ error: "action" }, 400);
-    if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i.test(b.to ?? "") || !/^(sage|sf\d\d)$/.test(b.code ?? "") ||
-      !/^[\p{L}' -]{2,60}$/u.test(b.nom ?? "")) return json({ error: "champs" }, 400);
+    if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i.test(b.to ?? "") || !/^(sage|sf\d{2,3})$/.test(b.code ?? "") ||
+      !/^[\p{L}' -]{2,60}$/u.test(b.nom ?? "") || !Object.hasOwn(SOURCES, b.source ?? "")) return json({ error: "champs" }, 400);
     const first = b.action === "presentation";
-    const texte = first ? presentation(b.nom) : relance(b.nom);
+    const texte = first ? presentation(b.nom, b.source) : relance(b.nom, b.source);
     const info = await smtp.sendMail({
       from: { name: "Gloups", address: FROM }, to: b.to,
       subject: "Une application gratuite pour les jeunes parents que vous suivez",
@@ -120,7 +129,8 @@ Deno.serve(async (req) => {
       attachments: first
         ? [await pdf(`marketing/sages-femmes/${b.code}.pdf`, "affichette-gloups.pdf"),
           await pdf("guides/fiche-suivi-nouveau-ne.pdf", "fiche-suivi-nouveau-ne.pdf"),
-          ...await Promise.all(VIGNETTES.map((v) => vignette(v.id)))]
+          await image("captures.jpg", "captures", "image/jpeg"),
+          ...await Promise.all(VIGNETTES.map((v) => image(`vignette-${v.id}.png`, v.id, "image/png")))]
         : [],
     });
     return json({ ok: true, code: b.code, accepted: info.accepted.length, response: info.response });
