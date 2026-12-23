@@ -667,27 +667,6 @@ def run_all(d, rv):
     S("Biberon : régler l'heure à la règle", lambda: d.drag(".ts-ruler", fx=0.5, dx=120, ms=400), lambda c: [] if js("__qa.text('.ts-big')") != h0 else "L'heure n'a pas changé", wait=700)
     S("Biberon : fermer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
 
-    # 7. Noter après coup (appui long + arc)
-    def appui_long():
-        reset(d, rv); press(d, ".fab"); ready(d, ".bub.on[data-b=pleurs]")
-        r = d.gesture(".bub.on[data-b=pleurs]", hold=700); sheet_ready(d); return r
-    S("Appui long sur « Pleurs » : noter après coup", appui_long, lambda c: [] if d.exists(".arc") else "L'arc ne s'ouvre pas", wait=300)
-    if d.exists(".arc"):
-        r0 = js("__qa.text('.arc-read')")
-        S("Arc : toucher le centre (rien ne bouge)", lambda: d.gesture(".arc svg", fx=0.46, fy=0.62), lambda c: [] if js("__qa.text('.arc-read')") == r0 else "Les poignées ont sauté", wait=400)
-        # Le doigt se pose sur la poignée de début (et non à un endroit fixe) : l'étape ne dépend plus de l'heure
-        hp = js("(function(){var s=document.querySelector('.arc svg').getBoundingClientRect(),h=document.querySelector('.arc .arc-h').getBoundingClientRect();return {fx:(h.left+h.width/2-s.left)/s.width,fy:(h.top+h.height/2-s.top)/s.height};})()") or {"fx": 0.86, "fy": 0.42}
-        S("Arc : glisser une poignée", lambda: d.drag(".arc svg", fx=hp["fx"], fy=hp["fy"], dx=-60, dy=-40, ms=500), lambda c: [] if js("__qa.text('.arc-read')") != r0 else "La poignée n'a pas bougé", wait=500)
-        # Demandé par Axel le 17/12 : la poignée suit le doigt jusqu'au bout de l'arc, d'un seul geste (sans lâcher et reprendre)
-        def to_left_end():
-            hp2 = js("(function(){var s=document.querySelector('.arc svg').getBoundingClientRect(),h=document.querySelector('.arc .arc-h').getBoundingClientRect();return {fx:(h.left+h.width/2-s.left)/s.width,fy:(h.top+h.height/2-s.top)/s.height,w:s.width,h:s.height,x:h.left+h.width/2-s.left,y:h.top+h.height/2-s.top};})()")
-            return d.drag(".arc svg", fx=hp2["fx"], fy=hp2["fy"], dx=0.06 * hp2["w"] - hp2["x"], dy=0.86 * hp2["h"] - hp2["y"], ms=700)
-        def long_enough(c):
-            m = re.search(r"(\d+)\s*h", js("__qa.text('.arc-read .d')") or "")
-            return [] if m and int(m.group(1)) >= 3 else "Le début n'atteint pas le bout gauche en un geste : " + str(js("__qa.text('.arc-read')"))
-        S("Arc : début amené au bout gauche d'un seul geste", to_left_end, long_enough, wait=500)
-        S("Arc : fermer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
-
     # 7 bis. Modifier une saisie par un appui long sur sa ligne (demandé par Axel le 05/12)
     BIB = 'main .item[data-type="feed.bottle"]'
     E = {}
@@ -798,6 +777,32 @@ def run_all(d, rv):
         d.open("qa=auth&fx=avis,nosleep")
         plus(d, rv, "couche", "pipi")
     S("Avis : saisie puis attente de l'invitation", avis, lambda c: [] if d.exists(".avis-card") else "L'invitation « Votre avis compte » n'apparaît pas", wait=7000)
+
+    # Les étapes ci-dessous rechargent la page : elles restent à la fin pour ne pas perdre les saisies des précédentes
+    # Pleurs retirés (0.22.2) : plus de saisie ni de graphique, les anciennes saisies restent lisibles et un minuteur oublié s'arrête
+    S("Pleurs : plus de bulle dans le +", lambda: (d.open("qa=auth&fx=pleurs,nosleep"), press(d, ".fab"), ready(d, ".bub.on[data-b=couche]")), lambda c: ([] if js("document.querySelectorAll('.bub.on').length") == 4 else ["Le + n'a pas quatre bulles"]) + (["La bulle Pleurs est encore là"] if d.exists(".bub[data-b=pleurs]") else []), wait=500)
+    S("Pleurs : un minuteur déjà lancé reste arrêtable", lambda: d.open("qa=auth&fx=pleurs,nosleep"), lambda c: [] if "Pleurs" in (js("__qa.text('.pills')") or "") and d.exists(".pill button") else "Le minuteur en cours n'apparaît pas", wait=500)
+
+    # 11. Noter après coup (appui long + arc), sur une famille sans sommeil noté : rien ne gêne la poignée
+    def appui_long():
+        d.open("qa=auth&fx=sansdodo"); press(d, ".fab"); ready(d, ".bub.on[data-b=sommeil]")
+        r = d.gesture(".bub.on[data-b=sommeil]", hold=700); sheet_ready(d); return r
+    S("Appui long sur « Sommeil » : noter après coup", appui_long, lambda c: [] if d.exists(".arc") else "L'arc ne s'ouvre pas", wait=300)
+    if d.exists(".arc"):
+        r0 = js("__qa.text('.arc-read')")
+        S("Arc : toucher le centre (rien ne bouge)", lambda: d.gesture(".arc svg", fx=0.46, fy=0.62), lambda c: [] if js("__qa.text('.arc-read')") == r0 else "Les poignées ont sauté", wait=400)
+        # Le doigt se pose sur la poignée de début (et non à un endroit fixe) : l'étape ne dépend plus de l'heure
+        hp = js("(function(){var s=document.querySelector('.arc svg').getBoundingClientRect(),h=document.querySelector('.arc .arc-h').getBoundingClientRect();return {fx:(h.left+h.width/2-s.left)/s.width,fy:(h.top+h.height/2-s.top)/s.height};})()") or {"fx": 0.86, "fy": 0.42}
+        S("Arc : glisser une poignée", lambda: d.drag(".arc svg", fx=hp["fx"], fy=hp["fy"], dx=-60, dy=-40, ms=500), lambda c: [] if js("__qa.text('.arc-read')") != r0 else "La poignée n'a pas bougé", wait=500)
+        # Demandé par Axel le 17/12 : la poignée suit le doigt jusqu'au bout de l'arc, d'un seul geste (sans lâcher et reprendre)
+        def to_left_end():
+            hp2 = js("(function(){var s=document.querySelector('.arc svg').getBoundingClientRect(),h=document.querySelector('.arc .arc-h').getBoundingClientRect();return {fx:(h.left+h.width/2-s.left)/s.width,fy:(h.top+h.height/2-s.top)/s.height,w:s.width,h:s.height,x:h.left+h.width/2-s.left,y:h.top+h.height/2-s.top};})()")
+            return d.drag(".arc svg", fx=hp2["fx"], fy=hp2["fy"], dx=0.06 * hp2["w"] - hp2["x"], dy=0.86 * hp2["h"] - hp2["y"], ms=700)
+        def long_enough(c):
+            m = re.search(r"(\d+)\s*h", js("__qa.text('.arc-read .d')") or "")
+            return [] if m and int(m.group(1)) >= 3 else "Le début n'atteint pas le bout gauche en un geste : " + str(js("__qa.text('.arc-read')"))
+        S("Arc : début amené au bout gauche d'un seul geste", to_left_end, long_enough, wait=500)
+        S("Arc : fermer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: [] if sheet_gone(d) else "La fiche ne se ferme pas", wait=300)
 
 
 def main():
