@@ -6,7 +6,7 @@ import nodemailer from "npm:nodemailer@6.9.16";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const FROM = "contact@gloups.info";
-const FILES = "https://raw.githubusercontent.com/Farmerleribs/gloups/a391d358a8a47dfa2c9bd53cca1995224a1fa061/";
+const FILES = "https://raw.githubusercontent.com/Farmerleribs/gloups/995cefd7897ec90898f09fbbe0e6321cd240a8ce/";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 const PIED = "J'ai trouvé votre adresse dans l'annuaire des sages-femmes libérales de Haute-Normandie. " +
@@ -30,9 +30,7 @@ Et quand vous leur demandez comment se passent les journées, la réponse est so
 
 J'en ai parlé avec plusieurs sages-femmes. Elles m'ont dit que Gloups pouvait vraiment faciliter l'arrivée d'un bébé dans une famille. C'est pour cela que je me permets de vous écrire.
 
-Gloups est disponible sur l'App Store :
-https://apps.apple.com/fr/app/id6846200652
-Sur Android, les parents peuvent l'utiliser depuis https://gloups.info
+Gloups est disponible sur iPhone, dans l'App Store, et sur Android, depuis gloups.info.
 
 Je vous joins une affichette avec un QR code pour votre salle d'attente, et une fiche de suivi à imprimer pour les familles qui préfèrent le papier.
 
@@ -61,6 +59,34 @@ contact@gloups.info
 ${PIED}`;
 }
 
+// Vignettes placées sous le paragraphe « Gloups est disponible » (images jointes au mail)
+const VIGNETTES = [
+  { id: "ios", w: 152, alt: "Télécharger dans l'App Store", url: (_: string) => "https://apps.apple.com/fr/app/id6846200652" },
+  { id: "android", w: 152, alt: "Aussi sur Android : gloups.info", url: (c: string) => "https://gloups.info/?src=" + c },
+  { id: "instagram", w: 145, alt: "Suivez-nous sur Instagram", url: (_: string) => "https://www.instagram.com/gloups_app/" },
+];
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function html(texte: string, code: string) {
+  const blocs = texte.split("\n\n").map((b) => {
+    if (b.startsWith("• ")) {
+      return `<ul style="margin:0 0 16px;padding-left:20px">${b.split("\n").map((l) => `<li style="margin:0 0 6px">${esc(l.slice(2))}</li>`).join("")}</ul>`;
+    }
+    const pied = b === PIED ? ";font-size:12px;color:#5B655D" : "";
+    const p = `<p style="margin:0 0 16px${pied}">${esc(b).replace(/\n/g, "<br>")}</p>`;
+    if (!b.startsWith("Gloups est disponible")) return p;
+    return p + `<p style="margin:0 0 16px">${VIGNETTES.map((v) =>
+      `<a href="${v.url(code)}" style="display:inline-block;margin:0 8px 8px 0;text-decoration:none"><img src="cid:${v.id}@gloups" width="${v.w}" height="48" alt="${v.alt}" style="display:block;border:0"></a>`).join("")}</p>`;
+  });
+  return `<!doctype html><html lang="fr"><body style="margin:0;padding:16px;font:16px/1.5 Arial,sans-serif;color:#1E2A24"><div style="max-width:600px">${blocs.join("")}</div></body></html>`;
+}
+
+async function vignette(id: string) {
+  const r = await fetch(`${FILES}marketing/sages-femmes/vignette-${id}.png`);
+  if (!r.ok) throw new Error("Vignette introuvable : " + id);
+  return { filename: id + ".png", cid: id + "@gloups", contentType: "image/png", contentDisposition: "inline" as const, content: new Uint8Array(await r.arrayBuffer()) };
+}
+
 async function pdf(path: string, filename: string) {
   const r = await fetch(FILES + path);
   if (!r.ok) throw new Error("Pièce jointe introuvable : " + path);
@@ -85,13 +111,16 @@ Deno.serve(async (req) => {
     if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i.test(b.to ?? "") || !/^(sage|sf\d\d)$/.test(b.code ?? "") ||
       !/^[\p{L}' -]{2,60}$/u.test(b.nom ?? "")) return json({ error: "champs" }, 400);
     const first = b.action === "presentation";
+    const texte = first ? presentation(b.nom) : relance(b.nom);
     const info = await smtp.sendMail({
       from: { name: "Gloups", address: FROM }, to: b.to,
       subject: "Une application gratuite pour les jeunes parents que vous suivez",
-      text: first ? presentation(b.nom) : relance(b.nom),
+      text: texte,
+      html: html(texte, b.code),
       attachments: first
         ? [await pdf(`marketing/sages-femmes/${b.code}.pdf`, "affichette-gloups.pdf"),
-          await pdf("guides/fiche-suivi-nouveau-ne.pdf", "fiche-suivi-nouveau-ne.pdf")]
+          await pdf("guides/fiche-suivi-nouveau-ne.pdf", "fiche-suivi-nouveau-ne.pdf"),
+          ...await Promise.all(VIGNETTES.map((v) => vignette(v.id)))]
         : [],
     });
     return json({ ok: true, code: b.code, accepted: info.accepted.length, response: info.response });
