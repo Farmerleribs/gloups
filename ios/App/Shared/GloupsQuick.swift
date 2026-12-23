@@ -117,13 +117,25 @@ enum GloupsQuick {
 
     // Envoie les saisies dans l'ordre ; celles qui ne passent pas attendent la prochaine ouverture de l'app
     static func flush(_ ops: [[String: Any]], _ auth: GloupsShared.Auth) async {
-        #if canImport(ActivityKit)
-        // Minuteur arrêté ici : le serveur n'a pas à mettre à jour la carte de cet iPhone
-        if #available(iOS 16.2, *), ops.contains(where: { $0["op"] as? String == "stop" }) {
-            await GloupsLivePush.release(next: ops.first { $0["op"] as? String == "start" }?["id"] as? String)
+        await GloupsGate.network.run {
+            #if canImport(ActivityKit)
+            // Minuteur arrêté ici : le serveur n'a pas à mettre à jour la carte de cet iPhone
+            if #available(iOS 16.2, *), ops.contains(where: { $0["op"] as? String == "stop" }) {
+                await GloupsLivePush.release(next: ops.first { $0["op"] as? String == "start" }?["id"] as? String)
+            }
+            #endif
+            var down = false
+            for op in ops {
+                // Réseau en panne, ou départ de ce minuteur encore en attente : la saisie rejoint la file, dans l'ordre
+                if down || waiting(op["id"] as? String) { enqueue(op) }
+                else if !(await send(op, auth)) { down = true; enqueue(op) }
+            }
         }
-        #endif
-        for op in ops { if !(await send(op, auth)) { enqueue(op) } }
+    }
+
+    static func waiting(_ id: String?) -> Bool {
+        guard let id = id, let raw = GloupsShared.store?.string(forKey: GloupsShared.queueKey) else { return false }
+        return raw.contains(id)
     }
 
     static func send(_ op: [String: Any], _ auth: GloupsShared.Auth) async -> Bool {

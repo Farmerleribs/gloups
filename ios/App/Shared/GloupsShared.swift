@@ -3,6 +3,19 @@ import Foundation
 import ActivityKit
 #endif
 
+// Une tâche à la fois, dans l'ordre d'arrivée
+actor GloupsGate {
+    static let card = GloupsGate()      // carte : l'app et les boutons ne peuvent pas en créer deux en même temps
+    static let network = GloupsGate()   // saisies : un arrêt ne part jamais avant le départ qu'il termine
+    private var last: Task<Void, Never>?
+    func run(_ work: @escaping @Sendable () async -> Void) async {
+        let before = last
+        let t = Task { await before?.value; await work() }
+        last = t
+        await t.value
+    }
+}
+
 // Partagé entre l'app et l'extension GloupsWidget
 enum GloupsShared {
     static let appGroup = "group.info.gloups.app"
@@ -132,18 +145,6 @@ struct GloupsTimerAttributes: ActivityAttributes {
 #endif
 
 #if canImport(ActivityKit)
-// Une mise à jour de la carte à la fois : l'app et les boutons ne peuvent pas en créer deux en même temps
-private actor GloupsDayGate {
-    static let shared = GloupsDayGate()
-    private var last: Task<Void, Never>?
-    func run(_ work: @escaping @Sendable () async -> Void) async {
-        let before = last
-        let t = Task { await before?.value; await work() }
-        last = t
-        await t.value
-    }
-}
-
 // Carte « journée en direct » : une seule Activité en direct, qui montre le repos ou le minuteur en cours.
 // Elle change de contenu sans être remplacée : une Activité créée téléphone verrouillé s'affiche en plus
 // en bannière, par-dessus l'horloge, sur les iPhone sans Dynamic Island.
@@ -192,7 +193,7 @@ enum GloupsDay {
 
     // Change l'étape de la carte sans rien enregistrer (Repas, Biberon, Couche, retour, quantité)
     static func setStep(_ step: String, q: Int? = nil, hit: Int? = nil, okTitle: String? = nil, okSub: String? = nil) async {
-        await GloupsDayGate.shared.run { await show(step, q: q, hit: hit, okTitle: okTitle, okSub: okSub) }
+        await GloupsGate.card.run { await show(step, q: q, hit: hit, okTitle: okTitle, okSub: okSub) }
     }
 
     private static func show(_ step: String, q: Int?, hit: Int?, okTitle: String?, okSub: String?) async {
@@ -211,7 +212,7 @@ enum GloupsDay {
 
     // front : l'app est ouverte à l'écran
     static func sync(front: Bool = false) async {
-        await GloupsDayGate.shared.run { await refresh(front: front) }
+        await GloupsGate.card.run { await refresh(front: front) }
     }
 
     private static func refresh(front: Bool) async {

@@ -83,7 +83,7 @@ enum GloupsLivePush {
         req.setValue("Bearer " + auth.token, forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("resolution=merge-duplicates,return=minimal", forHTTPHeaderField: "Prefer")
-        req.timeoutInterval = rest == nil ? 8 : 4
+        req.timeoutInterval = rest == nil ? 8 : 3
         let now = ISO8601DateFormatter().string(from: Date())
         var row: [String: Any] = ["token": token, "family_id": auth.family, "event_id": eventId, "kind": kind, "updated_at": now]
         if let r = rest { row["rest"] = r }

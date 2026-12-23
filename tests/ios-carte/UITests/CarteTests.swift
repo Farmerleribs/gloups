@@ -29,7 +29,7 @@ final class CarteTests: XCTestCase {
     // Une seule carte à l'écran après chaque changement : iOS ne doit pas en montrer une deuxième en bannière
     var doubles: [String] = []
     func single(_ label: String, after: String) {
-        _ = button(label).waitForExistence(timeout: 40)
+        _ = button(label).waitForExistence(timeout: 90)
         var most = 0
         for i in 0..<6 {
             let n = board.buttons.matching(NSPredicate(format: "label == %@", label)).count
@@ -77,14 +77,15 @@ final class CarteTests: XCTestCase {
         tap("Dodo"); single("Réveil", after: "dodo"); sees("Sommeil"); shot("8-dodo"); tap("Réveil"); single("Dodo", after: "reveil"); idle(); sees("Sein droit"); shot("9-fin")
 
         // Serveur muet : chaque saisie doit attendre dans la file, une seule fois
-        Thread.sleep(forTimeInterval: 20)
+        Thread.sleep(forTimeInterval: 45)
         app.activate()
         let file = app.staticTexts["file"]
         XCTAssertTrue(file.waitForExistence(timeout: 20)); Thread.sleep(forTimeInterval: 1)
         print("FILE", file.label)
-        let got = file.label.replacingOccurrences(of: "file:", with: "").split(separator: ",").map(String.init).sorted()
-        let want = ["log-feed.bottle-120", "log-diaper-p", "log-diaper-s", "log-diaper-ps", "start-feed.breast-left", "start-feed.breast-right",
-                    "start-feed.breast-right", "start-sleep-", "stop--", "stop--", "stop--", "stop--"].sorted()
+        // Dans l'ordre des touchers : un arrêt rangé avant son départ laisserait un minuteur ouvert
+        let got = file.label.replacingOccurrences(of: "file:", with: "").split(separator: ",").map(String.init)
+        let want = ["log-feed.bottle-120", "log-diaper-p", "log-diaper-s", "log-diaper-ps", "start-feed.breast-left", "stop--", "start-feed.breast-right", "stop--",
+                    "start-feed.breast-right", "stop--", "start-sleep-", "stop--"]
         XCTAssertEqual(got, want)
         XCTAssertEqual(doubles, [], "carte absente ou affichée deux fois")
         // La carte n'a jamais été remplacée : c'est la même Activité du début à la fin
