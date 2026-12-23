@@ -53,7 +53,10 @@
     try { if (has("sonne")) localStorage.setItem("gloups.alarme", JSON.stringify({ on: true, m: 120, child: CH, vol: 1, w0: 0, w1: 0 })); else if (has("defaut")) localStorage.removeItem("gloups.alarme"); else if (!has("garde")) localStorage.setItem("gloups.alarme", JSON.stringify(has("jour") ? { w0: (new Date().getHours() * 60 + 120) % 1440, w1: (new Date().getHours() * 60 + 180) % 1440 } : { w0: 0, w1: 0 })); } catch (e) { /* rien */ }
   }
   if (has("sonne")) events.forEach(function (e) { if (e.id === "e2") { e.started_at = iso(135); e.ended_at = iso(120 - 8 / 60); } });
+  // Anciennes saisies de pleurs (la fonction n'existe plus depuis la bêta 19) : une finie hier, une laissée en cours par une version précédente
+  if (has("pleurs")) { events.push(ev("cr1", "cry", 1440 + 60, 1440 + 40, { soothe: "chut" })); events.push(ev("cr2", "cry", 12, null)); }
   if (has("nosleep")) events = events.filter(function (e) { return e.id !== "e1"; });
+  if (has("sansdodo")) events = events.filter(function (e) { return e.type !== "sleep"; });   // arc libre pour noter un sommeil après coup
   if (has("longbreast")) events.push(ev("e9", "feed.breast", 100, null, { side: "right" }));   // minuteur de tétée oublié (plus de 1 h 20)
   // Diversification : Auguste a 5 mois, repas solides des dernières semaines (une 1re fois hier, réaction pas encore demandée)
   if (has("div5")) {
