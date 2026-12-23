@@ -60,6 +60,11 @@ jobs:
             -resultBundlePath out/r.xcresult test-without-building > out/test.log 2>&1 || R=$?
           kill -INT $REC; wait $REC || true
           grep -E "ETAT|DUREES|CARTES|VU |TOUCHER|FILE |error:|passed|failed" out/test.log | cut -c1-400 | head -80
+          if [ $R != 0 ]; then
+            xcrun simctl spawn "$UDID" log show --last 12m --style compact --predicate '(process CONTAINS "Gloups") OR ((process == "SpringBoard" OR process == "chronod" OR process == "liveactivitiesd") AND (eventMessage CONTAINS[c] "gloups"))' > out/systeme.log 2>&1 || true
+            grep -iE "error|fail|crash|fault|exceed|invalid|terminat|dismiss|unable" out/systeme.log | cut -c1-420 | awk '!v[substr($0,40,140)]++' | head -60 | sed 's/^/SYS /'
+            find ~/Library/Logs/DiagnosticReports -name "*Gloups*" -newer xb.log -exec sh -c 'echo "SYS $1"; head -c 6000 "$1"' _ {} \; || true
+          fi
           xcrun xcresulttool export attachments --path out/r.xcresult --output-path out/captures || true
           rm -rf out/r.xcresult
           exit $R
