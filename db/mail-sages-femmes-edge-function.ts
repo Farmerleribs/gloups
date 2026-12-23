@@ -15,18 +15,33 @@ const PIED = "J'ai trouvé votre adresse dans l'annuaire des sages-femmes libér
 function presentation(nom: string) {
   return `Bonjour ${nom},
 
-Je m'appelle Axel et je suis jeune papa. J'ai créé Gloups pour mon fils : une application gratuite et sans publicité où les deux parents notent les tétées, les biberons, les couches et le sommeil dans le même carnet.
+À la naissance de mon fils, on nous a recommandé à l'hôpital de tout suivre : ses repas, ses couches, son sommeil. Notre sage-femme nous l'a demandé aussi. Je voulais un outil plus clair et plus agréable qu'une feuille à remplir, alors j'ai créé Gloups.
 
-Le jour de votre visite, les parents peuvent ainsi vous montrer ce qui s'est passé, au lieu d'essayer de s'en souvenir.
+Gloups est une application gratuite et sans publicité. En un geste, les parents notent :
 
-Je vous joins deux documents : une affichette A5 pour votre salle d'attente, et une fiche de suivi à imprimer pour les parents qui préfèrent le papier. Vous pouvez utiliser la fiche même si l'application ne vous intéresse pas.
+• les repas : les tétées avec le côté et la durée, les biberons avec la quantité ;
+• les pipis et les selles ;
+• le rythme de sommeil, de jour comme de nuit ;
+• le poids et leurs observations.
 
-Et si quelque chose manque ou vous gêne dans Gloups, votre avis de professionnelle m'intéresse beaucoup.
+Les deux parents partagent le même carnet, chacun sur son téléphone. Fini les « il a mangé quand, déjà ? » à 3 h du matin.
 
-Merci pour votre temps,
+Et quand vous leur demandez comment se passent les journées, la réponse est sous leurs yeux : combien de repas, combien de couches, combien d'heures de sommeil.
 
-Axel, créateur de Gloups
-gloups.info
+J'en ai parlé avec plusieurs sages-femmes. Elles m'ont dit que Gloups pouvait vraiment faciliter l'arrivée d'un bébé dans une famille. C'est pour cela que je me permets de vous écrire.
+
+Gloups est disponible sur l'App Store :
+https://apps.apple.com/fr/app/id6846200652
+Sur Android, les parents peuvent l'utiliser depuis https://gloups.info
+
+Je vous joins une affichette avec un QR code pour votre salle d'attente, et une fiche de suivi à imprimer pour les familles qui préfèrent le papier.
+
+Si Gloups vous semble utile, parlez-en aux parents que vous suivez. Et si vous avez une remarque ou une idée, répondez-moi : votre regard de sage-femme m'aidera à l'améliorer.
+
+Bien à vous,
+
+Le créateur de Gloups
+contact@gloups.info
 
 ${PIED}`;
 }
@@ -34,10 +49,14 @@ ${PIED}`;
 function relance(nom: string) {
   return `Bonjour ${nom},
 
-Je me permets une seule relance au sujet de l'affichette Gloups. Est-ce qu'elle pourrait être utile aux parents que vous suivez ? Si ce n'est pas le cas, je ne vous écrirai plus.
+Je vous ai écrit la semaine dernière au sujet de Gloups, l'application gratuite qui aide les jeunes parents à suivre les repas, les couches et le sommeil de leur bébé.
+
+Pensez-vous qu'elle pourrait être utile aux familles que vous suivez ? Si ce n'est pas le cas, je ne vous écrirai plus.
 
 Bonne journée,
-Axel
+
+Le créateur de Gloups
+contact@gloups.info
 
 ${PIED}`;
 }
@@ -67,8 +86,8 @@ Deno.serve(async (req) => {
       !/^[\p{L}' -]{2,60}$/u.test(b.nom ?? "")) return json({ error: "champs" }, 400);
     const first = b.action === "presentation";
     const info = await smtp.sendMail({
-      from: { name: "Axel de Gloups", address: FROM }, to: b.to,
-      subject: "Une affichette pour les jeunes parents que vous suivez",
+      from: { name: "Gloups", address: FROM }, to: b.to,
+      subject: "Une application gratuite pour les jeunes parents que vous suivez",
       text: first ? presentation(b.nom) : relance(b.nom),
       attachments: first
         ? [await pdf(`marketing/sages-femmes/${b.code}.pdf`, "affichette-gloups.pdf"),
