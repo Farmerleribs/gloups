@@ -31,13 +31,13 @@ final class CarteTests: XCTestCase {
     func single(_ label: String, after: String) {
         var most = 0
         for i in 0..<6 {
-            let n = board.buttons.matching(identifier: label).count
+            let n = board.buttons.matching(NSPredicate(format: "label == %@", label)).count
             most = max(most, n)
             if i == 0 || n > 1 { shot("cartes-\(after)-\(i)") }
             Thread.sleep(forTimeInterval: 0.4)
         }
         print("CARTES", after, most)
-        if most > 1 { doubles.append(after) }
+        if most != 1 { doubles.append(after) }
     }
 
     func testParcours() {
@@ -79,6 +79,10 @@ final class CarteTests: XCTestCase {
         let want = ["log-feed.bottle-120", "log-diaper-p", "log-diaper-s", "log-diaper-ps", "start-feed.breast-left", "start-feed.breast-right",
                     "start-feed.breast-right", "start-sleep-", "stop--", "stop--", "stop--", "stop--"].sorted()
         XCTAssertEqual(got, want)
-        XCTAssertEqual(doubles, [], "carte affichée deux fois")
+        XCTAssertEqual(doubles, [], "carte absente ou affichée deux fois")
+        // La carte n'a jamais été remplacée : c'est la même Activité du début à la fin
+        let same = app.staticTexts["meme"].label
+        print("CARTES", same)
+        XCTAssertEqual(same, "meme:true")
     }
 }

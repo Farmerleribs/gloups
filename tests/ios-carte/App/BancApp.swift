@@ -23,9 +23,11 @@ struct BancApp: App {
 struct Banc: View {
     @Environment(\.scenePhase) private var phase
     @State private var queue = ""
+    @State private var same = ""
+    @State private var firstId = ""
     @State private var state = ""
     var body: some View {
-        VStack { Text("Banc"); Text(durees()).accessibilityIdentifier("durees"); Text(state).accessibilityIdentifier("etat"); Text(queue).accessibilityIdentifier("file") }
+        VStack { Text("Banc"); Text(durees()).accessibilityIdentifier("durees"); Text(state).accessibilityIdentifier("etat"); Text(queue).accessibilityIdentifier("file"); Text(same).accessibilityIdentifier("meme") }
             .task {
                 await GloupsDay.sync()
                 let n = Activity<GloupsTimerAttributes>.activities.count
@@ -34,6 +36,8 @@ struct Banc: View {
                     do { _ = try Activity.request(attributes: GloupsTimerAttributes(eventId: "day", kind: "day", child: "Léa"), content: ActivityContent(state: c, staleDate: nil), pushType: nil) }
                     catch { state += " erreur:\(error)" }
                 }
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                firstId = Activity<GloupsTimerAttributes>.activities.first?.id ?? "?"
             }
             .onChange(of: phase, initial: true) { _, _ in read() }
     }
@@ -54,6 +58,7 @@ struct Banc: View {
         return out.joined(separator: " | ")
     }
     func read() {
+        same = "meme:\(Activity<GloupsTimerAttributes>.activities.map(\.id) == [firstId])"
         let raw = GloupsShared.store?.string(forKey: GloupsShared.queueKey) ?? "[]"
         let q = (try? JSONSerialization.jsonObject(with: Data(raw.utf8))) as? [[String: Any]] ?? []
         var names: [String] = []
