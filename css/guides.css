@@ -1,0 +1,14 @@
+/* Pages publiques guides/ : complète app.css, sans toucher à l'app */
+html { touch-action: auto; }
+.guide { padding-bottom: 32px; }
+.guide h2 { margin-top: 14px; }
+.guide .retour { color: var(--green); }
+.guide .reponse { background: var(--repas-bg); border-radius: var(--radius); padding: 16px; font-size: 18px; }
+.guide .essai .btn { min-height: 48px; }
+.guide .essai { margin-top: 12px; }
+.guide .essai h2 { margin-top: 0; }
+.guide table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 16px; overflow: hidden; }
+.guide th, .guide td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.guide tr:last-child td { border-bottom: 0; }
+.guide .fiche { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 16px; display: block; }
+.guide td:first-child { white-space: nowrap; }
