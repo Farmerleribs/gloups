@@ -6,7 +6,7 @@ import nodemailer from "npm:nodemailer@6.9.16";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const FROM = "contact@gloups.info";
-const FILES = "https://raw.githubusercontent.com/Farmerleribs/gloups/f754373cdb74111e44d713a70eb9061fa6b4c4bd/";
+const FILES = "https://raw.githubusercontent.com/Farmerleribs/gloups/f6162301e0007d554e3c452def34625ee6434924/";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 // Annuaire où l'adresse a été trouvée : cité en bas de chaque mail
@@ -81,7 +81,7 @@ function html(texte: string, code: string) {
     const petit = b.startsWith("J'ai trouvé votre adresse") ? ";font-size:12px;color:#5B655D" : "";
     const p = `<p style="margin:0 0 16px${petit}">${esc(b).replace(/\n/g, "<br>")}</p>`;
     if (b.startsWith("Les deux parents partagent")) {
-      return p + `<p style="margin:0 0 16px"><a href="https://apps.apple.com/fr/app/id6846200652"><img src="cid:captures@gloups" width="600" alt="Trois écrans de Gloups : la journée de bébé, le journal et la famille" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:12px"></a></p>`;
+      return p + `<p style="margin:0 0 16px"><a href="https://apps.apple.com/fr/app/id6846200652"><img src="cid:captures@gloups" width="600" alt="Trois écrans de Gloups : la journée de bébé, l’écran verrouillé et le suivi des reflux" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:12px"></a></p>`;
     }
     if (!b.startsWith("Gloups est disponible")) return p;
     return p + `<p style="margin:0 0 16px">${VIGNETTES.map((v) =>
