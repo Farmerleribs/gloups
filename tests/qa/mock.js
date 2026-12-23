@@ -46,7 +46,10 @@
     [b - 140, b - 620, b - 1100].forEach(function (m, k) { events.push(ev("h" + d + "d" + k, "diaper", m, m, { pee: true, poo: k === 1 })); });
   }
   events.forEach(function (e) { if (Date.parse(e.ended_at) < Date.parse(e.started_at)) { var t = e.started_at; e.started_at = e.ended_at; e.ended_at = t; } });
+  // Anciennes saisies de pleurs (la fonction n'existe plus depuis la 0.22.2) : une finie hier, une laissée en cours par une version précédente
+  if (has("pleurs")) { events.push(ev("cr1", "cry", 1440 + 60, 1440 + 40, { soothe: "chut" })); events.push(ev("cr2", "cry", 12, null)); }
   if (has("nosleep")) events = events.filter(function (e) { return e.id !== "e1"; });
+  if (has("sansdodo")) events = events.filter(function (e) { return e.type !== "sleep"; });   // arc libre pour noter un sommeil après coup
   if (has("longbreast")) events.push(ev("e9", "feed.breast", 100, null, { side: "right" }));   // minuteur de tétée oublié (plus de 1 h 20)
   // Diversification : Auguste a 5 mois, repas solides des dernières semaines (une 1re fois hier, réaction pas encore demandée)
   if (has("div5")) {
