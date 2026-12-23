@@ -18,8 +18,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [apres, leger]
-        os: [macos-15-intel]
+        version: [apres, avant]
+        os: [macos-15, macos-15-intel, macos-26]
     name: ${{ matrix.version }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -29,16 +29,7 @@ jobs:
       - name: Reprendre l'ancienne carte
         if: matrix.version == 'avant'
         run: |
-          git checkout 3e3bbaa -- ios/App/GloupsWidget/GloupsWidget.swift ios/App/Shared
-      - name: Essai avec des types plus simples
-        if: matrix.version == 'leger'
-        run: |
-          python3 - <<'P'
-          import re
-          p='ios/App/GloupsWidget/GloupsWidget.swift'; t=open(p).read()
-          t,n=re.subn(r'(                )((?:TimerCard|DayCard)\(.*?\))(\.transition\(AnyTransition|\n            \})', r'\1AnyView(\2)\3', t); print('remplacements', n)
-          open(p,'w').write(t)
-          P
+          git checkout e0240bc -- ios/App/GloupsWidget/GloupsWidget.swift ios/App/Shared
       - name: Sans notifications Apple (le banc n'est pas signé)
         run: |
           sed -i '' -E 's/static var pushType: PushType\? \{.*/static var pushType: PushType? { nil }/' ios/App/Shared/GloupsLivePush.swift && grep -n "var pushType" ios/App/Shared/GloupsLivePush.swift

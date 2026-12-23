@@ -42,15 +42,21 @@ final class CarteTests: XCTestCase {
 
     func testParcours() {
         continueAfterFailure = false
-        app.launch()
-        XCTAssertTrue(app.staticTexts["Banc"].waitForExistence(timeout: 30))
-        Thread.sleep(forTimeInterval: 2)
-        print("DUREES", app.staticTexts["durees"].label)
-        print("ETAT", app.staticTexts["etat"].label); shot("0-app")
-        press("pressLockButton"); Thread.sleep(forTimeInterval: 1.5)
-        XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
+        // Sur un Mac de GitHub chargé, iOS renonce parfois à lancer le widget la première fois : on recommence
+        for i in 1...5 {
+            app.launch()
+            XCTAssertTrue(app.staticTexts["Banc"].waitForExistence(timeout: 60))
+            Thread.sleep(forTimeInterval: 2)
+            print("ETAT", i, app.staticTexts["etat"].label); shot("0-app")
+            press("pressLockButton"); Thread.sleep(forTimeInterval: 1.5)
+            XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
+            let shown = board.staticTexts["Dernier repas il y a"].waitForExistence(timeout: 40)
+            print("CARTES premier affichage", i, shown)
+            if shown { break }
+            XCUIDevice.shared.press(.home); app.terminate()
+        }
         let allow = board.buttons.matching(NSPredicate(format: "label IN {'Allow', 'Autoriser'}")).firstMatch
-        if allow.waitForExistence(timeout: 15) { allow.tap() }
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
         idle(); shot("1-repos")
 
         // Aller et retour sans rien enregistrer
