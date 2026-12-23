@@ -44,7 +44,6 @@ begin
   return new;
 end $$;
 
-drop trigger events_live_activity on public.events;
-create trigger events_live_activity
+create or replace trigger events_live_activity
   after insert or update on public.events
   for each row execute function private.live_activity_hook();
