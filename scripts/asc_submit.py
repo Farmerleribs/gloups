@@ -11,6 +11,7 @@ BUNDLE = "info.gloups.app"
 V, B, NOTES = os.environ["VERSION"], os.environ["BUILD"], os.environ.get("NOTES", "").strip()
 SUBMIT = os.environ.get("SUBMIT", "true") == "true"
 REPLACE = os.environ.get("REPLACE", "false") == "true"  # retirer la soumission en attente pour changer de build
+MANUAL = os.environ.get("MANUAL", "false") == "true"    # une fois acceptée, la version attend d'être publiée à la main
 SHOTS = os.environ.get("SCREENSHOTS", "").strip()
 
 def token():
@@ -70,7 +71,7 @@ if vs:
     VID = vs[0]["id"]; print("déjà créée :", VID, vs[0]["attributes"]["appStoreState"])
 else:
     VID = call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
-        "attributes": {"platform": "IOS", "versionString": V, "releaseType": "AFTER_APPROVAL"},
+        "attributes": {"platform": "IOS", "versionString": V, "releaseType": "MANUAL" if MANUAL else "AFTER_APPROVAL"},
         "relationships": {"app": {"data": {"type": "apps", "id": AID}}}}})["data"]["id"]; print("créée :", VID)
 
 if NOTES:
