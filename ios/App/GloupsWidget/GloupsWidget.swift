@@ -417,6 +417,10 @@ struct DayHeader: View {
                     // Au repos : le temps écoulé d'abord, l'heure en petit à droite (Axel, 22/12)
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Dernier repas il y a").font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1).fixedSize()
+                        Text(verbatim: "0").font(.title2.weight(.semibold)).hidden()
+                    }
+                    // Un temps qui avance réclame toute la largeur : posé par-dessus, il laisse sa place à l'heure, à droite
+                    .overlay(alignment: .bottomLeading) {
                         DayAgo(f: f).font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(cream).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .transition(AnyTransition(.blurReplace).animation(DayMotion.swap))
@@ -429,7 +433,6 @@ struct DayHeader: View {
                     .transition(AnyTransition(.blurReplace).animation(DayMotion.swap))
                 }
             }
-            .layoutPriority(lastFeed == nil ? 0 : 1)
             Spacer(minLength: 6)
             if inside {
                 // Même bouton pour fermer et revenir : seul le symbole change
@@ -452,6 +455,7 @@ struct DayHeader: View {
                     }
                 }
                 .font(.footnote).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
+                .layoutPriority(1)
                 .transition(.asymmetric(insertion: .opacity.animation(DayMotion.swap.delay(0.1)),
                                         removal: .opacity.animation(DayMotion.leave)))
             }

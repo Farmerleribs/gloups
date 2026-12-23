@@ -29,6 +29,7 @@ final class CarteTests: XCTestCase {
     // Une seule carte à l'écran après chaque changement : iOS ne doit pas en montrer une deuxième en bannière
     var doubles: [String] = []
     func single(_ label: String, after: String) {
+        _ = button(label).waitForExistence(timeout: 40)
         var most = 0
         for i in 0..<6 {
             let n = board.buttons.matching(NSPredicate(format: "label == %@", label)).count
@@ -57,12 +58,12 @@ final class CarteTests: XCTestCase {
         }
         let allow = board.buttons.matching(NSPredicate(format: "label IN {'Allow', 'Autoriser'}")).firstMatch
         if allow.waitForExistence(timeout: 5) { allow.tap() }
-        idle(); shot("1-repos")
+        idle(); sees("Biberon 120 ml"); shot("1-repos")
 
         // Aller et retour sans rien enregistrer
         tap("Repas"); sees("Nouveau repas"); shot("2-repas")
         tap("Biberon"); sees("Quelle quantité a bu Léa ?"); Thread.sleep(forTimeInterval: 1.2); shot("3-biberon")
-        tap("120 ml"); sees("Biberon noté"); shot("4-biberon-note"); idle(); shot("5-retour")
+        tap("120 ml"); sees("Biberon noté"); shot("4-biberon-note"); idle(); sees("Biberon 120 ml"); shot("5-retour")
 
         for (label, sub) in [("Pipi", "Pipi · à l'instant"), ("Selles", "Selles · à l'instant"), ("Les deux", "Pipi et selles · à l'instant")] {
             tap("Couche"); sees("Qu'y avait-il ?")
@@ -73,7 +74,7 @@ final class CarteTests: XCTestCase {
         tap("Changer de sein"); sees("Sein droit")
         tap("Arrêter"); single("Dodo", after: "arret"); idle()
         tap("Repas"); tap("Sein D"); sees("Sein droit"); tap("Arrêter"); idle()
-        tap("Dodo"); single("Réveil", after: "dodo"); sees("Sommeil"); shot("8-dodo"); tap("Réveil"); single("Dodo", after: "reveil"); idle(); shot("9-fin")
+        tap("Dodo"); single("Réveil", after: "dodo"); sees("Sommeil"); shot("8-dodo"); tap("Réveil"); single("Dodo", after: "reveil"); idle(); sees("Sein droit"); shot("9-fin")
 
         // Serveur muet : chaque saisie doit attendre dans la file, une seule fois
         Thread.sleep(forTimeInterval: 20)
