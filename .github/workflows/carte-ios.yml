@@ -49,14 +49,17 @@ jobs:
       - name: Filmer le parcours
         run: |
           cd tests/ios-carte && mkdir -p out
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d,reverse=True) for x in d[k] if 'iPhone 1' in x['name']))")
+          # iPhone sans Dynamic Island, comme celui d'Axel : iOS y montre les nouvelles cartes en bannière
+          RT=$(xcrun simctl list runtimes available -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS']; print(max(r,key=lambda x:[int(n) for n in x['version'].split('.')])['identifier'])")
+          for M in iPhone-16e iPhone-17e iPhone-14; do UDID=$(xcrun simctl create Carte com.apple.CoreSimulator.SimDeviceType.$M "$RT" 2>/dev/null) && break; done
+          echo "label: $M $RT"
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID"
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force out/film.mp4 & REC=$!
           R=0
           xcodebuild -project Carte.xcodeproj -scheme Carte -destination "id=$UDID" -derivedDataPath build ARCHS=$(uname -m) \
             -resultBundlePath out/r.xcresult test-without-building > out/test.log 2>&1 || R=$?
           kill -INT $REC; wait $REC || true
-          grep -E "ETAT|DUREES|VU |TOUCHER|FILE |error:|passed|failed" out/test.log | cut -c1-400 | head -80
+          grep -E "ETAT|DUREES|CARTES|VU |TOUCHER|FILE |error:|passed|failed" out/test.log | cut -c1-400 | head -80
           xcrun xcresulttool export attachments --path out/r.xcresult --output-path out/captures || true
           rm -rf out/r.xcresult
           exit $R
@@ -64,7 +67,7 @@ jobs:
         if: always()
         run: |
           cd tests/ios-carte/out
-          ffmpeg -v error -i film.mp4 -an -vf "crop=iw:ih*0.42:0:ih*0.55,scale=600:-2" -fps_mode vfr -c:v libx264 -crf 25 -preset medium petit.mp4
+          ffmpeg -v error -i film.mp4 -an -vf "scale=390:-2" -fps_mode vfr -c:v libx264 -crf 25 -preset medium petit.mp4
           ls -l petit.mp4
           echo DEBUT_FILM; base64 -b 4000 -i petit.mp4; echo FIN_FILM
       - uses: actions/upload-artifact@v4

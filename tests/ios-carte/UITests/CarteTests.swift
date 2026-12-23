@@ -26,6 +26,20 @@ final class CarteTests: XCTestCase {
     }
     func idle(line: UInt = #line) { sees("Dernier repas il y a", line: line); XCTAssertTrue(button("Dodo").waitForExistence(timeout: 5), line: line) }
 
+    // Une seule carte à l'écran après chaque changement : iOS ne doit pas en montrer une deuxième en bannière
+    var doubles: [String] = []
+    func single(_ label: String, after: String) {
+        var most = 0
+        for i in 0..<6 {
+            let n = board.buttons.matching(identifier: label).count
+            most = max(most, n)
+            if i == 0 || n > 1 { shot("cartes-\(after)-\(i)") }
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        print("CARTES", after, most)
+        if most > 1 { doubles.append(after) }
+    }
+
     func testParcours() {
         continueAfterFailure = false
         app.launch()
@@ -49,11 +63,11 @@ final class CarteTests: XCTestCase {
             tap(label); sees("Couche notée"); sees(sub); shot("6-" + label); idle()
         }
 
-        tap("Repas"); tap("Sein G"); sees("Sein gauche"); shot("7-sein")
+        tap("Repas"); tap("Sein G"); single("Arrêter", after: "sein"); sees("Sein gauche"); shot("7-sein")
         tap("Changer de sein"); sees("Sein droit")
-        tap("Arrêter"); idle()
+        tap("Arrêter"); single("Dodo", after: "arret"); idle()
         tap("Repas"); tap("Sein D"); sees("Sein droit"); tap("Arrêter"); idle()
-        tap("Dodo"); sees("Sommeil"); shot("8-dodo"); tap("Réveil"); idle(); shot("9-fin")
+        tap("Dodo"); single("Réveil", after: "dodo"); sees("Sommeil"); shot("8-dodo"); tap("Réveil"); single("Dodo", after: "reveil"); idle(); shot("9-fin")
 
         // Serveur muet : chaque saisie doit attendre dans la file, une seule fois
         Thread.sleep(forTimeInterval: 20)
@@ -65,5 +79,6 @@ final class CarteTests: XCTestCase {
         let want = ["log-feed.bottle-120", "log-diaper-p", "log-diaper-s", "log-diaper-ps", "start-feed.breast-left", "start-feed.breast-right",
                     "start-feed.breast-right", "start-sleep-", "stop--", "stop--", "stop--", "stop--"].sorted()
         XCTAssertEqual(got, want)
+        XCTAssertEqual(doubles, [], "carte affichée deux fois")
     }
 }
