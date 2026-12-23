@@ -18,9 +18,9 @@ final class CarteTests: XCTestCase {
         print("TOUCHER", label)
         b.tap()
     }
-    func sees(_ text: String, line: UInt = #line) {
+    func sees(_ text: String, wait: TimeInterval = 30, line: UInt = #line) {
         let t = Date()
-        let ok = board.staticTexts[text].waitForExistence(timeout: 30)
+        let ok = board.staticTexts[text].waitForExistence(timeout: wait)
         print("VU", text, ok, String(format: "%.1f s", Date().timeIntervalSince(t)))
         XCTAssertTrue(ok, "texte absent : \(text)\n" + board.debugDescription, line: line)
     }
@@ -61,7 +61,7 @@ final class CarteTests: XCTestCase {
         idle(); sees("Biberon 120 ml"); shot("1-repos")
 
         // Aller et retour sans rien enregistrer
-        tap("Repas"); sees("Nouveau repas"); shot("2-repas")
+        tap("Repas"); sees("Nouveau repas", wait: 120); shot("2-repas")   // premier toucher : iOS relance l'app, très lent sur un Mac de GitHub
         tap("Biberon"); sees("Quelle quantité a bu Léa ?"); Thread.sleep(forTimeInterval: 1.2); shot("3-biberon")
         tap("120 ml"); sees("Biberon noté"); shot("4-biberon-note"); idle(); sees("Biberon 120 ml"); shot("5-retour")
 
