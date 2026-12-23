@@ -22,6 +22,7 @@ enum GloupsShared {
     static let summaryKey = "gloups.widget.summary"
 
     struct Summary: Codable {
+        var childId: String?
         var child: String?
         var color: String?
         var feedAt: String?
@@ -35,6 +36,7 @@ enum GloupsShared {
         var runSleepId: String?
         var runBreastId: String?
         var runBreastSide: String?
+        var runBreastAt: String?     // début de la tétée en cours (feedAt : dernier repas terminé)
         // Carte « journée en direct » (réglage de l'app ; absente = désactivée)
         var day: Day?
     }
@@ -75,7 +77,9 @@ enum GloupsShared {
         return try? JSONDecoder().decode(Auth.self, from: data)
     }
 
-    static func saveSummary(_ s: Summary) {
+    // at : moment où ces données étaient vraies (maintenant, sauf reprise d'un envoi du serveur)
+    static func saveSummary(_ s: Summary, at: Date = Date()) {
+        var s = s; s.updatedAt = iso(at)
         if let d = try? JSONEncoder().encode(s), let t = String(data: d, encoding: .utf8) { store?.set(t, forKey: summaryKey) }
     }
 
@@ -137,6 +141,10 @@ struct GloupsTimerAttributes: ActivityAttributes {
         var okTitle: String? = nil
         var okSub: String? = nil
         var hit: Int? = nil     // pastille touchée (petit rebond avant la confirmation)
+        // Contenu calculé par le serveur après une saisie de l'autre parent (voir adopt)
+        var server: Date? = nil
+        var sleepId: String? = nil
+        var sleepStart: Date? = nil
     }
     var eventId: String
     var kind: String
@@ -167,7 +175,7 @@ enum GloupsDay {
     @available(iOS 16.2, *)
     static func state(_ s: GloupsShared.Summary) -> GloupsTimerAttributes.ContentState? {
         guard let d = s.day, let from = GloupsShared.date(d.from) else { return nil }
-        let sleeping = s.sleepRunning == true
+        let sleeping = s.runSleepId != nil || s.sleepRunning == true
         let qs = steps(ageDays: d.ageDays)
         let usual = d.bottleMl ?? qs[1]
         let q = qs.min(by: { abs($0 - usual) < abs($1 - usual) }) ?? qs[1]
@@ -181,7 +189,7 @@ enum GloupsDay {
         var st = GloupsTimerAttributes.ContentState(title: s.child ?? "Gloups", startedAt: from, day: ds)
         if let b = s.runBreastId {
             st.title = s.runBreastSide == "left" ? "Sein gauche" : s.runBreastSide == "right" ? "Sein droit" : "Tétée"
-            st.startedAt = GloupsShared.date(s.feedAt) ?? Date()
+            st.startedAt = GloupsShared.date(s.runBreastAt ?? s.feedAt) ?? Date()
             st.run = .init(id: b, kind: "feed.breast")
         } else if let z = s.runSleepId {
             st.title = "Sommeil"
@@ -189,6 +197,36 @@ enum GloupsDay {
             st.run = .init(id: z, kind: "sleep")
         }
         return st
+    }
+
+    // Résumé à jour. Quand l'autre parent a noté quelque chose, le serveur a mis la carte à jour mais l'app,
+    // endormie, ne le sait pas : on reprend ce que montre la carte avant d'agir, sinon elle reviendrait en arrière.
+    static func fresh() -> GloupsShared.Summary? {
+        guard let s = GloupsShared.loadSummary() else { return nil }
+        guard #available(iOS 16.2, *),
+              let a = Activity<GloupsTimerAttributes>.activities.first(where: { $0.attributes.kind == "day" && $0.activityState == .active }),
+              let n = adopt(a.content.state, in: s) else { return s }
+        GloupsShared.saveSummary(n, at: a.content.state.day?.server ?? Date())
+        return n
+    }
+
+    @available(iOS 16.2, *)
+    static func adopt(_ st: GloupsTimerAttributes.ContentState, in old: GloupsShared.Summary) -> GloupsShared.Summary? {
+        // Une milliseconde de marge : le résumé garde ses dates arrondies à la milliseconde
+        guard let d = st.day, let at = d.server, old.day != nil,
+              at.timeIntervalSince(GloupsShared.date(old.updatedAt) ?? .distantPast) > 0.001 else { return nil }
+        var s = old
+        let iso = { (x: Date?) in x.map(GloupsShared.iso) }
+        s.feedAt = iso(d.feedAt); s.feedLabel = d.feedLabel
+        s.runSleepId = d.sleepId; s.sleepRunning = d.sleepId != nil
+        s.sleepAt = iso(d.sleepId != nil ? d.sleepStart : d.awakeSince)
+        s.runBreastId = nil; s.runBreastSide = nil; s.runBreastAt = nil
+        if let r = st.run, r.kind == "feed.breast" {
+            s.runBreastId = r.id; s.runBreastAt = iso(st.startedAt)
+            s.runBreastSide = st.title == "Sein gauche" ? "left" : st.title == "Sein droit" ? "right" : "both"
+        }
+        s.day?.bottleMl = d.q; s.day?.milk = d.milk; s.day?.breast = d.breast; s.day?.nextSide = d.nextSide
+        return s
     }
 
     // Change l'étape de la carte sans rien enregistrer (Repas, Biberon, Couche, retour, quantité)
@@ -200,7 +238,7 @@ enum GloupsDay {
         if #available(iOS 16.2, *) {
             guard let a = Activity<GloupsTimerAttributes>.activities.first(where: { $0.attributes.kind == "day" && $0.activityState == .active }) else { return }
             var st = a.content.state
-            if step.isEmpty || step == "ok", let s = GloupsShared.loadSummary(), let fresh = state(s) { st = fresh }
+            if step.isEmpty || step == "ok", let s = fresh(), let now = state(s) { st = now }
             guard var d = st.day, st.run == nil || step.isEmpty else { return }   // un minuteur est affiché : il reste
             d.step = step
             if let q = q { d.q = q }
@@ -221,7 +259,7 @@ enum GloupsDay {
             let days = all.filter { $0.attributes.kind == "day" }
             // Un minuteur de pleurs lancé par une ancienne version garde sa propre carte
             let cry = all.contains { $0.attributes.kind == "cry" && $0.activityState == .active }
-            guard let s = GloupsShared.loadSummary(), !cry, let st = state(s), ActivityAuthorizationInfo().areActivitiesEnabled else {
+            guard let s = fresh(), !cry, let st = state(s), ActivityAuthorizationInfo().areActivitiesEnabled else {
                 for a in days { await a.end(nil, dismissalPolicy: .immediate) }
                 return
             }
@@ -237,7 +275,7 @@ enum GloupsDay {
                 await a.update(ActivityContent(state: keep, staleDate: nil))
                 for b in days where b.id != a.id { await b.end(nil, dismissalPolicy: .immediate) }
                 GloupsLivePush.watchAll()
-                GloupsLivePush.tag(a, keep)
+                GloupsLivePush.register()
                 return
             }
             for a in days { await a.end(nil, dismissalPolicy: .immediate) }

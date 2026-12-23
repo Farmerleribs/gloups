@@ -5332,7 +5332,7 @@
             if (e.type === "sleep") sl.push([Math.max(0, mn(a)), Math.min(720, mn(b))]);
             else if (CAT[e.type] === "repas") fd.push(Math.max(0, mn(a)));
           });
-          var nn = null; try { nn = sleep && !sleep.ended_at ? null : nextNap(); } catch (x) { nn = null; }
+          var nn = null; try { nn = runSleep ? null : nextNap(); } catch (x) { nn = null; }
           var lastBreast = feed && feed.type === "feed.breast" && feed.data ? feed.data.side : null;
           day = { from: new Date(from).toISOString(), span: span, sleeps: sl.slice(0, 24), feeds: fd.slice(0, 30),
             nextAt: nn ? new Date(Math.max(nowMs, nn.at.getTime())).toISOString() : null,
@@ -5345,12 +5345,13 @@
         }
         NATIVE.widget({
           day: day,
-          child: S.child.first_name, color: S.child.color || "",
+          childId: S.child.id, child: S.child.first_name, color: S.child.color || "",
           feedAt: feed ? (feed.ended_at || feed.started_at) : null, feedLabel: feed ? label(feed).replace("Tétée ", "Sein ") : null,
-          sleepRunning: !!(sleep && !sleep.ended_at), sleepAt: sleep ? (sleep.ended_at || sleep.started_at) : null,
+          sleepRunning: !!runSleep, sleepAt: runSleep ? runSleep.started_at : sleep ? (sleep.ended_at || sleep.started_at) : null,
           diapers: mine.filter(function (e) { return e.type === "diaper" && new Date(e.started_at) >= t0; }).length,
           diaperAt: diaper ? diaper.started_at : null,
           runSleepId: runSleep ? runSleep.id : null, runBreastId: runBreast ? runBreast.id : null,
+          runBreastAt: runBreast ? runBreast.started_at : null,
           runBreastSide: runBreast && runBreast.data ? (runBreast.data.side === "left" || runBreast.data.side === "right" ? runBreast.data.side : "both") : null,
           timer: run ? { id: run.id, kind: run.type, title: runTitle, child: S.child.first_name, startedAt: run.started_at } : null
         });

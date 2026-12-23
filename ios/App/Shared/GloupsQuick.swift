@@ -16,7 +16,12 @@ enum GloupsQuick {
         // Navigation dans la carte de l'écran verrouillé : rien n'est enregistré
         if action.hasPrefix("ui:") { await GloupsDay.setStep(String(action.dropFirst(3)) == "idle" ? "" : String(action.dropFirst(3))); return }
         #endif
-        guard var s = GloupsShared.loadSummary(), let auth = GloupsShared.loadAuth() else { return }
+        #if canImport(ActivityKit)
+        let known = GloupsDay.fresh()
+        #else
+        let known = GloupsShared.loadSummary()
+        #endif
+        guard var s = known, let auth = GloupsShared.loadAuth() else { return }
         #if canImport(ActivityKit)
         if action.hasPrefix("bq:"), let q = Int(action.dropFirst(3)) { await GloupsDay.setStep("biberon", q: q, hit: q) }
         #endif
@@ -34,13 +39,13 @@ enum GloupsQuick {
         var ok: (String, String)? = nil
 
         var action = action
-        let startedBreast = s.runBreastId != nil ? GloupsShared.date(s.feedAt) : nil
+        let startedBreast = s.runBreastId != nil ? GloupsShared.date(s.runBreastAt ?? s.feedAt) : nil
         // Depuis l'écran verrouillé : « switch » change de sein, « stop:<id> » arrête ce minuteur-là
         if action == "switch" { action = s.runBreastSide == "left" ? "d" : "g" }
         if action.hasPrefix("stop:") {
             let id = String(action.dropFirst(5))
             ops.append(stop(id))
-            if s.runBreastId == id { s.runBreastId = nil; s.runBreastSide = nil; s.feedAt = at }
+            if s.runBreastId == id { s.feedLabel = breastLabel(s.runBreastSide); s.runBreastId = nil; s.runBreastSide = nil; s.runBreastAt = nil; s.feedAt = at }
             if s.runSleepId == id { s.runSleepId = nil; s.sleepRunning = false; s.sleepAt = at }
             action = "done"
         }
@@ -75,11 +80,12 @@ enum GloupsQuick {
             var sameSide = false
             if let rid = s.runBreastId {
                 ops.append(stop(rid)); sameSide = s.runBreastSide == side
-                s.runBreastId = nil; s.runBreastSide = nil; s.feedAt = at
+                s.feedLabel = breastLabel(s.runBreastSide)
+                s.runBreastId = nil; s.runBreastSide = nil; s.runBreastAt = nil; s.feedAt = at
             }
             if !sameSide {
                 let id = newId(); ops.append(start(id, "feed.breast", ["side": side]))
-                s.runBreastId = id; s.runBreastSide = side; s.feedAt = at
+                s.runBreastId = id; s.runBreastSide = side; s.runBreastAt = at; s.feedAt = at
                 s.feedLabel = side == "left" ? "Sein gauche" : "Sein droit"
             }
         default: return
@@ -118,12 +124,6 @@ enum GloupsQuick {
     // Envoie les saisies dans l'ordre ; celles qui ne passent pas attendent la prochaine ouverture de l'app
     static func flush(_ ops: [[String: Any]], _ auth: GloupsShared.Auth) async {
         await GloupsGate.network.run {
-            #if canImport(ActivityKit)
-            // Minuteur arrêté ici : le serveur n'a pas à mettre à jour la carte de cet iPhone
-            if #available(iOS 16.2, *), ops.contains(where: { $0["op"] as? String == "stop" }) {
-                await GloupsLivePush.release(next: ops.first { $0["op"] as? String == "start" }?["id"] as? String)
-            }
-            #endif
             var down = false
             for op in ops {
                 // Réseau en panne, ou départ de ce minuteur encore en attente : la saisie rejoint la file, dans l'ordre
@@ -132,6 +132,8 @@ enum GloupsQuick {
             }
         }
     }
+
+    static func breastLabel(_ side: String?) -> String { side == "left" ? "Sein gauche" : side == "right" ? "Sein droit" : "Tétée" }
 
     static func waiting(_ id: String?) -> Bool {
         guard let id = id, let raw = GloupsShared.store?.string(forKey: GloupsShared.queueKey) else { return false }
@@ -188,7 +190,7 @@ enum GloupsQuick {
         if s.day != nil { return }   // la carte permanente montre elle-même le minuteur (GloupsDay.sync)
         if #available(iOS 16.2, *) {
             var id: String? = nil, kind = "", title = "", startedAt = Date()
-            if let b = s.runBreastId { id = b; kind = "feed.breast"; title = s.runBreastSide == "left" ? "Sein gauche" : "Sein droit"; startedAt = GloupsShared.date(s.feedAt) ?? Date() }
+            if let b = s.runBreastId { id = b; kind = "feed.breast"; title = s.runBreastSide == "left" ? "Sein gauche" : "Sein droit"; startedAt = GloupsShared.date(s.runBreastAt ?? s.feedAt) ?? Date() }
             else if let z = s.runSleepId { id = z; kind = "sleep"; title = "Sommeil"; startedAt = GloupsShared.date(s.sleepAt) ?? Date() }
             for a in Activity<GloupsTimerAttributes>.activities where a.attributes.eventId != id && a.attributes.kind != "cry" { await a.end(nil, dismissalPolicy: .immediate) }
             guard let eid = id, ActivityAuthorizationInfo().areActivitiesEnabled else { return }

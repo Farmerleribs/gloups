@@ -1,0 +1,30 @@
+{
+  "title": "Sommeil",
+  "startedAt": 819712380,
+  "day": {
+    "from": 819669600,
+    "span": 900,
+    "sleeps": [],
+    "feeds": [],
+    "breast": false,
+    "nextSide": "g",
+    "step": "",
+    "q": 90,
+    "qs": [
+      60,
+      90,
+      120,
+      150
+    ],
+    "server": 819712800,
+    "feedAt": 819711000,
+    "feedLabel": "Biberon 90 ml · lait infantile",
+    "milk": "formula",
+    "sleepId": "sommeil-de-l-autre",
+    "sleepStart": 819712380
+  },
+  "run": {
+    "id": "sommeil-de-l-autre",
+    "kind": "sleep"
+  }
+}

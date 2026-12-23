@@ -92,5 +92,21 @@ final class CarteTests: XCTestCase {
         let same = app.staticTexts["meme"].label
         print("CARTES", same)
         XCTAssertEqual(same, "meme:true")
+
+        // L'autre parent lance un sommeil : la carte le montre, et le bouton arrête bien ce sommeil-là
+        app.buttons["Distant"].tap()
+        XCTAssertTrue(app.staticTexts["distant:ok"].waitForExistence(timeout: 10), app.staticTexts["dernier"].label)
+        press("pressLockButton"); Thread.sleep(forTimeInterval: 1.5)
+        XCUIDevice.shared.press(.home)
+        single("Réveil", after: "distant"); sees("Sommeil"); shot("10-distant")
+        // Au repos, le dernier repas est celui noté par l'autre parent, pas celui que l'app connaissait
+        tap("Réveil"); idle(); sees("Biberon 90\u{00a0}ml"); shot("11-distant-fin")
+        tap("Couche"); tap("Pipi"); sees("Couche notée"); idle(); sees("Biberon 90\u{00a0}ml")
+        Thread.sleep(forTimeInterval: 25)
+        app.activate(); Thread.sleep(forTimeInterval: 2)
+        print("FILE", app.staticTexts["file"].label)
+        XCTAssertTrue(app.staticTexts["file"].label.hasSuffix("start-sleep-,stop--,stop--,log-diaper-p"), app.staticTexts["file"].label)
+        XCTAssertEqual(app.staticTexts["arret"].label, "arret:sommeil-de-l-autre")
+        XCTAssertEqual(doubles, [], "carte absente ou affichée deux fois")
     }
 }

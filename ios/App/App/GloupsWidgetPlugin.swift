@@ -23,6 +23,10 @@ public class GloupsWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func setAuth(_ call: CAPPluginCall) {
         let json = call.getString("json") ?? ""
         if json.isEmpty { GloupsShared.store?.removeObject(forKey: GloupsShared.authKey) } else { GloupsShared.store?.set(json, forKey: GloupsShared.authKey) }
+        #if canImport(ActivityKit)
+        // La carte a pu être créée pendant que la session était expirée : le serveur doit la connaître
+        if #available(iOS 16.2, *), !json.isEmpty { GloupsLivePush.register() }
+        #endif
         call.resolve()
     }
 

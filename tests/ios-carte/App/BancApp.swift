@@ -26,8 +26,10 @@ struct Banc: View {
     @State private var same = ""
     @State private var firstId = ""
     @State private var state = ""
+    @State private var last = ""
+    @State private var stop = ""
     var body: some View {
-        VStack { Text("Banc"); Text(durees()).accessibilityIdentifier("durees"); Text(state).accessibilityIdentifier("etat"); Text(queue).accessibilityIdentifier("file"); Text(same).accessibilityIdentifier("meme") }
+        VStack { Text("Banc"); Text(durees()).accessibilityIdentifier("durees"); Text(state).accessibilityIdentifier("etat"); Text(queue).accessibilityIdentifier("file"); Text(same).accessibilityIdentifier("meme"); Text(last).accessibilityIdentifier("dernier"); Text(stop).accessibilityIdentifier("arret"); Button("Distant") { Task { await remote() } } }
             .task {
                 await GloupsDay.sync()
                 let n = Activity<GloupsTimerAttributes>.activities.count
@@ -57,6 +59,21 @@ struct Banc: View {
         }
         return out.joined(separator: " | ")
     }
+    // Ce que le serveur envoie quand l'autre parent lance un sommeil (distant.json), ramené à maintenant.
+    // Lu comme iOS lit un envoi : un champ manquant ou mal nommé fait échouer la lecture.
+    func remote() async {
+        do {
+            let raw = try Data(contentsOf: Bundle.main.url(forResource: "distant", withExtension: "json")!)
+            var o = try JSONSerialization.jsonObject(with: raw) as! [String: Any]
+            var d = o["day"] as! [String: Any]
+            let shift = Date().timeIntervalSinceReferenceDate - (d["server"] as! Double)
+            for k in ["from", "feedAt", "awakeSince", "sleepStart", "server"] { if let v = d[k] as? Double { d[k] = v + shift } }
+            o["startedAt"] = (o["startedAt"] as! Double) + shift; o["day"] = d
+            let st = try JSONDecoder().decode(GloupsTimerAttributes.ContentState.self, from: JSONSerialization.data(withJSONObject: o))
+            await Activity<GloupsTimerAttributes>.activities.first?.update(ActivityContent(state: st, staleDate: nil))
+            last = "distant:ok"
+        } catch { last = "distant:\(error)" }
+    }
     func read() {
         same = "meme:\(Activity<GloupsTimerAttributes>.activities.map(\.id) == [firstId])"
         let raw = GloupsShared.store?.string(forKey: GloupsShared.queueKey) ?? "[]"
@@ -72,6 +89,7 @@ struct Banc: View {
             let op = o["op"] as? String ?? "", type = o["type"] as? String ?? ""
             names.append([op, type, more].joined(separator: "-"))
         }
+        stop = "arret:" + (q.last(where: { $0["op"] as? String == "stop" })?["id"] as? String ?? "")
         queue = "file:" + names.joined(separator: ",")
     }
 }
