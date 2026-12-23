@@ -1,7 +1,7 @@
 """Soumet une version de l'app iPhone à la revue Apple, via l'API App Store Connect.
 Étapes : attendre que le build soit traité, créer (ou reprendre) la version, écrire les nouveautés,
 rattacher le build, déclarer le chiffrement, puis envoyer à la revue.
-Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, VERSION, BUILD, NOTES (texte « Nouveautés », fr-FR), SUBMIT (true/false),
+Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, VERSION (« etat » : seulement lire l'état des versions), BUILD, NOTES (texte « Nouveautés », fr-FR), SUBMIT (true/false),
 SCREENSHOTS (dossier du dépôt : ses PNG 1320 × 2868 remplacent les captures iPhone 6,9 pouces de la fiche, dans l'ordre des noms)."""
 import glob, hashlib, json, os, sys, time, urllib.request, urllib.error
 import jwt  # PyJWT
@@ -34,6 +34,15 @@ def step(t): print("\n== " + t, flush=True)
 
 step("App")
 app = call("GET", f"/v1/apps?filter[bundleId]={BUNDLE}")["data"][0]; AID = app["id"]; print(AID, app["attributes"]["name"])
+
+if V == "etat":   # lecture seule : où en sont les versions chez Apple
+    for v in call("GET", f"/v1/apps/{AID}/appStoreVersions?limit=5&include=build")["data"]:
+        print(v["attributes"]["versionString"], v["attributes"]["appStoreState"], v["attributes"]["createdDate"])
+    for r in call("GET", f"/v1/reviewSubmissions?filter[app]={AID}&filter[platform]=IOS&limit=10")["data"]:
+        print("soumission", r["attributes"]["state"], r["attributes"].get("submittedDate"))
+    for b in call("GET", f"/v1/builds?filter[app]={AID}&sort=-uploadedDate&limit=3")["data"]:
+        print("build", b["attributes"]["version"], b["attributes"]["processingState"])
+    sys.exit(0)
 
 step(f"Build {V} ({B}) : attente du traitement par Apple")
 build = None
