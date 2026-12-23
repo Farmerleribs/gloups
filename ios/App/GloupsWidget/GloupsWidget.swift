@@ -269,15 +269,16 @@ private func icon(_ kind: String) -> String {
 
 // Boutons du minuteur sur l'écran verrouillé et dans la Dynamic Island (iOS 17)
 struct TimerActions: View {
-    let ctx: ActivityViewContext<GloupsTimerAttributes>
+    let id: String
+    let kind: String
     var body: some View {
         if #available(iOS 17.0, *) {
             HStack(spacing: 8) {
-                if ctx.attributes.kind == "feed.breast" {
+                if kind == "feed.breast" {
                     Button(intent: GloupsQuickIntent(action: "switch")) { pill("Changer de sein", "arrow.left.arrow.right", filled: false) }.buttonStyle(.plain)
                 }
-                Button(intent: GloupsQuickIntent(action: "stop:" + ctx.attributes.eventId)) {
-                    pill(ctx.attributes.kind == "sleep" ? "Réveil" : "Arrêter", ctx.attributes.kind == "sleep" ? "sun.max.fill" : "stop.fill", filled: true)
+                Button(intent: GloupsQuickIntent(action: "stop:" + id)) {
+                    pill(kind == "sleep" ? "Réveil" : "Arrêter", kind == "sleep" ? "sun.max.fill" : "stop.fill", filled: true)
                 }.buttonStyle(.plain)
             }
         }
@@ -287,6 +288,48 @@ struct TimerActions: View {
             .frame(maxWidth: .infinity, minHeight: 38)
             .foregroundStyle(filled ? green : cream)
             .background(Capsule().fill(filled ? amber : Color.white.opacity(0.14)))
+    }
+}
+
+// Carte d'un minuteur en cours (sommeil, tétée)
+struct TimerCard: View {
+    let id: String
+    let kind: String
+    let child: String
+    let st: GloupsTimerAttributes.ContentState
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 14) {
+                Image(systemName: icon(kind)).font(.title2).foregroundStyle(amber)
+                    .frame(width: 44, height: 44).background(Circle().fill(Color.white.opacity(0.12)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(st.title).font(.headline).foregroundStyle(cream)
+                    Text(child).font(.subheadline).foregroundStyle(cream.opacity(0.7))
+                }
+                Spacer()
+                Text(timerInterval: st.startedAt...Date.distantFuture, countsDown: false)
+                    .font(.title2.monospacedDigit().weight(.semibold)).foregroundStyle(cream)
+                    .multilineTextAlignment(.trailing).frame(maxWidth: 110)
+            }
+            TimerActions(id: id, kind: kind)
+        }
+    }
+}
+
+// La même carte montre le repos ou le minuteur : l'un se fond dans l'autre, sans deuxième carte
+struct LiveCard: View {
+    let attrs: GloupsTimerAttributes
+    let st: GloupsTimerAttributes.ContentState
+    var body: some View {
+        ZStack {
+            if attrs.kind == "day", let r = st.run {
+                TimerCard(id: r.id, kind: r.kind, child: attrs.child, st: st).transition(AnyTransition(.blurReplace).animation(DayMotion.swap))
+            } else if attrs.kind == "day", let d = st.day {
+                DayCard(child: st.title, d: d).transition(AnyTransition(.blurReplace).animation(DayMotion.swap))
+            } else {
+                TimerCard(id: attrs.eventId, kind: attrs.kind, child: attrs.child, st: st)
+            }
+        }
     }
 }
 
@@ -347,13 +390,15 @@ struct DayHeader: View {
     }
     private var subtitle: String {
         switch d.step {
-        case "repas": return "Dernier : " + (d.feedLabel ?? "aucun").lowercased()
+        case "repas": return "Dernier : " + (d.feedLabel == nil ? "aucun" : shortFeed.lowercased())
         case "biberon": return "Quelle quantité a bu \(child) ?"
         case "couche": return "Qu'y avait-il ?"
         case "ok": return d.okSub ?? ""
         default: return (d.feedLabel ?? "Aucun repas noté") + " · " + child
         }
     }
+
+    private var shortFeed: String { (d.feedLabel ?? "").components(separatedBy: " · ").first ?? "" }
 
     // Heure du dernier repas, seulement au repos
     private var lastFeed: Date? { d.step.isEmpty ? d.feedAt : nil }
@@ -371,7 +416,7 @@ struct DayHeader: View {
                 if let f = lastFeed {
                     // Au repos : le temps écoulé d'abord, l'heure en petit à droite (Axel, 22/12)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Dernier repas il y a").font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
+                        Text("Dernier repas il y a").font(.subheadline).foregroundStyle(cream.opacity(0.7)).lineLimit(1).fixedSize()
                         DayAgo(f: f).font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(cream).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .transition(AnyTransition(.blurReplace).animation(DayMotion.swap))
@@ -384,6 +429,7 @@ struct DayHeader: View {
                     .transition(AnyTransition(.blurReplace).animation(DayMotion.swap))
                 }
             }
+            .layoutPriority(lastFeed == nil ? 0 : 1)
             Spacer(minLength: 6)
             if inside {
                 // Même bouton pour fermer et revenir : seul le symbole change
@@ -399,7 +445,11 @@ struct DayHeader: View {
             } else if let f = lastFeed {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(f, style: .time)
-                    Text(d.feedLabel ?? "")
+                    // « Biberon 120 ml · lait maternel » s'il y a la place, sinon « Biberon 120 ml »
+                    ViewThatFits(in: .horizontal) {
+                        Text(d.feedLabel ?? "")
+                        Text(shortFeed).minimumScaleFactor(0.8)
+                    }
                 }
                 .font(.footnote).foregroundStyle(cream.opacity(0.7)).lineLimit(1)
                 .transition(.asymmetric(insertion: .opacity.animation(DayMotion.swap.delay(0.1)),
@@ -561,33 +611,12 @@ struct DayCard: View {
 struct GloupsTimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: GloupsTimerAttributes.self) { ctx in
-            if ctx.attributes.kind == "day", let d = ctx.state.day {
-                DayCard(child: ctx.state.title, d: d)
-                    .padding(16)
-                    .activityBackgroundTint(green)
-                    .activitySystemActionForegroundColor(cream)
-            } else {
-            VStack(spacing: 12) {
-            HStack(spacing: 14) {
-                Image(systemName: icon(ctx.attributes.kind)).font(.title2).foregroundStyle(amber)
-                    .frame(width: 44, height: 44).background(Circle().fill(Color.white.opacity(0.12)))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(ctx.state.title).font(.headline).foregroundStyle(cream)
-                    Text(ctx.attributes.child).font(.subheadline).foregroundStyle(cream.opacity(0.7))
-                }
-                Spacer()
-                Text(timerInterval: ctx.state.startedAt...Date.distantFuture, countsDown: false)
-                    .font(.title2.monospacedDigit().weight(.semibold)).foregroundStyle(cream)
-                    .multilineTextAlignment(.trailing).frame(maxWidth: 110)
-            }
-            TimerActions(ctx: ctx)
-            }
-            .padding(16)
-            .activityBackgroundTint(green)
-            .activitySystemActionForegroundColor(cream)
-            }
+            LiveCard(attrs: ctx.attributes, st: ctx.state)
+                .padding(16)
+                .activityBackgroundTint(green)
+                .activitySystemActionForegroundColor(cream)
         } dynamicIsland: { ctx in
-            if ctx.attributes.kind == "day", let d = ctx.state.day {
+            if ctx.attributes.kind == "day", ctx.state.run == nil, let d = ctx.state.day {
                 return DynamicIsland {
                     DynamicIslandExpandedRegion(.bottom) { DayCard(child: ctx.state.title, d: d) }
                 } compactLeading: {
@@ -601,24 +630,25 @@ struct GloupsTimerLiveActivity: Widget {
                 }
                 .keylineTint(amber)
             }
+            let kind = ctx.state.run?.kind ?? ctx.attributes.kind
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label(ctx.state.title, systemImage: icon(ctx.attributes.kind)).font(.subheadline).foregroundStyle(amber)
+                    Label(ctx.state.title, systemImage: icon(kind)).font(.subheadline).foregroundStyle(amber)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(timerInterval: ctx.state.startedAt...Date.distantFuture, countsDown: false)
                         .font(.title3.monospacedDigit()).multilineTextAlignment(.trailing).frame(maxWidth: 90)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    TimerActions(ctx: ctx)
+                    TimerActions(id: ctx.state.run?.id ?? ctx.attributes.eventId, kind: kind)
                 }
             } compactLeading: {
-                Image(systemName: icon(ctx.attributes.kind)).foregroundStyle(amber)
+                Image(systemName: icon(kind)).foregroundStyle(amber)
             } compactTrailing: {
                 Text(timerInterval: ctx.state.startedAt...Date.distantFuture, countsDown: false)
                     .monospacedDigit().frame(maxWidth: 52)
             } minimal: {
-                Image(systemName: icon(ctx.attributes.kind)).foregroundStyle(amber)
+                Image(systemName: icon(kind)).foregroundStyle(amber)
             }
             .keylineTint(amber)
         }

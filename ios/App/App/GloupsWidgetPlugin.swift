@@ -1,5 +1,6 @@
 import Foundation
 import Capacitor
+import UIKit
 import WidgetKit
 #if canImport(ActivityKit)
 import ActivityKit
@@ -39,10 +40,12 @@ public class GloupsWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         if json.isEmpty { store?.removeObject(forKey: GloupsShared.summaryKey) } else { store?.set(json, forKey: GloupsShared.summaryKey) }
         WidgetCenter.shared.reloadAllTimelines()
         #if canImport(ActivityKit)
-        Task { await GloupsDay.sync() }
+        Task { await GloupsDay.sync(front: await Self.front()) }
         #endif
         call.resolve()
     }
+
+    @MainActor private static func front() -> Bool { UIApplication.shared.applicationState == .active }
 
     @objc func startTimer(_ call: CAPPluginCall) {
         guard let id = call.getString("id"), let started = GloupsShared.date(call.getString("startedAt")) else {
@@ -54,6 +57,11 @@ public class GloupsWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         #if canImport(ActivityKit)
         if #available(iOS 16.2, *) {
             guard ActivityAuthorizationInfo().areActivitiesEnabled else { call.resolve(); return }
+            // La carte permanente montre elle-même le sommeil et les tétées
+            if kind != "cry", GloupsShared.loadSummary()?.day != nil {
+                Task { await GloupsDay.sync(front: await Self.front()); call.resolve() }
+                return
+            }
             Task {
                 let state = GloupsTimerAttributes.ContentState(title: title, startedAt: started)
                 var found = false
@@ -83,7 +91,7 @@ public class GloupsWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         if #available(iOS 16.2, *) {
             Task {
                 for a in Activity<GloupsTimerAttributes>.activities where a.attributes.kind != "day" { await a.end(nil, dismissalPolicy: .immediate) }
-                await GloupsDay.sync()
+                await GloupsDay.sync(front: await Self.front())
                 call.resolve()
             }
             return

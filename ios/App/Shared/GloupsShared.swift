@@ -95,6 +95,12 @@ struct GloupsTimerAttributes: ActivityAttributes {
         var title: String
         var startedAt: Date
         var day: DayState? = nil
+        var run: RunState? = nil    // minuteur affiché dans la carte permanente, à la place du repos
+    }
+    // Minuteur en cours, montré par la carte permanente elle-même
+    public struct RunState: Codable, Hashable {
+        var id: String
+        var kind: String
     }
     // Contenu de la carte « journée en direct » (kind == "day")
     public struct DayState: Codable, Hashable {
@@ -126,8 +132,23 @@ struct GloupsTimerAttributes: ActivityAttributes {
 #endif
 
 #if canImport(ActivityKit)
-// Carte « journée en direct » : une Activité en direct affichée tant qu'aucun minuteur ne tourne.
-// iOS limite une Activité à 8 h : elle est recréée à chaque mise à jour au-delà de 6 h.
+// Une mise à jour de la carte à la fois : l'app et les boutons ne peuvent pas en créer deux en même temps
+private actor GloupsDayGate {
+    static let shared = GloupsDayGate()
+    private var last: Task<Void, Never>?
+    func run(_ work: @escaping @Sendable () async -> Void) async {
+        let before = last
+        let t = Task { await before?.value; await work() }
+        last = t
+        await t.value
+    }
+}
+
+// Carte « journée en direct » : une seule Activité en direct, qui montre le repos ou le minuteur en cours.
+// Elle change de contenu sans être remplacée : une Activité créée téléphone verrouillé s'affiche en plus
+// en bannière, par-dessus l'horloge, sur les iPhone sans Dynamic Island.
+// iOS limite une Activité à 8 h : l'app ouverte la renouvelle dès 30 min (rien ne se voit), l'app en
+// arrière-plan seulement après 6 h.
 enum GloupsDay {
     static let startedKey = "gloups.day.started"
     static let holdKey = "gloups.day.hold"
@@ -156,16 +177,30 @@ enum GloupsDay {
             awakeSince: sleeping ? nil : GloupsShared.date(s.sleepAt),
             breast: d.breast == true, nextSide: d.nextSide == "d" ? "d" : "g")
         ds.q = q; ds.qs = qs; ds.milk = d.milk
-        return GloupsTimerAttributes.ContentState(title: s.child ?? "Gloups", startedAt: from, day: ds)
+        var st = GloupsTimerAttributes.ContentState(title: s.child ?? "Gloups", startedAt: from, day: ds)
+        if let b = s.runBreastId {
+            st.title = s.runBreastSide == "left" ? "Sein gauche" : s.runBreastSide == "right" ? "Sein droit" : "Tétée"
+            st.startedAt = GloupsShared.date(s.feedAt) ?? Date()
+            st.run = .init(id: b, kind: "feed.breast")
+        } else if let z = s.runSleepId {
+            st.title = "Sommeil"
+            st.startedAt = GloupsShared.date(s.sleepAt) ?? Date()
+            st.run = .init(id: z, kind: "sleep")
+        }
+        return st
     }
 
     // Change l'étape de la carte sans rien enregistrer (Repas, Biberon, Couche, retour, quantité)
     static func setStep(_ step: String, q: Int? = nil, hit: Int? = nil, okTitle: String? = nil, okSub: String? = nil) async {
+        await GloupsDayGate.shared.run { await show(step, q: q, hit: hit, okTitle: okTitle, okSub: okSub) }
+    }
+
+    private static func show(_ step: String, q: Int?, hit: Int?, okTitle: String?, okSub: String?) async {
         if #available(iOS 16.2, *) {
             guard let a = Activity<GloupsTimerAttributes>.activities.first(where: { $0.attributes.kind == "day" && $0.activityState == .active }) else { return }
             var st = a.content.state
             if step.isEmpty || step == "ok", let s = GloupsShared.loadSummary(), let fresh = state(s) { st = fresh }
-            guard var d = st.day else { return }
+            guard var d = st.day, st.run == nil || step.isEmpty else { return }   // un minuteur est affiché : il reste
             d.step = step
             if let q = q { d.q = q }
             d.okTitle = okTitle; d.okSub = okSub; d.hit = hit
@@ -174,33 +209,39 @@ enum GloupsDay {
         }
     }
 
-    static func sync() async {
+    // front : l'app est ouverte à l'écran
+    static func sync(front: Bool = false) async {
+        await GloupsDayGate.shared.run { await refresh(front: front) }
+    }
+
+    private static func refresh(front: Bool) async {
         if #available(iOS 16.2, *) {
             let all = Activity<GloupsTimerAttributes>.activities
             let days = all.filter { $0.attributes.kind == "day" }
-            let timer = all.contains { $0.attributes.kind != "day" && $0.activityState == .active }
-            let s = GloupsShared.loadSummary()
-            guard let s = s, s.runSleepId == nil, s.runBreastId == nil, !timer,
-                  let st = state(s), ActivityAuthorizationInfo().areActivitiesEnabled else {
+            // Un minuteur de pleurs lancé par une ancienne version garde sa propre carte
+            let cry = all.contains { $0.attributes.kind == "cry" && $0.activityState == .active }
+            guard let s = GloupsShared.loadSummary(), !cry, let st = state(s), ActivityAuthorizationInfo().areActivitiesEnabled else {
                 for a in days { await a.end(nil, dismissalPolicy: .immediate) }
                 return
             }
-            let content = ActivityContent(state: st, staleDate: nil)
-            let started = GloupsShared.store?.double(forKey: startedKey) ?? 0
-            let fresh = Date().timeIntervalSince1970 - started < 6 * 3600
-            if fresh, let a = days.first(where: { $0.activityState == .active }) {
-                if a.content.state.day?.step == "ok", Date().timeIntervalSince1970 < GloupsShared.store?.double(forKey: holdKey) ?? 0 { return }
+            // Minuteurs lancés par une version précédente, qui avaient chacun leur carte
+            for a in all where a.attributes.kind != "day" { await a.end(nil, dismissalPolicy: .immediate) }
+            let age = Date().timeIntervalSince1970 - (GloupsShared.store?.double(forKey: startedKey) ?? 0)
+            if age < (front ? 1800 : 6 * 3600), let a = days.first(where: { $0.activityState == .active }) {
+                if st.run == nil, a.content.state.day?.step == "ok", Date().timeIntervalSince1970 < GloupsShared.store?.double(forKey: holdKey) ?? 0 { return }
                 var keep = st
-                if let cur = a.content.state.day, ["repas", "biberon", "couche"].contains(cur.step), var nd = keep.day {
+                if st.run == nil, a.content.state.run == nil, let cur = a.content.state.day, ["repas", "biberon", "couche"].contains(cur.step), var nd = keep.day {
                     nd.step = cur.step; nd.q = cur.q; keep.day = nd
                 }
                 await a.update(ActivityContent(state: keep, staleDate: nil))
                 for b in days where b.id != a.id { await b.end(nil, dismissalPolicy: .immediate) }
+                GloupsLivePush.watchAll()
+                GloupsLivePush.tag(a, keep)
                 return
             }
             for a in days { await a.end(nil, dismissalPolicy: .immediate) }
             if (try? Activity.request(attributes: GloupsTimerAttributes(eventId: "day", kind: "day", child: s.child ?? ""),
-                                      content: content, pushType: GloupsLivePush.pushType)) != nil {
+                                      content: ActivityContent(state: st, staleDate: nil), pushType: GloupsLivePush.pushType)) != nil {
                 GloupsShared.store?.set(Date().timeIntervalSince1970, forKey: startedKey)
             }
             GloupsLivePush.watchAll()

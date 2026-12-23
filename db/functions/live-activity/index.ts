@@ -49,8 +49,18 @@ Deno.serve(async (req) => {
   let rows: any[] = [];
   if (e.op === "end") {
     // Arrêter la carte de ce minuteur sur tous les iPhone de la famille
-    rows = (await db.from("live_activity_tokens").select("token").eq("family_id", e.family_id).eq("event_id", e.id)).data ?? [];
+    rows = (await db.from("live_activity_tokens").select("*").eq("family_id", e.family_id).eq("event_id", e.id)).data ?? [];
     for (const t of rows) {
+      if (t.rest) {
+        // Carte permanente (1.2.1 et plus) : elle revient au repos, avec la fin du sommeil ou de la tétée
+        const rest = structuredClone(t.rest);
+        if (e.ended_at && rest.day && e.type === "sleep") rest.day.awakeSince = ref(e.ended_at);
+        if (e.ended_at && rest.day && e.type === "feed.breast") { rest.day.feedAt = ref(e.ended_at); rest.day.feedLabel = title; }
+        const s = await send(t.token, { aps: { timestamp: now, event: "update", "content-state": rest } });
+        if (s === 400 || s === 410) await db.from("live_activity_tokens").delete().eq("token", t.token);
+        else await db.from("live_activity_tokens").update({ event_id: "day", rest: null }).eq("token", t.token).eq("event_id", e.id);
+        continue;
+      }
       const s = await send(t.token, { aps: { timestamp: now, event: "end", "content-state": state, "dismissal-date": now } });
       if (s === 400 || s === 410) await db.from("live_activity_tokens").delete().eq("token", t.token);
     }
