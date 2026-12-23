@@ -18,8 +18,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [apres]
-        os: [macos-15-intel, macos-15]
+        version: [apres, leger]
+        os: [macos-15-intel]
     name: ${{ matrix.version }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -30,6 +30,15 @@ jobs:
         if: matrix.version == 'avant'
         run: |
           git checkout 3e3bbaa -- ios/App/GloupsWidget/GloupsWidget.swift ios/App/Shared
+      - name: Essai avec des types plus simples
+        if: matrix.version == 'leger'
+        run: |
+          python3 - <<'P'
+          import re
+          p='ios/App/GloupsWidget/GloupsWidget.swift'; t=open(p).read()
+          t,n=re.subn(r'(                )((?:TimerCard|DayCard)\(.*?\))(\.transition\(AnyTransition|\n            \})', r'\1AnyView(\2)\3', t); print('remplacements', n)
+          open(p,'w').write(t)
+          P
       - name: Sans notifications Apple (le banc n'est pas signé)
         run: |
           sed -i '' -E 's/static var pushType: PushType\? \{.*/static var pushType: PushType? { nil }/' ios/App/Shared/GloupsLivePush.swift && grep -n "var pushType" ios/App/Shared/GloupsLivePush.swift
@@ -61,9 +70,19 @@ jobs:
           kill -INT $REC; wait $REC || true
           grep -E "ETAT|DUREES|CARTES|VU |TOUCHER|FILE |error:|passed|failed" out/test.log | cut -c1-400 | head -80
           if [ $R != 0 ]; then
-            xcrun simctl spawn "$UDID" log show --last 12m --style compact --predicate '(process CONTAINS "Gloups") OR ((process == "SpringBoard" OR process == "chronod" OR process == "liveactivitiesd") AND (eventMessage CONTAINS[c] "gloups"))' > out/systeme.log 2>&1 || true
+            xcrun simctl spawn "$UDID" log show --last 12m --style compact --predicate '(process CONTAINS "Carte" AND messageType >= 16) OR ((process == "SpringBoard" OR process == "chronod" OR process == "liveactivitiesd") AND (eventMessage CONTAINS[c] "gloups"))' > out/systeme.log 2>&1 || true
             grep -iE "error|fail|crash|fault|exceed|invalid|terminat|dismiss|unable" out/systeme.log | cut -c1-420 | awk '!v[substr($0,40,140)]++' | head -60 | sed 's/^/SYS /'
-            find ~/Library/Logs/DiagnosticReports -name "*Gloups*" -newer xb.log -exec sh -c 'echo "SYS $1"; head -c 6000 "$1"' _ {} \; || true
+            ls -t ~/Library/Logs/DiagnosticReports | head -20 | sed 's/^/SYS rapport /'
+            python3 - <<'P'
+          import glob, json, os
+          for f in sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/*Carte*')), key=os.path.getmtime)[-2:]:
+              try: d = json.loads(open(f).read().split('\n', 1)[1])
+              except Exception as e: print('SYS', f, e); continue
+              print('SYS PLANTAGE', os.path.basename(f), d.get('exception'), d.get('termination'), json.dumps(d.get('asi'))[:800])
+              t = d['threads'][d.get('faultingThread', 0)]['frames']
+              print('SYS images', len(t))
+              for x in t[:45] + t[-8:]: print('SYS  ', d['usedImages'][x['imageIndex']].get('name'), (x.get('symbol') or '?')[:200])
+          P
           fi
           xcrun xcresulttool export attachments --path out/r.xcresult --output-path out/captures || true
           rm -rf out/r.xcresult
