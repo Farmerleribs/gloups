@@ -23,6 +23,23 @@
     try { Object.defineProperty(navigator, "userAgent", { get: function () { return ua; } }); } catch (e) { /* rien */ }
   }
 
+  // App iPhone simulée (extensions natives factices) : gcalapp = Google donne un code, gcalannule = écran Google fermé
+  var NAT = [], gcalOn = false;
+  if (has("gcalapp") || has("gcalannule")) {
+    var gmode = null, faux = {
+      SocialLogin: {
+        initialize: function (o) { NAT.push("init:" + (o.google && o.google.mode)); if (o.google) gmode = o.google.mode; return Promise.resolve(); },
+        login: function (o) {
+          NAT.push("login:" + gmode + ":" + o.options.scopes.join(" "));
+          if (has("gcalannule")) return Promise.reject(new Error("The user canceled the sign-in flow."));
+          return Promise.resolve({ provider: "google", result: gmode === "offline" ? { serverAuthCode: "code-app", responseType: "offline" } : { idToken: "x" } });
+        }
+      }
+    };
+    var plug = function (n) { return new Proxy(faux[n] || {}, { get: function (t, k) { return t[k] || function () { return Promise.resolve({}); }; } }); };
+    window.Capacitor = { isNativePlatform: function () { return true; }, getPlatform: function () { return "ios"; }, Plugins: {}, registerPlugin: plug };
+  }
+
   // ---------- Données ----------
   var ev = function (id, type, s, e, data, by, child) { return { id: id, family_id: F, child_id: child || CH, type: type, started_at: iso(s), ended_at: e == null ? null : iso(e), data: Object.assign({ v: 1 }, data || {}), created_by: by || U }; };
   var events = [
@@ -118,7 +135,7 @@
   } catch (e) { /* rien */ }
 
   // ---------- Outils du banc (lus par run.py) ----------
-  var QA = window.__qa = { calls: [], errors: [] };
+  var QA = window.__qa = { calls: [], errors: [], native: NAT };
   window.addEventListener("error", function (e) { QA.errors.push("error: " + (e.message || e.type) + (e.filename ? " @" + e.filename.split("/").pop() + ":" + e.lineno : "")); });
   window.addEventListener("unhandledrejection", function (e) { QA.errors.push("rejection: " + (e.reason && e.reason.message || String(e.reason))); });
   document.addEventListener("securitypolicyviolation", function (e) { QA.errors.push("csp: " + e.violatedDirective + " " + (e.blockedURI || "")); });
@@ -178,10 +195,11 @@
     if (has_("/auth/v1/token")) return MODE === "auth" ? json({ access_token: "x.y.z", refresh_token: "r2", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, token_type: "bearer", user: USER }) : json({ error: "invalid_grant" }, 400);
     if (has_("/auth/v1/logout")) return json({}, 204);
     if (has_("/auth/v1/")) return json({});
+    if (has_("/functions/v1/gcal") && body && body.action === "connect") gcalOn = true;
     if (has_("/functions/v1/")) return json({ ok: true, synced: 1, members: 1, errors: 0 });
     // Fonctions (RPC)
     if (has_("/rest/v1/rpc/api_admin_is_admin")) return ok(true);
-    if (has_("/rest/v1/rpc/api_v1_gcal_status")) return ok({ family: "Famille Test", members: [{ user_id: U, connected: false, last_sync_at: null, error: null }, { user_id: C2, connected: false, last_sync_at: null, error: null }] });
+    if (has_("/rest/v1/rpc/api_v1_gcal_status")) return ok({ family: "Famille Test", members: [{ user_id: U, connected: gcalOn, last_sync_at: gcalOn ? new Date().toISOString() : null, error: null }, { user_id: C2, connected: false, last_sync_at: null, error: null }] });
     if (has_("/rest/v1/rpc/api_v1_feedback_state")) return ok(has("avis") ? { prompt: {}, sent: 0, account_days: 5 } : { prompt: {}, sent: 1, account_days: 5 });
     if (has_("/rest/v1/rpc/api_v1_send_feedback")) return ok("f-1");
     if (has_("/rest/v1/rpc/api_admin_feedback")) return ok({ generated_at: new Date().toISOString(), prompts: { later: 2, never: 1 }, items: [{ id: "1", created_at: iso(30), rating: 4, topics: ["agenda", "saisie"], message: "Super app !", app_version: "0.15.1", origin: "invitation", first_name: "Capucine", initial: "L", role: "parent" }] });

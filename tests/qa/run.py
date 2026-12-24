@@ -766,6 +766,15 @@ def run_all(d, rv):
           lambda c, sel=sel, nom=nom: [] if d.exists(sel) else "La vue %s ne s'affiche pas" % nom, wait=900)
     S("Rythme : toucher un jour ouvre le journal", lambda: d.tap(".rhythm .rrow:nth-child(5)"), lambda c: [] if c.get("hash") == "#/journal" else "Le journal ne s'ouvre pas (%s)" % c.get("hash"), wait=1200)
 
+    # Google Agenda : première connexion depuis l'app iPhone (extensions natives simulées)
+    gbtn = ".gc-intro .btn.primary"
+    S("App iPhone : connecter Google Agenda", lambda: (d.open("qa=auth&fx=gcalapp", "#/google-agenda"), ready(d, gbtn), d.tap(gbtn)),
+      lambda c: ([] if d.exists(".kpis") else ["L'agenda n'apparaît pas connecté"])
+      + ([] if js("(__qa.calls.filter(function (x) { return x.b && x.b.action === 'connect'; })[0] || {b:{}}).b.code") == "code-app" else ["Le code de Google n'est pas envoyé au serveur"])
+      + ([] if js("__qa.native.join(' ')").endswith("init:offline login:offline:https://www.googleapis.com/auth/calendar.app.created init:online") else ["Étapes natives inattendues : %s" % js("__qa.native.join(' ')")]), wait=1200)
+    S("App iPhone : écran Google fermé", lambda: (d.open("qa=auth&fx=gcalannule", "#/google-agenda"), ready(d, gbtn), d.tap(gbtn)),
+      lambda c: [] if d.exists(gbtn) and not d.exists(".toast.err") and js("__qa.native[__qa.native.length - 1]") == "init:online" else "L'annulation affiche une erreur ou laisse Google dans le mauvais mode", wait=900)
+
     # Invitation vers l'app de l'App Store (v0.21.2) : web app sur iPhone, une fois connecté
     S("App Store : invitation sur iPhone", lambda: d.open("qa=auth&fx=appstore"), lambda c: [] if d.exists(".asi .as-badge") and "même compte Google" in (js("__qa.text('.asi')") or "") else "Invitation App Store absente", wait=2600)
     S("App Store : « Plus tard » referme et mémorise", lambda: d.tap(".asi .btn.ghost"), lambda c: [] if not d.exists(".asi") and js("JSON.parse(localStorage.getItem('gloups.asInvite')).n") == 1 else "L'invitation reste ouverte ou n'est pas mémorisée", wait=700)
