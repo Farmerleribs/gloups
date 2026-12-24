@@ -4476,6 +4476,7 @@
     });
   }
   async function gcalConnect() {
+    if (NATIVE && NATIVE.calendarCode) return gcalConnectNative();
     if (location.origin + "/" !== GCAL_REDIRECT) { toast("La connexion à Google Agenda se fait depuis gloups.info.", { error: true }); return; }
     try { await loadGsi(); } catch (e) { toast("Google ne répond pas. Réessayez dans un instant.", { error: true }); return; }
     if (!google.accounts.oauth2) { toast("Google ne répond pas. Réessayez dans un instant.", { error: true }); return; }
@@ -4493,8 +4494,24 @@
     lsSet("gloups.gcal.code", null);
     var parts = c.split("|");
     if (parts[1] && parts[1] !== S.family.id) return;
+    await gcalExchange(parts[0], GCAL_REDIRECT);
+  }
+  // App iPhone : l'écran Google s'ouvre dans l'app et rend directement le code, sans page de retour
+  async function gcalConnectNative() {
+    if (GCAL.asking || GCAL.busy) return;
+    GCAL.asking = true;
+    var fam = S.family.id;
+    track("action", "gcal_connexion_app");
+    var r = await NATIVE.calendarCode(GCAL_SCOPE);
+    GCAL.asking = false;
+    if (r.cancelled) return;
+    if (r.error) { toast(r.error.message, { error: true }); return; }
+    if (!S.family || S.family.id !== fam) return;
+    await gcalExchange(r.code, "");
+  }
+  async function gcalExchange(code, redirect) {
     GCAL.busy = true; route();
-    var res = await gcalCall({ action: "connect", code: parts[0], redirect_uri: GCAL_REDIRECT });
+    var res = await gcalCall({ action: "connect", code: code, redirect_uri: redirect });
     GCAL.busy = false;
     if (res.error) toast(GCAL_ERR[res.error] || "La connexion à Google Agenda a échoué. Réessayez.", { error: true });
     else { track("action", "gcal_connecte"); toast("Google Agenda connecté" + (res.synced ? " · " + res.synced + " rendez-vous ajouté" + (res.synced > 1 ? "s" : "") : "")); }

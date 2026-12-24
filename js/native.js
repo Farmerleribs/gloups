@@ -15,10 +15,11 @@
   N.GOOGLE_WEB_CLIENT_ID = "173413659711-9o3rmks12srae5plp79usag0d496e5kf.apps.googleusercontent.com";
 
   var ready = null;
+  function googleOpts(mode) { return { iOSClientId: N.GOOGLE_IOS_CLIENT_ID, iOSServerClientId: N.GOOGLE_WEB_CLIENT_ID, mode: mode }; }
   function init() {
     if (!ready) {
       var opts = { apple: {} };
-      if (N.GOOGLE_IOS_CLIENT_ID) opts.google = { iOSClientId: N.GOOGLE_IOS_CLIENT_ID, iOSServerClientId: N.GOOGLE_WEB_CLIENT_ID, mode: "online" };
+      if (N.GOOGLE_IOS_CLIENT_ID) opts.google = googleOpts("online");
       ready = Social.initialize(opts);
     }
     return ready;
@@ -79,6 +80,24 @@
       if (/AuthorizationError.*1000|error 1000/i.test(m)) return { error: new Error("Connexion Apple impossible. Vérifiez que vous êtes connecté à votre compte Apple dans Réglages, puis réessayez.") };
       if (/network|réseau|offline/i.test(m)) return { error: new Error("Pas de connexion. Réessayez dans un instant.") };
       return { error: new Error(provider === "apple" ? "La connexion avec Apple n'a pas abouti. Réessayez." : "La connexion avec Google n'a pas abouti. Réessayez.") };
+    }
+  };
+  // Google Agenda : demande l'accès à l'agenda et renvoie un code à usage unique, que le serveur échange.
+  // Le mode « offline » donne ce code ; on revient ensuite au mode « online », celui de la connexion au compte.
+  // Renvoie { code }, { cancelled: true } ou { error }.
+  if (N.platform === "ios") N.calendarCode = async function (scope) {
+    try {
+      await init();
+      await Social.initialize({ google: googleOpts("offline") });
+      var res = await Social.login({ provider: "google", options: { scopes: [scope] } });
+      var code = res && res.result && res.result.serverAuthCode;
+      return code ? { code: code } : { error: new Error("Google n'a pas donné l'accès à l'agenda. Réessayez.") };
+    } catch (e) {
+      if (cancelled(e)) return { cancelled: true };
+      if (/network|réseau|internet/i.test((e && e.message) || "")) return { error: new Error("Pas de connexion. Réessayez dans un instant.") };
+      return { error: new Error("La connexion à Google Agenda n'a pas abouti. Réessayez.") };
+    } finally {
+      try { await Social.initialize({ google: googleOpts("online") }); } catch (e) { ready = null; }
     }
   };
   N.signOut = function () { return init().then(function () { return Social.logout({ provider: "apple" }).catch(function () {}); }).catch(function () {}); };
