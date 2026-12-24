@@ -4,8 +4,8 @@
 // Secret de la fonction : APNS_KEY_P8 (contenu du fichier .p8). Le secret partagé avec la base
 // est dans le coffre de Supabase (vault « live_hook_secret ») et se vérifie par public.live_hook_ok.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { SignJWT, importPKCS8 } from "npm:jose@5";
 import { cardState, ref } from "./card.ts";
+import { providerToken } from "./apns.ts";
 
 const TEAM = "J53RL2UDZN";
 const KEY_ID = Deno.env.get("APNS_KEY_ID") ?? "7RXA27993C";   // identifiant public de la clé APNs
@@ -15,27 +15,22 @@ const HOST = "https://api.push.apple.com";
 const REMOTE_START = false;
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-let jwt = "", jwtAt = 0;
-async function apnsToken(): Promise<string> {
-  if (jwt && Date.now() - jwtAt < 40 * 60 * 1000) return jwt;
-  const key = await importPKCS8(Deno.env.get("APNS_KEY_P8")!.trim(), "ES256");
-  jwt = await new SignJWT({}).setProtectedHeader({ alg: "ES256", kid: KEY_ID })
-    .setIssuer(TEAM).setIssuedAt().sign(key);
-  jwtAt = Date.now();
-  return jwt;
-}
-
 const SIDE: Record<string, string> = { left: "Sein gauche", right: "Sein droit" };
 
-async function send(token: string, payload: unknown): Promise<number> {
+async function send(token: string, payload: unknown, again = 2): Promise<number> {
   const r = await fetch(`${HOST}/3/device/${token}`, {
     method: "POST",
-    headers: { authorization: `bearer ${await apnsToken()}`, "apns-topic": TOPIC, "apns-push-type": "liveactivity", "apns-priority": "10",
+    headers: { authorization: `bearer ${await providerToken(Deno.env.get("APNS_KEY_P8")!, KEY_ID, TEAM)}`, "apns-topic": TOPIC, "apns-push-type": "liveactivity", "apns-priority": "10",
       // iPhone sans réseau : Apple garde le dernier envoi 4 h
       "apns-expiration": String(Math.floor(Date.now() / 1000) + 4 * 3600) },
     body: JSON.stringify(payload),
   });
   if (r.status !== 200) console.log("APNs", r.status, await r.text());
+  // Apple débordé : on réessaie, sinon la carte resterait en retard jusqu'à la saisie suivante
+  if (again && (r.status === 429 || r.status >= 500)) {
+    await new Promise((ok) => setTimeout(ok, 1500 * (3 - again)));
+    return send(token, payload, again - 1);
+  }
   return r.status;
 }
 
