@@ -457,7 +457,31 @@
   }
   function entryPicker() { return twinMode() ? h("div", { class: "field" }, h("span", { text: "Pour" }), forPicker()) : null; }
 
+  /* Une saisie à la fois : tant que l'envoi n'est pas terminé, un second appui est ignoré (biberon noté deux fois le 24/12).
+     Depuis une fiche, toute la fiche est verrouillée ; ailleurs, seule la même saisie l'est. Rend null si l'appui est à ignorer,
+     sinon la fonction à appeler à la fin de l'envoi (true = enregistré, false = échec : on peut réessayer aussitôt). */
+  var SENDING = new Set();
+  function sendLock(key) {
+    var b = window.event && window.event.currentTarget;
+    b = b && b.closest && b.closest(".btn, .bigbtn");
+    var sheet = b && b.closest(".sheet");
+    if (SENDING.has(key) || (sheet && SENDING.has(sheet))) return null;
+    SENDING.add(key);
+    if (sheet) { SENDING.add(sheet); b.classList.add("sending"); b.setAttribute("aria-busy", "true"); }
+    return function (ok) {
+      function free() { SENDING.delete(key); if (sheet) SENDING.delete(sheet); }
+      if (ok) { setTimeout(free, 700); return; }   // le temps que la fiche se referme
+      free();
+      if (sheet) { b.classList.remove("sending"); b.removeAttribute("aria-busy"); }
+    };
+  }
   async function logEvent(type, data, opts) {
+    var done = sendLock("log:" + type + ":" + (forAll() ? "tous" : S.child.id) + ":" + JSON.stringify(data || {})), ev = null;
+    if (!done) return null;
+    try { ev = await sendEvent(type, data, opts); } finally { done(!!ev); }
+    return ev;
+  }
+  async function sendEvent(type, data, opts) {
     opts = opts || {};
     var now = new Date();
     var kids = forAll() ? S.children.map(function (c) { return c.id; }) : [S.child.id];
@@ -2479,6 +2503,12 @@
     openSheet("Note", h("div", { class: "stack" }, entryPicker(), ta, h("button", { class: "btn primary full", onclick: function () { if (ta.value.trim()) logEvent("note", { text: ta.value.trim() }); }, text: "Enregistrer la note" })));
   }
   async function saveMeasure(kind, value, method) {
+    var done = sendLock("mesure:" + kind + ":" + S.child.id + ":" + value), ok = false;
+    if (!done) return false;
+    try { ok = await sendMeasure(kind, value, method); } finally { done(ok); }
+    return ok;
+  }
+  async function sendMeasure(kind, value, method) {
     var row = { family_id: S.family.id, child_id: S.child.id, kind: kind, value: value, measured_at: new Date().toISOString() };
     if (method) row.method = method;
     var r = await health.from("measurements").insert(row).select("id, kind, value, method, measured_at, created_by").single();
