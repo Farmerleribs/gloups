@@ -12,6 +12,7 @@ V, B, NOTES = os.environ["VERSION"], os.environ["BUILD"], os.environ.get("NOTES"
 SUBMIT = os.environ.get("SUBMIT", "true") == "true"
 REPLACE = os.environ.get("REPLACE", "false") == "true"  # retirer la soumission en attente pour changer de build
 MANUAL = os.environ.get("MANUAL", "false") == "true"    # une fois acceptée, la version attend d'être publiée à la main
+RELEASE = os.environ.get("RELEASE", "").strip()         # version acceptée à publier d'abord (définitif)
 SHOTS = os.environ.get("SCREENSHOTS", "").strip()
 
 def token():
@@ -44,6 +45,21 @@ if V == "etat":   # lecture seule : où en sont les versions chez Apple
     for b in call("GET", f"/v1/builds?filter[app]={AID}&sort=-uploadedDate&limit=3")["data"]:
         print("build", b["attributes"]["version"], b["attributes"]["processingState"])
     sys.exit(0)
+
+if RELEASE:
+    step(f"Publication de la {RELEASE}")
+    old = call("GET", f"/v1/apps/{AID}/appStoreVersions?filter[versionString]={RELEASE}&filter[platform]=IOS")["data"][0]
+    st = old["attributes"]["appStoreState"]; print("état :", st)
+    if st == "PENDING_DEVELOPER_RELEASE":
+        call("POST", "/v1/appStoreVersionReleaseRequests", {"data": {"type": "appStoreVersionReleaseRequests",
+            "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": old["id"]}}}}})
+    for i in range(60):
+        st = call("GET", f"/v1/appStoreVersions/{old['id']}")["data"]["attributes"]["appStoreState"]; print("état :", st, flush=True)
+        if st == "READY_FOR_SALE": break
+        if st not in ("PENDING_DEVELOPER_RELEASE", "PROCESSING_FOR_APP_STORE", "PROCESSING_FOR_DISTRIBUTION"): sys.exit("État inattendu : " + st)
+        time.sleep(20)
+    else:
+        sys.exit(f"La {RELEASE} n'est pas encore en ligne après 20 min")
 
 step(f"Build {V} ({B}) : attente du traitement par Apple")
 build = None

@@ -10,6 +10,7 @@ on:
       submit: { description: "Envoyer à la revue", type: boolean, default: true }
       manual: { description: "Attendre avant de publier, une fois acceptée (nouvelle version seulement)", type: boolean, default: false }
       replace: { description: "Retirer la soumission en attente (changer de build)", type: boolean, default: false }
+      release: { description: "Version acceptée à publier d'abord (Apple bloque la suivante tant qu'elle attend). Définitif.", type: string, default: "" }
       screenshots: { description: "Dossier des nouvelles captures 6,9 pouces (vide : garder celles de la fiche)", type: string, default: "" }
 
 jobs:
@@ -28,6 +29,7 @@ jobs:
           NOTES: ${{ inputs.notes }}
           SUBMIT: ${{ inputs.submit }}
           REPLACE: ${{ inputs.replace }}
+          RELEASE: ${{ inputs.release }}
           MANUAL: ${{ inputs.manual }}
           SCREENSHOTS: ${{ inputs.screenshots }}
         run: python3 scripts/asc_submit.py
