@@ -87,6 +87,8 @@ p { margin: 0; }
 .btn.full { width: 100%; }
 .btn.small { min-height: 40px; font-size: 14px; border-radius: 12px; padding: 0 14px; }
 .btn:disabled { opacity: .55; cursor: default; }
+/* Envoi en cours : le bouton répond dès l'appui */
+.sheet .sending { opacity: .6; transform: scale(.98); transition: opacity .12s ease, transform .12s ease; }
 .chip { min-height: 40px; border: 0; border-radius: 12px; padding: 0 14px; background: var(--soft); font-weight: 650; font-size: 14px; }
 .chip[aria-pressed="true"] { background: var(--green); color: var(--green-ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
