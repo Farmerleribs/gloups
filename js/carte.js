@@ -19,7 +19,7 @@
     var last = s.feedAt ? "Dernier repas à " + hm(s.feedAt) : "Aucun repas noté", v;
     if (s.step === "repas") v = {
       title: "Nouveau repas", body: s.feedAt ? "Dernier : " + s.feedLabel + ", à " + hm(s.feedAt) : s.child, timestamp: s.feedAt,
-      actions: [{ action: "biberon", title: bottleName(s.bottleMl) }, { action: "sein", title: SIDE[s.nextSide] }]
+      actions: (s.bottleMl ? [{ action: "biberon", title: bottleName(s.bottleMl) }] : []).concat([{ action: "sein", title: SIDE[s.nextSide] }])
     };
     else if (s.step === "autre") v = {
       title: "Couche ou dodo ?", body: s.child, timestamp: s.feedAt,
@@ -68,7 +68,7 @@
       case "repas": case "autre": case "couche": s.step = action; break;
       case "retour": s.step = ""; break;
       case "biberon":
-        if (s.step !== "repas") break;
+        if (s.step !== "repas" || !s.bottleMl) break;
         s.bottle = { id: event("log", "feed.bottle", bottleData(s.bottleMl)), ml: s.bottleMl, at: now, max: 330 };
         s.feedAt = now; s.feedLabel = bottleName(s.bottleMl); s.step = "biberon-ok"; break;
       case "moins": case "plus":

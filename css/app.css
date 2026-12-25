@@ -1456,3 +1456,18 @@ html.al-open, html.al-open body { overflow: hidden; }
 .al-veil.out { opacity: 0; pointer-events: none; animation: none; }
 .al-veil b { display: block; font-size: 68px; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .al-veil span { font-size: 16px; }
+
+/* ---------- Mode prématuré ---------- */
+.term-box { display: grid; gap: 12px; }
+.term-box[hidden], .term-more[hidden] { display: none; }
+.term-more { display: grid; gap: 10px; padding: 14px; border-radius: 18px; background: color-mix(in srgb, #1F4A3A 6%, transparent); }
+.term-more p { margin: 0; }
+.prem-quote { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--repas-bg); font-size: 14px; line-height: 1.45; }
+.prem-quote a, .prem-fact a { display: block; padding-top: 6px; font-size: 13px; font-weight: 650; color: #1F4A3A; }
+.prem-note { display: grid; gap: 8px; justify-items: start; }
+.prem-note p, .prem-info p { margin: 0; }
+.prem-ages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px 12px; border-radius: 18px; background: #1F4A3A; color: #F4EFE4; }
+.prem-ages div { display: grid; gap: 2px; }
+.prem-ages span { font-size: 12.5px; }
+.prem-ages b { font-size: 18px; }
+.prem-fact { display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; background: var(--card); }

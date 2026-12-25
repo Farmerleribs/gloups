@@ -6,6 +6,8 @@
 
   var CFG = window.GLOUPS_CONFIG;
   var BETA = CFG.channel === "beta";
+  // Mode prématuré : bêta, ou config.js (prema: true). Sans l'un des deux, aucun code du mode ne s'exécute.
+  var PREMA = BETA || CFG.prema === true;
   var NB = " ";
 
   /* ---------- Session : stockage local + copie en cookie (récupérée par l'app installée sur iPhone) ---------- */
@@ -167,9 +169,28 @@
     if (!child.birth_date) return child.due_date ? "naissance prévue le " + new Date(child.due_date).toLocaleDateString("fr-FR") : "";
     var days = Math.floor((startOfDay(new Date()) - startOfDay(new Date(child.birth_date + "T00:00:00"))) / 86400000);
     if (days < 0) return "";
+    var pr = prem(child);
+    if (pr) return ageText(days) + " · " + (pr.corr <= 0 ? pr.sa + NB + "SA" : "âge corrigé " + ageText(pr.corr));
+    return ageText(days);
+  }
+  function ageText(days) {
     if (days < 60) return days + NB + (days > 1 ? "jours" : "jour");
     var months = Math.floor(days / 30.44);
     return months + NB + "mois";
+  }
+
+  /* ---------- Mode prématuré ----------
+     Une seule porte d'entrée : prem(enfant) rend null pour tous les autres bébés, et l'app garde alors son chemin habituel.
+     birth_term_days = terme de naissance en jours d'aménorrhée (22 SA à 36 SA + 6 j). Âge corrigé par rapport à 40 SA, jusqu'à 2 ans (HAS, 2020). */
+  var TERM_MIN = 154, TERM_MAX = 258, TERM_REF = 280;
+  function premTerm(c) { var t = PREMA && c && c.birth_date ? c.birth_term_days : null; return t >= TERM_MIN && t <= TERM_MAX ? t : null; }
+  function termText(t) { return Math.floor(t / 7) + NB + "SA" + (t % 7 ? " + " + (t % 7) + NB + "j" : ""); }
+  function prem(c) {
+    var t = premTerm(c); if (t == null) return null;
+    var b = new Date(c.birth_date + "T00:00:00"), today = startOfDay(new Date());
+    var days = Math.round((today - b) / 86400000);
+    if (days < 0 || today >= new Date(b.getFullYear() + 2, b.getMonth(), b.getDate())) return null;
+    return { term: t, days: days, corr: days - (TERM_REF - t), sa: Math.floor((t + days) / 7) };
   }
   var MEMBER_COLORS = ["#1F4A3A", "#5A50A0", "#A8661A", "#8E3829", "#2B6A8A", "#5B655D"];
   function memberColor(uid) { var i = S.members.findIndex(function (m) { return m.user_id === uid; }); return MEMBER_COLORS[(i < 0 ? 0 : i) % MEMBER_COLORS.length]; }
@@ -259,6 +280,7 @@
     h: h, vib: vib, dur: dur, lsGet: lsGet, lsSet: lsSet, native: false, root: document.getElementById("app"),
     toast: function (m, o) { toast(m, o); }, track: function (a, b) { track(a, b); }, switchBtn: function (a, b, c, d) { return switchBtn(a, b, c, d); },
     ready: function () { return !S.loading && !!S.user && !!S.child; },
+    prem: function () { return !!(S.child && prem(S.child)); }, askDelay: function (done) { sheetPremDelay(done); },
     childId: function () { return S.child ? S.child.id : null; }, childName: function () { return S.child ? S.child.first_name : ""; },
     // Dernier repas : tétée (même en cours), biberon ou repas solide ; le tire-lait n'en est pas un
     lastMeal: function () { return S.events.filter(function (e) { return CAT[e.type] === "repas" && e.type !== "feed.pump"; }).sort(function (a, b) { return new Date(b.started_at) - new Date(a.started_at); })[0] || null; },
@@ -981,6 +1003,7 @@
       }
       var st0 = { health_consent: { at: new Date().toISOString(), by: S.user.id } };
       if (vals.more && vals.more.length) st0.twins = true;
+      if (vals.term) await setFirstTerm(r.data, vals.term, st0);
       await sb.from("families").update({ settings: st0 }).eq("id", r.data);
       lsSet("gloups.family", r.data);
       await boot(true);
@@ -1002,6 +1025,7 @@
       }));
       fill(extraBox, extras.slice(0, mult - 1).map(function (inp, i) { return h("label", { class: "field" }, h("span", { text: "Prénom du " + (i + 2) + "e enfant" }), inp); }));
       child.placeholder = mult > 1 ? "Prénom du 1er" : "Prénom";
+      if (term) term.draw();
     }
     var fam = h("input", { class: "input", required: true, maxlength: 60, placeholder: "Famille Dupont", autocomplete: "off" });
     var child = h("input", { class: "input", required: true, maxlength: 40, placeholder: "Prénom", autocomplete: "off" });
@@ -1012,7 +1036,9 @@
       fill(bornSeg, 
         h("button", { type: "button", "aria-pressed": born ? "true" : "false", onclick: function () { born = true; date.max = new Date().toISOString().slice(0, 10); dateLbl.textContent = "Date de naissance"; drawBorn(); }, text: "Déjà né(e)" }),
         h("button", { type: "button", "aria-pressed": born ? "false" : "true", onclick: function () { born = false; date.removeAttribute("max"); dateLbl.textContent = "Date prévue"; drawBorn(); }, text: "Pas encore né(e)" }));
+      if (term) term.el.hidden = !born;
     }
+    var term = PREMA ? termField(null, opts.childOnly ? 0 : function () { return mult; }) : null;
     drawBorn();
     if (!opts.childOnly) drawMult();
     var colors = h("div", { class: "colors" });
@@ -1033,8 +1059,11 @@
       var more = opts.childOnly ? [] : extras.slice(0, mult - 1).map(function (x) { return x.value.trim(); });
       if (!child.value.trim() || !date.value || (!opts.childOnly && !fam.value.trim()) || more.some(function (x) { return !x; })) { toast("Complétez les champs.", { error: true }); return; }
       if (consent && !consent.checked) { toast("Cochez la case d'accord pour créer le carnet.", { error: true }); consentRow.classList.add("shake-off"); return; }
+      if (term && born && !term.ok()) { toast("Indiquez le terme de naissance, ou touchez « Non ».", { error: true }); return; }
       submit.disabled = true;
-      await onSubmit({ family: fam.value.trim(), child: child.value.trim(), born: born, date: date.value, color: color, more: more });
+      var vals = { family: fam.value.trim(), child: child.value.trim(), born: born, date: date.value, color: color, more: more };
+      if (term && born && term.value()) vals.term = term.value();
+      await onSubmit(vals);
       submit.disabled = false;
     } },
       opts.childOnly ? null : h("label", { class: "field" }, h("span", { text: "Nom de la famille" }), fam),
@@ -1043,10 +1072,50 @@
       extraBox,
       bornSeg,
       h("label", { class: "field" }, dateLbl, date),
+      term ? term.el : null,
       h("div", { class: "field" }, h("span", { text: opts.childOnly ? "Couleur de l'enfant" : "Couleur (en cas de jumeaux, les autres en reçoivent une différente)" }), colors),
       consentRow,
       submit);
     return form;
+  }
+
+  /* Question facultative « Naissance avant 37 semaines ? » : Non par défaut, rien n'est enregistré dans ce cas */
+  function termField(init, mult) {
+    var yes = init != null, range = function (a, b) { var o = []; for (var i = a; i <= b; i++) o.push(i); return o; };
+    var opt = function (v, t) { return h("option", { value: v, text: t }); };
+    var w = h("select", { class: "input", "aria-label": "Semaines d'aménorrhée" }, opt("", "Semaines"), range(22, 36).map(function (n) { return opt(n, n + NB + "SA"); }));
+    var d = h("select", { class: "input", "aria-label": "Jours en plus" }, range(0, 6).map(function (n) { return opt(n, "+ " + n + NB + (n > 1 ? "jours" : "jour")); }));
+    if (yes) { w.value = String(Math.floor(init / 7)); d.value = String(init % 7); }
+    var seg = h("div", { class: "seg", role: "group", "aria-label": "Naissance avant 37 semaines ?" });
+    var many = h("p", { class: "small muted", text: "Le même terme est noté pour chaque enfant. Vous pourrez le corriger dans leur fiche." });
+    var more = h("div", { class: "term-more" },
+      h("div", { class: "field" }, h("span", { text: "Terme de naissance, en semaines d'aménorrhée (SA)" }), h("div", { class: "kid-2col" }, w, d)),
+      h("p", { class: "small muted", text: "Gloups affichera l'âge réel et l'âge corrigé, et retirera les repères prévus pour les bébés nés à terme." }), many);
+    function draw() {
+      fill(seg, [[false, "Non"], [true, "Oui"]].map(function (o) {
+        return h("button", { type: "button", "aria-pressed": yes === o[0] ? "true" : "false", onclick: function () { yes = o[0]; draw(); }, text: o[1] });
+      }));
+      more.hidden = !yes; many.hidden = !mult || mult() < 2;
+    }
+    draw();
+    return { draw: draw, el: h("div", { class: "term-box" }, h("div", { class: "field" }, h("span", { text: "Naissance avant 37 semaines ?" }), seg), more),
+      ok: function () { return !yes || !!w.value; }, value: function () { return yes && w.value ? +w.value * 7 + +d.value : null; } };
+  }
+  // À la création de la famille : le terme est ajouté juste après, sur chaque enfant. En cas d'échec, la famille est créée et on le dit.
+  async function setFirstTerm(fid, term, st) {
+    var u = await sb.from("children").update({ birth_term_days: term }).eq("family_id", fid).select("id");
+    if (u.error) { toast("La famille est créée, mais le terme n'a pas été enregistré. Ajoutez-le dans la fiche de l'enfant.", { error: true }); return; }
+    st.diversif = {}; st.premsolid = {};
+    (u.data || []).forEach(function (x) { st.diversif[x.id] = "off"; st.premsolid[x.id] = true; });
+  }
+  // Les versions plus anciennes ne connaissent pas le terme : « off » les empêche de proposer les repas solides à 4 mois.
+  // premsolid retient que c'est Gloups qui l'a mis, pour rendre le réglage d'origine si le terme est retiré.
+  function premSolid(c, on) {
+    var st = Object.assign({}, S.family.settings || {}), dv = Object.assign({}, st.diversif || {}), ps = Object.assign({}, st.premsolid || {});
+    if (on) { if (dv[c.id] && dv[c.id] !== "auto") return Promise.resolve({}); dv[c.id] = "off"; ps[c.id] = true; }
+    else { if (!ps[c.id]) return Promise.resolve({}); if (dv[c.id] === "off") delete dv[c.id]; delete ps[c.id]; }
+    st.diversif = dv; st.premsolid = ps;
+    return sb.from("families").update({ settings: st }).eq("id", S.family.id).then(function (r) { if (!r.error) S.family.settings = st; return r; });
   }
 
   function joinForm(prefill) {
@@ -1145,6 +1214,7 @@
       reactionCard(canWrite),
       suiviCard(canWrite),
       divSoonCard(canWrite),
+      premSolidCard(canWrite),
       !sleeping ? napCard(canWrite) : null,
       nextApptCard(),
       h("section", { class: "stack", vars: { gap: "8px" } },
@@ -1327,7 +1397,7 @@
       case "d": then(function () { dockBreast("right"); }); return;
       case "biberon": then(sheetBottle); return;
       case "tirelait": then(sheetPump); return;
-      case "solide": then(function () { if (divOn(S.child)) sheetSolid(); else sheetDivEarly(); }); return;
+      case "solide": then(function () { if (divOn(S.child)) sheetSolid(); else if (prem(S.child)) sheetDivPrem(); else sheetDivEarly(); }); return;
       case "pipi": then(function () { logEvent("diaper", { pee: true, poo: false }); }); return;
       case "selles": then(function () { sheetPoo(false); }); return;
       case "deux": then(function () { sheetPoo(true); }); return;
@@ -1548,16 +1618,23 @@
       }));
     }
     drawPic(); drawColors();
+    // Terme de naissance : seulement une fois la date de naissance connue
+    var had = PREMA && c.birth_term_days != null ? c.birth_term_days : null, term = PREMA ? termField(had) : null;
+    if (term) { var showTerm = function () { term.el.hidden = !born.value; }; born.addEventListener("input", showTerm); born.addEventListener("change", showTerm); showTerm(); }
     var save = h("button", { class: "btn primary full", onclick: async function () {
       if (busy) return;
       var nm = name.value.trim(); if (!nm) { name.focus(); return; }
+      if (term && born.value && !term.ok()) { toast("Indiquez le terme de naissance, ou touchez « Non ».", { error: true }); return; }
       var patch = { first_name: nm, birth_date: born.value || null, color: color };
       if (born.value) patch.due_date = null;
+      var now = term && born.value ? term.value() : null, termChanged = !!term && now !== had;
+      if (termChanged) patch.birth_term_days = now;
       if (photo !== (c.photo || null)) { patch.photo = photo; patch.photo_at = photo ? new Date().toISOString() : null; }
       busy = true; save.disabled = true;
       var r = await sb.from("children").update(patch).eq("id", c.id).select().single();
       busy = false; save.disabled = false;
       if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+      if (termChanged) { var ps = await premSolid(c, now != null); if (ps.error) toast(errMsg(ps.error), { error: true }); }
       applyChild(r.data); MEAS = null; closeSheet(); route();
       if ("photo" in patch) track("action", patch.photo ? "photo_enfant" : "photo_enfant_retiree");
       toast(nm + " : modifié");
@@ -1572,8 +1649,10 @@
       h("div", { class: "kid-2col" },
         h("label", { class: "field" }, h("span", { text: "Prénom" }), name),
         h("label", { class: "field" }, h("span", { text: "Date de naissance" }), born)),
+      term ? term.el : null,
       h("div", { class: "field" }, h("span", { text: "Couleur" }), colors),
       save,
+      prem(c) ? h("button", { type: "button", class: "btn full", onclick: function () { sheetPremInfo(c); }, text: "Repères officiels" }) : null,
       divSetting(c)));
   }
   // Recadrage rond : glisser pour centrer, pincer ou curseur pour zoomer ; sortie 256 × 256 (WebP si possible, sinon JPEG)
@@ -1926,7 +2005,9 @@
       if (last) fill(same, "Comme le dernier", h("b", { text: last.data.ml + NB + "ml" }));
     }
     var save = h("button", { class: "btn primary full", onclick: function () { var d = { ml: dial.value() }; if (milkV) d.milk = milkV; logEvent("feed.bottle", d, { started: t.value() }); } });
-    var dial = bottleDial(last ? last.data.ml : 90, function (v) { save.textContent = "Enregistrer · " + v + NB + "ml"; drawSame(v); });
+    // Prématuré sans biberon noté : aucune quantité proposée, le parent part de zéro
+    var bare = !last && !!prem(S.child);
+    var dial = bottleDial(last ? last.data.ml : bare ? 0 : 90, function (v) { save.textContent = bare && !v ? "Glissez pour régler la quantité" : "Enregistrer · " + v + NB + "ml"; if (bare) save.disabled = !v; drawSame(v); });
     dial.zone.append(same);
     var t = timeChooser();
     if (last) useLast(last); else drawMilk();
@@ -2645,6 +2726,8 @@
       rows.push([g, w]); own++; ownW += w; days[new Date(w0).toDateString()] = 1;
     }
     var prior = 0, P = window.GLOUPS_PRIOR, bd = S.child && S.child.birth_date ? new Date(S.child.birth_date + "T00:00:00").getTime() : null;
+    var pr = prem(S.child);
+    if (pr) { P = null; if (own < 3) return null; }   // prématuré : ses propres sommeils seulement, jamais les bébés du même âge
     if (P && bd != null) {
       var age = (t - bd) / 86400000, sel = [];
       for (var j = 0; j < P.length; j += 4) if (Math.abs(P[j] - age) <= NAP_K.ageWin) sel.push(j);
@@ -2690,15 +2773,20 @@
   }
   function sheetNapHelp() {
     track("action", "aide_prediction");
+    var pr = prem(S.child);
     var li = function (b, t) { return h("li", null, h("b", { text: b }), " " + t); };
     openSheet("Comment c'est calculé", h("div", { class: "stack nap-help-body" },
-      h("p", { text: "Fondé sur la recherche sur le sommeil du nourrisson et vérifié sur de vrais carnets de bébés." }),
-      h("ul", null,
+      pr ? h("p", { text: "Pour " + S.child.first_name + ", Gloups regarde seulement les sommeils que vous avez notés." })
+        : h("p", { text: "Fondé sur la recherche sur le sommeil du nourrisson et vérifié sur de vrais carnets de bébés." }),
+      pr ? h("ul", null,
+        li("Données :", "ses éveils à la même heure, la durée du dernier sommeil, le dernier repas."),
+        li("Prématurité :", "aucune comparaison avec d'autres bébés. L'estimation commence après 3 sommeils notés."),
+        li("Limite :", "cette estimation n'a pas été vérifiée pour les bébés prématurés.")) : h("ul", null,
         li("Méthode :", "quantiles conditionnels, retenue face au modèle de référence à deux processus (Borbély)."),
         li("Données :", "ses éveils à la même heure, la durée du dernier sommeil, le dernier repas."),
         li("Vérifié :", "plus de 8 000 sommeils, 25 min d'écart moyen, deux fois moins que la méthode simple ; 8 fois sur 10 dans la fourchette."),
         li("Son âge :", "l'horloge jour/nuit s'installe entre 6 et 18 semaines ; au début, Gloups s'appuie aussi sur des bébés du même âge.")),
-      h("p", { class: "small", text: "Indicatif, ne remplace pas un avis médical. Sources : Borbély 1982, Galland 2012, Joseph 2015, Mindell 2016." })));
+      pr ? h("p", { class: "small", text: "Indicatif, ne remplace pas un avis médical." }) : h("p", { class: "small", text: "Indicatif, ne remplace pas un avis médical. Sources : Borbély 1982, Galland 2012, Joseph 2015, Mindell 2016." })));
   }
   function napCard(canWrite) {
     var n = nextNap();
@@ -2715,8 +2803,8 @@
     var moon = canWrite ? h("button", { class: "nap-btn", "aria-label": "Il s'endort maintenant", onclick: sheetSleep }, icon("moon", 24)) : h("span", { class: "nap-btn", "aria-hidden": "true" }, icon("moon", 24));
     var hr = n ? new Date(Math.max(Date.now(), n.at.getTime())).getHours() : 12, night = hr >= 19 || hr < 6;
     var conf = n ? (n.width <= 40 ? "Fiable" : n.width <= 90 ? "Assez fiable" : "Indicatif") : "";
-    var why = !n ? (S.child && S.child.birth_date ? "Estimée dès le premier sommeil noté" : "Estimée dès 3 sommeils notés")
-      : conf + " · " + (n.ownShare < 0.5 ? "bébés de son âge" : n.days >= 21 ? "sur 3 semaines" : n.days > 1 ? "sur " + n.days + " jours" : "sur 1 jour");
+    var why = !n ? (S.child && S.child.birth_date && !prem(S.child) ? "Estimée dès le premier sommeil noté" : "Estimée dès 3 sommeils notés")
+      : prem(S.child) ? "Indicatif · d'après ses sommeils notés" : conf + " · " + (n.ownShare < 0.5 ? "bébés de son âge" : n.days >= 21 ? "sur 3 semaines" : n.days > 1 ? "sur " + n.days + " jours" : "sur 1 jour");
     return h("section", { class: "nap" + (due ? " due" : ""), "aria-label": night ? "Prochain endormissement" : "Prochaine sieste" },
       h("div", { class: "stack", vars: { gap: "4px", "min-width": "0" } },
         h("span", { class: "k", text: night ? "Endormissement estimé" : "Prochaine sieste estimée" }),
@@ -2886,7 +2974,7 @@
   function sheetSleepDetail(day) {
     var rows = evTouching(isSleep);
     sheetDetail({ title: "Sommeil", day: day, rows: rows,
-      sub: function (n, gs) { var m = gs.reduce(function (s, g) { return s + minutesIn(g.rows, g.d, g.d + DAY_MS); }, 0); return day != null ? n + " sommeil" + (n > 1 ? "s" : "") + " · " + dur(m) + " au total" : "Repère 14 à 17 h par 24 h (0 à 3 mois)"; },
+      sub: function (n, gs) { var m = gs.reduce(function (s, g) { return s + minutesIn(g.rows, g.d, g.d + DAY_MS); }, 0); return day != null ? n + " sommeil" + (n > 1 ? "s" : "") + " · " + dur(m) + " au total" : prem(S.child) ? "7 derniers jours" : "Repère 14 à 17 h par 24 h (0 à 3 mois)"; },
       stats: day != null ? null : function (gs) {
         var per = gs.filter(function (g) { return g.rows.length; }).map(function (g) { return minutesIn(g.rows, g.d, g.d + DAY_MS); });
         var longest = 0; gs.forEach(function (g) { g.rows.forEach(function (e) { longest = Math.max(longest, (evEnd(e) - new Date(e.started_at)) / 60000); }); });
@@ -2897,7 +2985,7 @@
   function sheetFeedDetail(day) {
     sheetDetail({ title: "Repas", day: day, rows: evTouching(isFeed),
       sub: function (n, gs) {
-        if (day == null) return "Repère 8 à 12 repas par 24 h (premier mois)";
+        if (day == null) return prem(S.child) ? "7 derniers jours" : "Repère 8 à 12 repas par 24 h (premier mois)";
         var br = gs[0].rows.filter(function (e) { return e.type === "feed.breast" && e.ended_at; }), ml = gs[0].rows.reduce(function (s, e) { return s + (e.type === "feed.bottle" && e.data && e.data.ml || 0); }, 0);
         return n + " repas" + (br.length ? " · " + dur(minutesIn(br, -Infinity, Infinity)) + " au sein" : "") + (ml ? " · " + ml + NB + "ml au biberon" : "");
       },
@@ -2916,7 +3004,7 @@
       rows: function (a, b) { return diapersIn(a, b, mode).sort(byStart); },
       sub: function (n) {
         if (day != null) { var l = diapersIn(day, day + DAY_MS, "all"), wet = l.filter(DIAPER_MODE.wet[1]).length, poo = l.filter(DIAPER_MODE.poo[1]).length; return l.length + " couche" + (l.length > 1 ? "s" : "") + " : " + wet + " mouillée" + (wet > 1 ? "s" : "") + ", " + poo + " avec selles"; }
-        return n + " au total" + (mode === "wet" ? " · repère 6 à 8 mouillées par jour" : "");
+        return n + " au total" + (mode === "wet" && !prem(S.child) ? " · repère 6 à 8 mouillées par jour" : "");
       },
       stats: day != null ? null : function (gs) {
         var per = gs.map(function (g) { return g.rows.length; }), seen = gs.map(function (g, i) { return [g.rows.length, g.d]; }).filter(function (x) { return x[0] > 0; });
@@ -3052,6 +3140,7 @@
     S.events.forEach(function (e) { if (e.type === "feed.breast" && e.ended_at) { var m = (new Date(e.ended_at) - new Date(e.started_at)) / 60000; if (e.data.side === "left") left += m; else if (e.data.side === "right") right += m; else { left += m / 2; right += m / 2; } } });
     var stat = function (v, l) { return h("div", null, h("b", { text: v }), h("span", { text: l })); };
 
+    var pr = prem(S.child);
     // Couches : mouillées, selles ou toutes, au choix
     function diaperCard() {
       var mode = TR.diaper, vals = days.map(function (d) { return diapersIn(d, d + DAY_MS, mode).length; });
@@ -3062,7 +3151,7 @@
       }) : null;
       var wet = mode === "wet";
       var card = barChart({ title: "Couches", cls: mode === "poo" ? "selles" : "couche", days: days, values: vals, stack: stack, max: wet ? Math.max(10, Math.max.apply(null, vals)) : Math.max(mode === "all" ? 8 : 5, Math.max.apply(null, vals) + 1),
-        band: wet ? [6, 8] : null, bandLabel: "repère 6 à 8", low: wet, avg: mean(vals),
+        band: wet && !pr ? [6, 8] : null, bandLabel: "repère 6 à 8", low: wet && !pr, avg: mean(vals),
         fmt: function (x) { return dec(x) + (wet ? " mouillées" : mode === "poo" ? " selles" : " / jour"); }, fmtDay: function (x) { return x + (wet ? " mouillées" : mode === "poo" ? " avec selles" : " couches"); },
         head: segPick([["wet", "Mouillées"], ["poo", "Selles"], ["all", "Toutes"]], mode, function (m) { TR.diaper = m; lsSet("gloups.trDiaper", m); track("action", "couches_" + m); card.replaceWith(diaperCard()); }, "tr-seg"),
         onDay: function (i) { sheetDiaperDetail(days[i]); }, onAll: function () { sheetDiaperDetail(null); },
@@ -3142,9 +3231,12 @@
       h("span", { class: "eyebrow", text: S.child.first_name + " · 7 derniers jours" }),
       h("h1", { class: "title-l", text: "Tendances" }),
       rhythmCard(days),
-      barChart({ title: "Sommeil / 24 h", cls: "sommeil", days: days, values: sleepH, max: 20, band: [14, 17], bandLabel: "repère 14 à 17 h", avg: mean(sleepH), fmt: function (x) { return dur(x * 60); },
+      pr ? h("section", { class: "card prem-note" }, h("b", { text: "Pas de zone de repère ici" }),
+        h("p", { class: "small", text: "Les repères habituels concernent les bébés nés à terme. Suivez les consignes de l'équipe qui suit " + S.child.first_name + "." }),
+        h("button", { type: "button", class: "btn small", onclick: function () { sheetPremInfo(S.child); }, text: "Repères officiels" })) : null,
+      barChart({ title: "Sommeil / 24 h", cls: "sommeil", days: days, values: sleepH, max: 20, band: pr ? null : [14, 17], bandLabel: "repère 14 à 17 h", avg: mean(sleepH), fmt: function (x) { return dur(x * 60); },
         onDay: function (i) { sheetSleepDetail(days[i]); }, onAll: function () { sheetSleepDetail(null); } }),
-      barChart({ title: "Repas / 24 h", cls: "repas", days: days, values: feeds, max: 15, band: [8, 12], bandLabel: "repère 8 à 12", avg: mean(feeds), fmt: dec, fmtDay: function (x) { return x + " repas"; },
+      barChart({ title: "Repas / 24 h", cls: "repas", days: days, values: feeds, max: 15, band: pr ? null : [8, 12], bandLabel: "repère 8 à 12", avg: mean(feeds), fmt: dec, fmtDay: function (x) { return x + " repas"; },
         onDay: function (i) { sheetFeedDetail(days[i]); }, onAll: function () { sheetFeedDetail(null); },
         extra: h("div", { class: "stats" },
           stat(mean(breastMin) ? dur(mean(breastMin)) : "-", "au sein / jour"),
@@ -3163,7 +3255,7 @@
       signsCard(canWrite),
       foodBookCard(),
       notesCard(canWrite),
-      h("p", { class: "small muted", text: "Repères indicatifs, à discuter avec la sage-femme ou le pédiatre. Sommeil : National Sleep Foundation (0 à 3 mois). Repas : AFPA, premier mois. Couches : Manuel MSD." })));
+      pr ? h("p", { class: "small muted", text: "Ces courbes montrent vos saisies, sans comparaison avec d'autres bébés. Montrez-les au pédiatre ou à l'équipe qui suit " + S.child.first_name + "." }) : h("p", { class: "small muted", text: "Repères indicatifs, à discuter avec la sage-femme ou le pédiatre. Sommeil : National Sleep Foundation (0 à 3 mois). Repas : AFPA, premier mois. Couches : Manuel MSD." })));
     appEl.append(dock("tendances", canWrite));
   }
 
@@ -3230,12 +3322,12 @@
   }
   function divOn(c) {
     if (!c) return false;
-    var m = divMode(c); if (m === "on") return true; if (m === "off") return false;
+    var m = divMode(c); if (m === "on") return true; if (m === "off" || prem(c)) return false;
     var f = fourMonths(c); return !!f && Date.now() >= f.getTime();
   }
   // Jours avant les 4 mois, pendant les 2 dernières semaines seulement (bulle en pointillés, carte d'accueil)
   function divSoon(c) {
-    if (!c || divMode(c) !== "auto" || divOn(c)) return null;
+    if (!c || divMode(c) !== "auto" || divOn(c) || prem(c)) return null;
     var f = fourMonths(c); if (!f) return null;
     var d = Math.ceil((f - startOfDay(new Date())) / DAY_MS);
     return d >= 1 && d <= 14 ? d : null;
@@ -3387,6 +3479,60 @@
         h("button", { class: "btn primary", onclick: async function () { if (await setDivMode(c, "on")) route(); }, text: "Activer maintenant" }),
         h("button", { class: "btn", onclick: hide, text: "J'attends 4 mois" })));
   }
+  /* Prématuré : jamais d'activation automatique. À 4 mois (âge réel), une carte, une seule fois, renvoie vers le médecin. */
+  var SPF_SOLIDES = "https://www.santepubliquefrance.fr/sites/default/files/cadic_files/documents/spf00003853.pdf";
+  function premQuote() {
+    return h("blockquote", { class: "prem-quote" }, "« à partir de 4 mois ou un peu plus tard, en particulier si votre enfant est prématuré. Si c'est votre cas, demandez un avis médical. »",
+      h("a", { href: SPF_SOLIDES, target: "_blank", rel: "noopener", text: "Santé publique France" }));
+  }
+  function premSolidCard(canWrite) {
+    var c = S.child; if (!prem(c) || !canWrite || S.role !== "parent" || divOn(c) || famGet("divcard", c.id)) return null;
+    if (Date.now() < fourMonths(c).getTime()) return null;
+    var hide = function () { famSet("divcard", c.id, true).then(function () { route(); }); };
+    return h("section", { class: "card div-card" },
+      h("div", { class: "div-head" }, h("span", { class: "div-ic", "aria-hidden": "true" }, icon("spoon", 22)),
+        h("span", { class: "grow" }, h("span", { class: "k", text: "Diversification" }), h("b", { text: "À décider avec son médecin" }))),
+      premQuote(),
+      h("div", { class: "big2" },
+        h("button", { class: "btn primary", onclick: function () { sheetDivPrem(c); }, text: "J'ai son accord" }),
+        h("button", { class: "btn", onclick: hide, text: "Plus tard" })));
+  }
+  function sheetDivPrem(c) {
+    c = c || S.child;
+    openSheet("Diversification", h("div", { class: "stack div-early" },
+      h("h3", { class: "title-l", text: "Le médecin est d'accord ?" }),
+      premQuote(),
+      h("p", { class: "small muted div-note", text: "Vous pourrez changer d'avis dans la fiche de " + c.first_name + ", rubrique Diversification." }),
+      h("button", { class: "btn primary full", onclick: async function () { if (await setDivMode(c, "on")) { closeSheet(); route(); } }, text: "Oui, activer les repas solides" }),
+      h("button", { class: "btn full", onclick: function () { closeSheet(); }, text: "Pas encore" })));
+  }
+  // Alarme du repas : pour un prématuré, Gloups ne propose aucun délai, le parent saisit la consigne reçue
+  function sheetPremDelay(done) {
+    var o = {}; for (var m = 120; m <= 300; m += 15) o[m] = dur(m);
+    var f = selectField("Délai après le repas", o, "Choisir");
+    openSheet("Alarme du prochain repas", h("div", { class: "stack" },
+      h("p", { text: "Quel délai vous a indiqué l'équipe qui suit " + S.child.first_name + " ? Gloups n'en propose pas pour un bébé prématuré." }), f.el,
+      h("button", { class: "btn primary full", onclick: function () { var v = parseInt(f.value(), 10); if (!v) { toast("Choisissez un délai.", { error: true }); return; } closeSheet(); done(v); }, text: "Régler l'alarme" })));
+  }
+  /* Repères officiels : mêmes textes pour tous les prématurés, une source publique par ligne. Aucun conseil calculé. */
+  var PREM_INFO = [
+    ["Deux âges", "L'âge corrigé se compte à partir de 40 semaines d'aménorrhée. Il sert à suivre son développement jusqu'à 2 ans.", "Haute Autorité de santé", "https://www.has-sante.fr/upload/docs/application/pdf/2020-03/reco299_recommandations_reperage_tnd_mel_v2.pdf"],
+    ["Vaccins", "Ils se font à l'âge réel, dès 2 mois, sans tenir compte du terme.", "Vaccination Info Service", "https://professionnels.vaccination-info-service.fr/Recommandations-vaccinales-specifiques/Personnes-exposees-a-des-risques-specifiques/Prematures"],
+    ["Repas solides", "À partir de 4 mois ou un peu plus tard, après un avis médical.", "Santé publique France", SPF_SOLIDES],
+    ["Couchage", "Sur le dos, dans la chambre des parents les 6 premiers mois, entre 18 et 20 °C.", "Assurance maladie", "https://www.ameli.fr/assure/sante/bons-gestes/bebe/coucher-bebe"]
+  ];
+  function sheetPremInfo(c) {
+    var p = prem(c); if (!p) return;
+    openSheet("Bébé prématuré", h("div", { class: "stack prem-info" },
+      h("div", { class: "prem-ages" },
+        h("div", null, h("span", { text: "Âge réel" }), h("b", { text: ageText(p.days) })),
+        h("div", null, h("span", { text: p.corr > 0 ? "Âge corrigé" : "Aujourd'hui" }), h("b", { text: p.corr > 0 ? ageText(p.corr) : p.sa + NB + "SA" })),
+        h("div", null, h("span", { text: "Naissance" }), h("b", { text: termText(p.term) }))),
+      PREM_INFO.map(function (x) {
+        return h("section", { class: "prem-fact" }, h("b", { text: x[0] }), h("p", { text: x[1] }), h("a", { href: x[3], target: "_blank", rel: "noopener", text: x[2] }));
+      }),
+      h("p", { class: "small muted", text: "Repas, quantités, sommeil : Gloups n'affiche aucun chiffre pour un bébé prématuré. Suivez les consignes de l'équipe médicale." })));
+  }
   // Le lendemain d'une première fois : « Une réaction depuis ? »
   function reactionCard(canWrite) {
     if (!canWrite) return null;
@@ -3498,16 +3644,18 @@
 
   // Fiche de l'enfant : Automatique dès 4 mois / Activée / Désactivée
   function divSetting(c) {
-    var mode = divMode(c), seg = h("div", { class: "seg div-seg", role: "group", "aria-label": "Diversification" }), note = h("p", { class: "small muted" });
+    var pr = !!prem(c), choices = pr ? [["off", "En attente"], ["on", "Activée"]] : [["auto", "Auto", "dès 4 mois"], ["on", "Activée"], ["off", "Désactivée"]];
+    var mode = pr && divMode(c) !== "on" ? "off" : divMode(c), seg = h("div", { class: "seg div-seg", role: "group", "aria-label": "Diversification" }), note = h("p", { class: "small muted" });
     function draw() {
-      fill(seg, [["auto", "Auto", "dès 4 mois"], ["on", "Activée"], ["off", "Désactivée"]].map(function (o) {
+      fill(seg, choices.map(function (o) {
         return h("button", { type: "button", "aria-pressed": mode === o[0] ? "true" : "false", onclick: async function () {
           var was = mode; mode = o[0]; draw();
           if (!(await setDivMode(c, mode, true))) { mode = was; draw(); }
         } }, o[1], o[2] ? h("small", { text: o[2] }) : null);
       }));
       var f = fourMonths(c), before = f && Date.now() < f.getTime();
-      note.textContent = mode === "off" ? "La bulle « Solide » n'apparaît pas. Les repas déjà notés restent dans le carnet."
+      note.textContent = pr ? (mode === "on" ? "Les repas solides sont disponibles dans le bouton +, Repas." : "Pour un bébé prématuré, rien ne s'active tout seul. Activez les repas solides après un avis médical.")
+        : mode === "off" ? "La bulle « Solide » n'apparaît pas. Les repas déjà notés restent dans le carnet."
         : mode === "on" ? (before ? "Activée avant 4 mois : à faire seulement sur conseil du médecin." : "Les repas solides sont disponibles dans le bouton +, Repas.")
         : before ? "Les repas solides apparaîtront le " + fourLabel(c) + ", aux 4 mois de " + c.first_name + "." : "Les repas solides sont disponibles depuis les 4 mois de " + c.first_name + ".";
     }
@@ -3926,8 +4074,8 @@
   }
   function pediatre(k, A, ins) {
     var c = S.child, nm = SIGNS[k][0].toLowerCase(), notes = A.hits.filter(function (e) { return e.data.note; }).slice(-5);
-    var lines = ["Gloups · " + c.first_name + (ageLabel(c) ? " (" + ageLabel(c) + ")" : "") + " · " + SIGNS[k][0] + " sur 14 jours", "",
-      A.hits.length + " " + nm + " notés, " + A.ans.length + " repas renseignés, " + A.none + " « rien à signaler »."];
+    var lines = ["Gloups · " + c.first_name + (ageLabel(c) ? " (" + ageLabel(c) + ")" : "") + " · " + SIGNS[k][0] + " sur 14 jours"].concat(prem(c) ? ["Naissance à " + termText(c.birth_term_days)] : [], "",
+      A.hits.length + " " + nm + " notés, " + A.ans.length + " repas renseignés, " + A.none + " « rien à signaler ».");
     Object.keys(A.groups).forEach(function (g) { var l = A.groups[g]; lines.push("- " + g + " : " + pc100(A.rate(l)) + " des repas suivis d'un " + nm + " (" + l.length + " repas)"); });
     if (A.gaps.length) lines.push("Délai après le repas : médiane " + Math.round(A.gaps.slice().sort(function (a, b) { return a - b; })[Math.floor(A.gaps.length / 2)]) + " min.");
     if (ins.length) { lines.push("", "Pistes :"); ins.forEach(function (x) { lines.push("- " + x[1]); }); }
@@ -4795,8 +4943,11 @@
     appEl.append(dock("famille", S.role !== "lecture"));
   }
   async function addChild(vals) {
-    var r = await sb.from("children").insert({ family_id: S.family.id, first_name: vals.child, birth_date: vals.born ? vals.date : null, due_date: vals.born ? null : vals.date, color: vals.color }).select().single();
+    var row = { family_id: S.family.id, first_name: vals.child, birth_date: vals.born ? vals.date : null, due_date: vals.born ? null : vals.date, color: vals.color };
+    if (vals.term) row.birth_term_days = vals.term;
+    var r = await sb.from("children").insert(row).select().single();
     if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+    if (vals.term) { var ps = await premSolid(r.data, true); if (ps.error) toast(errMsg(ps.error), { error: true }); }
     closeSheet(); lsSet("gloups.child", r.data.id); await boot(true);
   }
 
@@ -5370,6 +5521,7 @@
             nextLo: nn ? new Date(Math.max(nowMs, nn.lo.getTime())).toISOString() : null,
             nextHi: nn ? new Date(nn.hi.getTime()).toISOString() : null,
             breast: !!lastBreast, nextSide: lastBreast === "left" ? "d" : "g" };
+          if (prem(S.child)) day.prem = true;   // lu par la carte iPhone à partir de l'app qui contient le mode
           if (S.child.birth_date) day.ageDays = Math.max(0, Math.floor((nowMs - new Date(S.child.birth_date + "T12:00:00").getTime()) / 86400000));
           var lastBottle = mine.find(function (e) { return e.type === "feed.bottle" && e.data && e.data.ml != null; });
           if (lastBottle) { day.bottleMl = Math.round(+lastBottle.data.ml) || null; if (lastBottle.data.milk === "breastmilk" || lastBottle.data.milk === "formula") day.milk = lastBottle.data.milk; }
@@ -5440,7 +5592,8 @@
           carte: {
             child: S.child.first_name, childId: S.child.id, familyId: S.family.id,
             feedAt: feed ? ms(feed.ended_at) : null, feedLabel: feed ? (feed.type === "feed.bottle" && feed.data && feed.data.ml != null ? "Biberon " + feed.data.ml + NB + "ml" : label(feed).replace("Tétée ", "Sein ")) : null,
-            bottleMl: bottle ? Math.max(30, Math.min(330, Math.round(+bottle.data.ml / 10) * 10)) : usual,
+            // Prématuré : ni quantité selon l'âge, ni arrondi vers le haut d'un petit biberon ; la carte propose alors le sein seulement
+            bottleMl: prem(S.child) && !(bottle && +bottle.data.ml >= 30) ? null : bottle ? Math.max(30, Math.min(330, Math.round(+bottle.data.ml / 10) * 10)) : usual,
             milk: bottle && (bottle.data.milk === "breastmilk" || bottle.data.milk === "formula") ? bottle.data.milk : null,
             nextSide: side && side.data.side === "left" ? "right" : "left",
             breast: runB ? { id: runB.id, side: runB.data && runB.data.side || "both", at: ms(runB.started_at) } : null,

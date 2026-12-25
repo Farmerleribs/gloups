@@ -102,6 +102,19 @@
     { id: CH, family_id: F, first_name: "Auguste", color: "#2B7262", birth_date: new Date(NOW - (has("div5") ? 150 : has("div14") ? 112 : 30) * 864e5).toISOString().slice(0, 10), due_date: null },
     { id: CH2, family_id: F, first_name: "Jules", color: "#5A50A0", birth_date: new Date(NOW - 30 * 864e5).toISOString().slice(0, 10), due_date: null }
   ];
+  // Prématuré : fx=prema (interrupteur de config.js), terme en jours d'aménorrhée (fx=t224 = 32 SA), âge réel en jours (fx=a90),
+  // sm… = nombre de sommeils gardés, div… = réglage de diversification déjà posé
+  function fxNum(k) { var m = FX.map(function (x) { return new RegExp("^" + k + "(\\d+)$").exec(x); }).filter(Boolean)[0]; return m ? +m[1] : null; }
+  if (has("prema")) { var pcfg; Object.defineProperty(window, "GLOUPS_CONFIG", { configurable: true, get: function () { return pcfg; }, set: function (v) { v.prema = true; if (has("alarme")) v.channel = "beta"; pcfg = v; } }); }
+  if (fxNum("a") != null && CHILDREN[0]) { var bd0 = new Date(NOW - fxNum("a") * 864e5); CHILDREN[0].birth_date = bd0.getFullYear() + "-" + String(bd0.getMonth() + 1).padStart(2, "0") + "-" + String(bd0.getDate()).padStart(2, "0"); }
+  if (fxNum("t") != null && CHILDREN[0]) CHILDREN[0].birth_term_days = fxNum("t");
+  if (fxNum("t2x") != null && CHILDREN[1]) CHILDREN[1].birth_term_days = fxNum("t2x");
+  if (fxNum("sm") != null) { var keep = fxNum("sm"); events = events.filter(function (e) { return e.type !== "sleep" || e.ended_at && keep-- > 0; }); }
+  if (has("sansbib")) events = events.filter(function (e) { return e.type !== "feed.bottle"; });
+  if (has("seul")) CHILDREN = CHILDREN.slice(0, 1);
+  var SET = null, NEWFAM = null;
+  if (has("divon") || has("divoff")) SET0("diversif", has("divon") ? "on" : "off");
+  function SET0(k, v) { SET = SET || { twins: true, health_consent: { at: "2026-12-01T10:00:00Z", by: "u1" } }; SET[k] = {}; SET[k][CH] = v; }
   var USER = { id: U, aud: "authenticated", role: "authenticated", email: "test@example.com", app_metadata: { provider: "google" }, user_metadata: { full_name: "Axel Test" }, created_at: "2026-11-16T00:00:00Z" };
 
   // ---------- Stockage local : session, visite déjà faite ----------
@@ -180,6 +193,11 @@
     if (has_("/auth/v1/")) return json({});
     if (has_("/functions/v1/")) return json({ ok: true, synced: 1, members: 1, errors: 0 });
     // Fonctions (RPC)
+    if (has("creer") && has_("/rest/v1/rpc/api_v1_create_family")) {
+      NEWFAM = body.p_family_name; CHILDREN = [{ id: CH, family_id: F, first_name: body.p_child_first_name, color: body.p_child_color, birth_date: body.p_child_birth_date, due_date: body.p_child_due_date }];
+      return ok(F);
+    }
+    if (has_("/rest/v1/families") && method === "PATCH" && body && body.settings) { SET = body.settings; return ok([]); }
     if (has_("/rest/v1/rpc/api_admin_is_admin")) return ok(true);
     if (has_("/rest/v1/rpc/api_v1_gcal_status")) return ok({ family: "Famille Test", members: [{ user_id: U, connected: false, last_sync_at: null, error: null }, { user_id: C2, connected: false, last_sync_at: null, error: null }] });
     if (has_("/rest/v1/rpc/api_v1_feedback_state")) return ok(has("avis") ? { prompt: {}, sent: 0, account_days: 5 } : { prompt: {}, sent: 1, account_days: 5 });
@@ -213,7 +231,7 @@
       return ok(ml.slice().sort(function (a, b) { return a.measured_at < b.measured_at ? 1 : -1; }));
     }
     if (has_("/rest/v1/profiles")) return ok([{ id: U, first_name: "Axel" }]);
-    if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: has("noconsent") ? { twins: true } : Object.assign({ twins: true, health_consent: { at: "2026-12-01T10:00:00Z", by: "u1" } }, has("obs") ? { suivi: (function () { var o = {}; o[CH] = { reflux: { from: iso(60 * 24 * 8), days: 14, stop7: true } }; return o; })(), milks: ["Infantile AR"] } : {}) } }]);
+    if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") && !NEWFAM ? [] : [{ family_id: F, role: has("proche") ? "proche" : "parent", status: "active", families: { id: F, name: NEWFAM || "Famille Test", timezone: "Europe/Paris", settings: SET ? SET : has("noconsent") ? { twins: true } : Object.assign({ twins: true, health_consent: { at: "2026-12-01T10:00:00Z", by: "u1" } }, has("obs") ? { suivi: (function () { var o = {}; o[CH] = { reflux: { from: iso(60 * 24 * 8), days: 14, stop7: true } }; return o; })(), milks: ["Infantile AR"] } : {}) } }]);
     if (has_("/rest/v1/family_members")) return ok([{ user_id: U, role: "parent", status: "active", profiles: { first_name: "Axel" } }, { user_id: C2, role: "parent", status: "active", profiles: { first_name: "Capucine" } }]);
     if (has_("/rest/v1/event_photos")) {
       window.__qaPhotos = window.__qaPhotos || {};
@@ -222,6 +240,9 @@
       var pid = eqParam(path, "event_id"); return ok(window.__qaPhotos[pid] ? [{ photo: window.__qaPhotos[pid] }] : []);
     }
     if (has_("/rest/v1/children")) {
+      if (has("colonne") && body && JSON.stringify(body).indexOf("birth_term_days") >= 0) return json({ code: "PGRST204", message: "Could not find the 'birth_term_days' column of 'children' in the schema cache" }, 400);
+      if (method === "POST") { var nk = (Array.isArray(body) ? body : [body]).map(function (k) { return Object.assign({ id: "dddddddd-0000-0000-0000-00000000000" + (++nid) }, k); }); CHILDREN = CHILDREN.concat(nk); return ok(nk); }
+      if (method === "PATCH" && eqParam(path, "family_id")) { CHILDREN.forEach(function (x) { Object.assign(x, body); }); return ok(CHILDREN); }
       if (method === "PATCH") { var cid = eqParam(path, "id"); var crow = CHILDREN.filter(function (x) { return x.id === cid; })[0] || CHILDREN[0]; Object.assign(crow, body); return ok([crow]); }
       return ok(CHILDREN);
     }

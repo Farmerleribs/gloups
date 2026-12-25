@@ -22,7 +22,7 @@
   window.GLOUPS_ALARME = function (app) {
     const h = app.h;
     /* ---------- Réglages et calcul de l'heure ---------- */
-    const st = { opt: true, on: false, m: 210, from: "fin", tone: 0, vol: 3, ramp: true, child: null, name: "", at: null, snz: null, done: null, meal: null, one: null, w0: 22 * 60, w1: 9 * 60 };
+    const st = { opt: true, on: false, m: 210, from: "fin", tone: 0, vol: 3, ramp: true, child: null, name: "", at: null, snz: null, done: null, meal: null, one: null, cons: null, w0: 22 * 60, w1: 9 * 60 };
     try {
       const o = JSON.parse(app.lsGet(KEY) || "{}");
       Object.keys(st).forEach((k) => { if (o && k in o && (st[k] === null || typeof o[k] === typeof st[k])) st[k] = o[k]; });
@@ -191,7 +191,10 @@
       if (document.fonts && document.fonts.load) document.fonts.load('600 36px "Google Sans Flex"').then(() => paint(), () => {});
     }
     function openDock(first) {
-      if (!live() || op.t) return; unlock(); compute(); pos.set((st.m - LO) / (HI - LO)); op.to(1, 9.5, 0.8); fly.to(1, 7.5, 0.84); tick.set(0); tick.to(1);
+      if (!live() || op.t) return;
+      // Prématuré : pas de délai proposé, on demande d'abord celui donné par l'équipe médicale (une fois par enfant)
+      if (app.prem && app.prem() && st.cons !== app.childId()) { app.askDelay((m) => { st.cons = app.childId(); setM(m); save(); setTimeout(() => openDock(false), 400); }); return; }
+      unlock(); compute(); pos.set((st.m - LO) / (HI - LO)); op.to(1, 9.5, 0.8); fly.to(1, 7.5, 0.84); tick.set(0); tick.to(1);
       if (first && !calm) { col.forEach((c) => c.set(0)); setTimeout(() => { if (op.t) digits(st.m).forEach((d, i) => col[i].to(d)); }, 300); }
       labels(); later(first ? 9000 : 7000, () => shutDock());
     }
@@ -353,7 +356,7 @@
       // Rappelé à chaque rendu de l'app, quel que soit l'écran
       sync() { if (!st.opt || !able || drag) return; const moved = compute(); on.to(mine() ? 1 : 0); if (!live() && op.t) { clearTimeout(fold); op.set(0); fly.set(0); } labels(); if (moved && live()) ripple({}); wake(); },
       // Minuteur de sommeil lancé sur cet appareil : la nuit, il se déplie une fois pour proposer l'alarme
-      asks: () => st.opt && able && !!MOON && night(Date.now()) && !(mine() && st.at),
+      asks: () => !(app.prem && app.prem() && st.cons !== app.childId()) && st.opt && able && !!MOON && night(Date.now()) && !(mine() && st.at),
       propose() { const o = meal(); if (!this.asks() || !o || (!o.run && (st.from === "fin" ? o.end : o.start) + HI * MIN <= Date.now())) return; setTimeout(() => { if (live() && !full && this.asks()) { app.track("action", "alarme_proposee"); openDock(true); } }, 720); },
       // La pastille du sommeil en cours reçoit le tiroir, la petite lune et l'heure de l'alarme
       pill(el) {
