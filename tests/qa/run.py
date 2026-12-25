@@ -671,8 +671,8 @@ def run_all(d, rv):
     BIB = 'main .item[data-type="feed.bottle"]'
     E = {}
     def first_ml():
-        # La ligne modifiée est retrouvée par son heure (la liste peut se réordonner)
-        txt = js("(function (w) { var r = Array.prototype.find.call(document.querySelectorAll('main .item[data-type=\"feed.bottle\"]'), function (x) { return !w || x.querySelector('.when').textContent === w; }); return r ? r.querySelector('.what b').textContent : ''; })(arguments_[0])", E.get("when") or "")
+        # La ligne modifiée est retrouvée par son heure (la liste peut se réordonner) ; la quantité est à droite sur l'accueil, dans le nom ailleurs
+        txt = js("(function (w) { var r = Array.prototype.find.call(document.querySelectorAll('main .item[data-type=\"feed.bottle\"]'), function (x) { return !w || x.querySelector('.when').textContent === w; }); return r ? r.textContent : ''; })(arguments_[0])", E.get("when") or "")
         m = re.search(r"(\d+)\s*ml", txt or "")
         return int(m.group(1)) if m else None
     def hold_open(sel, E=E):
