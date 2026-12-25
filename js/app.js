@@ -876,6 +876,38 @@
           step(3, false, null, "Gloups s'installe sur votre écran"))),
       h("div", { class: "wl-foot wl-in", vars: { "--d": "1.2s" } }, googleButton(), legal())));
   }
+  // Le proche vient de rejoindre la famille : on le lui dit, et l'app est proposée sans mode d'emploi
+  function screenJoined() {
+    var k = "joined:" + S.family.id, cur = appEl.querySelector("main.wl");
+    if (cur && cur.getAttribute("data-k") === k) return;
+    var kids = S.children.map(function (c) { return c.first_name; });
+    kids = kids.length < 2 ? kids.join("") : kids.slice(0, -1).join(", ") + " et " + kids[kids.length - 1];
+    var android = /Android/.test(navigator.userAgent), store = wantsAppStore() && isIOS(), card = null;
+    if (store) {
+      // L'App Store est proposé ici : la pop-up ne le redemande pas dans la foulée
+      var st = asInviteState();
+      if (!st.done) lsSet(ASI.KEY, JSON.stringify({ n: (st.n || 0) + 1, at: Date.now() }));
+      card = [h("b", { class: "title-m", text: "Gloups sur votre iPhone" }),
+        h("span", { class: "small muted", text: "L'app est gratuite. Connectez-vous avec le même compte Google." }), appStoreBadge("bienvenue")];
+    } else if (android) {
+      card = [h("b", { class: "title-m", text: "Gloups sur votre téléphone" }),
+        h("span", { class: "small muted", text: "Une icône sur l'écran d'accueil, et le carnet s'ouvre en un geste." }),
+        h("button", { class: "btn full", type: "button", onclick: async function () {
+          if (!S.deferredInstall) { toast("Menu ⋮ puis « Ajouter à l'écran d'accueil »."); return; }
+          S.deferredInstall.prompt(); await S.deferredInstall.userChoice; S.deferredInstall = null;
+        }, text: "Ajouter l'icône" })];
+    }
+    mount(h("main", { class: "wl joined", "data-k": k },
+      h("div", { class: "wl-hero inv" },
+        wlStars([[40, 70, 1.6, 0, 3.2], [120, 40, 1.2, .8, 2.6], [300, 56, 1.5, .3, 4], [356, 150, 1.3, 1.4, 3.4], [26, 200, 1.4, .6, 2.9], [340, 290, 1.2, 1.1, 3.8]]),
+        h("div", { class: "wl-center" },
+          h("div", { class: "wl-pop" }, h("div", { class: "wl-baby" }, wlBaby(140, true)), h("span", { class: "wl-ok", "aria-hidden": "true" }, icon("check", 20))),
+          h("h1", { class: "wl-title s wl-in", vars: { "--d": ".35s" } }, "Bienvenue", h("br"), "dans la famille"),
+          h("p", { class: "wl-tag s wl-in", vars: { "--d": ".5s" }, text: (kids ? "Vous suivez maintenant " + kids : "Vous avez rejoint " + S.family.name) + (S.invitedBy ? " avec " + S.invitedBy : "") + "." }))),
+      card ? h("div", { class: "wl-card inv wl-in", vars: { "--d": ".65s" } }, card) : null,
+      h("div", { class: "wl-foot wl-in", vars: { "--d": ".8s" } },
+        h("button", { class: "btn primary full", type: "button", onclick: function () { location.hash = "#/"; }, text: "Ouvrir le carnet" }))));
+  }
   // Juste après la connexion, avant de créer ou rejoindre une famille
   function screenHello() {
     var cur = appEl.querySelector("main.wl.hello");
@@ -1067,8 +1099,10 @@
           var a = await sb.rpc("api_v1_accept_invitation", { p_code: code });
           if (a.error) { e.target.disabled = false; toast(errMsg(a.error), { error: true }); return; }
           lsSet("gloups.invite", null); lsSet("gloups.family", a.data);
+          // Adresse posée avant le chargement : on arrive directement sur la bienvenue, sans voir passer l'accueil
+          S.invitedBy = inv.invited_by || "";
+          if (!isStandalone()) history.replaceState(null, "", "#/bienvenue");
           await boot(true);
-          if (!isStandalone()) location.hash = "#/installer";
         }, text: "Rejoindre la famille" })));
     }
     // Arrivée par le lien : la famille s'affiche tout de suite, il ne reste qu'à toucher « Rejoindre la famille »
@@ -5072,7 +5106,7 @@
       var card = function (title, sub) { return h("section", { class: "card" }, h("div", { class: "row between" }, h("b", { text: title }), sub ? h("span", { class: "small muted", text: sub }) : null), Array.prototype.slice.call(arguments, 2)); };
       var pc = d.per_child_day_7d || {}, ret = d.retention_7d || {}, ev = d.events || {}, use = d.usage_30d || {}, inv = d.invitations_30d || {}, hl = d.health_30d || {};
       var AGE = { a_naitre: "à naître", m0_1: "0-1 mois", m1_3: "1-3 mois", m3_6: "3-6 mois", m6_12: "6-12 mois", plus_1an: "1 an et +" };
-      var SCREEN = { accueil: "Aujourd'hui", journal_jour: "Journal jour", journal_semaine: "Journal semaine", journal_mois: "Journal mois", tendances: "Tendances", famille: "Famille", installer: "Installation", admin: "Tableau de bord" };
+      var SCREEN = { accueil: "Aujourd'hui", journal_jour: "Journal jour", journal_semaine: "Journal semaine", journal_mois: "Journal mois", tendances: "Tendances", famille: "Famille", bienvenue: "Bienvenue d'un proche", installer: "Installation", admin: "Tableau de bord" };
       var FAB = { repas: "Repas", sommeil: "Sommeil", couche: "Couche", pleurs: "Pleurs", plus: "Plus", g: "Sein gauche", d: "Sein droit", biberon: "Biberon", tirelait: "Tire-lait", pipi: "Pipi", selles: "Selles", deux: "Pipi + selles", bain: "Bain", temp: "Température", poids: "Poids", note: "Note" };
       var fbc = {}; Object.keys(d.families_by_children || {}).forEach(function (k) { fbc[k] = d.families_by_children[k]; });
       var body = [
@@ -5438,6 +5472,7 @@
     else if (r === "reglages") screenSettings();
     else if (r === "google-agenda") screenGcal();
     else if (r === "installer") screenInstall();
+    else if (r === "bienvenue") screenJoined();
     else if (r === "admin" && S.isAdmin) screenAdmin();
     else { screenHome(); if (!TOUR.on) setTimeout(function () { if (!location.hash.replace(/^#\/?/, "")) startTour(false); }, 900 + openingLeft()); }
     if (ENTER) { if (trendsEnter) trendsPrev = prevIdx; else afterEnter(r, prevIdx); }
