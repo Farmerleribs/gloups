@@ -753,18 +753,25 @@
     var t = q.toString();
     return location.origin + location.pathname + (t ? "?" + t : "");
   }
-  function copyOut() {
-    var u = outUrl();
-    var done = function () { toast(isIOS() ? "Lien copié. Collez-le dans Safari." : "Lien copié. Collez-le dans votre navigateur."); track("action", "inapp_copie"); };
+  // Copie avec repli pour les navigateurs sans presse-papiers moderne ; si tout échoue, le texte s'affiche
+  function copyText(txt, okMsg, failMsg) {
+    var done = function () { toast(okMsg); };
     var legacy = function () {
-      var t = document.createElement("textarea"); t.value = u; t.setAttribute("readonly", "");
+      var t = document.createElement("textarea"); t.value = txt; t.setAttribute("readonly", "");
       t.style.cssText = "position:fixed;top:0;left:0;opacity:0"; document.body.appendChild(t);
-      t.select(); t.setSelectionRange(0, u.length);
+      t.select(); t.setSelectionRange(0, txt.length);
       var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
       t.remove();
-      if (ok) done(); else toast("Adresse à ouvrir : " + u.replace(/^https?:\/\//, ""));
+      if (ok) done(); else toast(failMsg || txt);
+      return ok;
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, legacy); else legacy();
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt).then(function () { done(); return true; }, legacy);
+    return Promise.resolve(legacy());
+  }
+  function copyOut() {
+    var u = outUrl();
+    copyText(u, isIOS() ? "Lien copié. Collez-le dans Safari." : "Lien copié. Collez-le dans votre navigateur.", "Adresse à ouvrir : " + u.replace(/^https?:\/\//, ""))
+      .then(function (ok) { if (ok) track("action", "inapp_copie"); });
   }
   function openOutside() {
     track("action", "inapp_ouvrir");
@@ -794,7 +801,8 @@
     clearInterval(WL.timer);
     var name = INAPP_NAMES[kind] || "Cette app";
     track("screen", "inapp_" + kind);
-    if (isIOS() && wantsAppStore()) {
+    // Avec une invitation, on passe par le navigateur : le lien la garde, l'App Store la perdrait
+    if (isIOS() && wantsAppStore() && !lsGet("gloups.invite")) {
       mount(h("main", { class: "wl inapp as", "data-k": "inapp" },
         h("div", { class: "ia-body" },
           h("span", { class: "ia-logo", "aria-hidden": "true" }, wlBaby(64)),
@@ -1036,12 +1044,18 @@
     var out = h("div", { class: "stack" });
     async function check() {
       out.replaceChildren();
+      if (prefill) out.append(h("p", { class: "muted", text: "On retrouve votre invitation…" }));
       var code = input.value.trim();
       if (code.replace(/[^A-Za-z0-9]/g, "").length < 7) { toast("Le code fait 7 caractères.", { error: true }); return; }
       var r = await sb.rpc("api_v1_preview_invitation", { p_code: code });
-      if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+      out.replaceChildren();
+      if (r.error) {
+        toast(errMsg(r.error), { error: true });
+        if (prefill) out.append(h("button", { class: "btn dark full", onclick: check, text: "Réessayer" }));
+        return;
+      }
       var inv = (r.data || [])[0];
-      if (!inv) { out.append(h("div", { class: "card alert", text: "Code inconnu ou expiré. Demandez une nouvelle invitation." })); return; }
+      if (!inv) { out.append(h("div", { class: "card alert", text: prefill ? "Cette invitation a expiré ou a déjà servi. Demandez-en une nouvelle." : "Code inconnu ou expiré. Demandez une nouvelle invitation." })); return; }
       var roleTxt = { parent: "Parent : voit et saisit tout, gère la famille.", proche: "Proche : voit et saisit, ne modifie pas la famille.", lecture: "Lecture seule." }[inv.role];
       out.append(h("div", { class: "card" },
         h("span", { class: "eyebrow", text: "Invitation de " + (inv.invited_by || "la famille") }),
@@ -1057,7 +1071,8 @@
           if (!isStandalone()) location.hash = "#/installer";
         }, text: "Rejoindre la famille" })));
     }
-    if (prefill) setTimeout(check, 0);
+    // Arrivée par le lien : la famille s'affiche tout de suite, il ne reste qu'à toucher « Rejoindre la famille »
+    if (prefill) { setTimeout(check, 0); return out; }
     return h("div", { class: "stack" },
       h("label", { class: "field" }, h("span", { text: "Code reçu par message" }), input),
       h("button", { class: "btn dark full", onclick: check, text: "Vérifier le code" }), out);
@@ -4536,6 +4551,14 @@
       S.members.map(function (m) { var me = m.user_id === S.user.id; return h("div", { class: "member" }, memberAvatar(m), h("span", { class: "grow" }, h("span", { text: S.profiles[m.user_id] + (me ? " (vous)" : "") }), h("br"), h("span", { class: "small muted mstate", "data-uid": m.user_id, text: me ? "cet appareil" : S.online[m.user_id] ? "dans l'app" : "" })), h("span", { class: "role", text: ROLE_LBL[m.role] })); }),
       S.role === "parent" ? h("button", { class: "btn primary full", onclick: function () { closeSheet(); setTimeout(sheetInvite, 260); }, text: "Inviter quelqu'un" }) : null));
   }
+  // Lien d'invitation : toujours l'adresse publique. Dans l'app iPhone, location vaut capacitor://localhost,
+  // et la bêta (/beta/) est fermée aux personnes invitées.
+  var SITE_URL = "https://gloups.info/";
+  function inviteMessage(family, code) {
+    var name = family.trim(), who = /^(?:(?:les|la|le)\s|l['’])/i.test(name) ? name : "la famille " + name.replace(/^famille\s+/i, "");
+    return "Rejoins " + who + " sur Gloups, le carnet de bébé partagé. Ouvre ce lien et connecte-toi :\n" +
+      SITE_URL + "?invite=" + encodeURIComponent(code) + "\n\nLien valable 7 jours, pour une personne.";
+  }
   function sheetInvite() {
     var invite = h("div", { class: "stack" }), invRole = "proche";
     function drawInvite() {
@@ -4547,14 +4570,14 @@
     async function createInvite() {
       var r = await sb.rpc("api_v1_create_invitation", { p_family: S.family.id, p_role: invRole });
       if (r.error) { toast(errMsg(r.error), { error: true }); return; }
-      var code = r.data, link = location.origin + location.pathname + "?invite=" + encodeURIComponent(code);
-      var msg = "Rejoins la famille " + S.family.name + " sur Gloups : " + link + " (code " + code + ", valable 7 jours)";
+      var code = r.data, msg = inviteMessage(S.family.name, code);
       fill(invite, 
-        h("span", { class: "small", text: "Code d'invitation, valable 7 jours, une personne" }),
-        h("span", { class: "codebox", text: code }),
+        h("p", { class: "small", text: "Envoyez le lien : votre proche l'ouvre, se connecte et rejoint la famille, sans code à recopier. Valable 7 jours, pour une personne." }),
+        h("div", { class: "row between" }, h("span", { class: "codebox", text: code }),
+          h("button", { class: "btn small", onclick: function () { copyText(code, "Code copié"); }, text: "Copier le code" })),
         h("div", { class: "big2" },
           navigator.share ? h("button", { class: "btn primary", onclick: function () { navigator.share({ title: "Gloups", text: msg }).catch(function () {}); } }, icon("share", 18), "Partager") : null,
-          h("button", { class: "btn", onclick: function () { navigator.clipboard.writeText(msg).then(function () { toast("Message copié"); }); }, text: "Copier le message" })),
+          h("button", { class: "btn", onclick: function () { copyText(msg, "Message copié"); }, text: "Copier le message" })),
         h("button", { class: "btn ghost", onclick: drawInvite, text: "Nouvelle invitation" }));
     }
     drawInvite();
