@@ -887,15 +887,15 @@
       // L'App Store est proposé ici : la pop-up ne le redemande pas dans la foulée
       var st = asInviteState();
       if (!st.done) lsSet(ASI.KEY, JSON.stringify({ n: (st.n || 0) + 1, at: Date.now() }));
-      card = [h("b", { class: "title-m", text: "Gloups sur votre iPhone" }),
-        h("span", { class: "small muted", text: "L'app est gratuite. Connectez-vous avec le même compte Google." }), appStoreBadge("bienvenue")];
+      card = [h("b", { class: "title-m", text: "L'application Gloups" }),
+        h("span", { class: "small muted", text: "Gratuite sur l'App Store. Connectez-vous avec le même compte Google." }), appStoreBadge("bienvenue")];
     } else if (android) {
-      card = [h("b", { class: "title-m", text: "Gloups sur votre téléphone" }),
-        h("span", { class: "small muted", text: "Une icône sur l'écran d'accueil, et le carnet s'ouvre en un geste." }),
+      card = [h("b", { class: "title-m", text: "L'application Gloups" }),
+        h("span", { class: "small muted", text: "Gratuite, elle s'installe en quelques secondes et vous restez connecté." }),
         h("button", { class: "btn full", type: "button", onclick: async function () {
           if (!S.deferredInstall) { toast("Menu ⋮ puis « Ajouter à l'écran d'accueil »."); return; }
           S.deferredInstall.prompt(); await S.deferredInstall.userChoice; S.deferredInstall = null;
-        }, text: "Ajouter l'icône" })];
+        }, text: "Installer l'application" })];
     }
     mount(h("main", { class: "wl joined", "data-k": k },
       h("div", { class: "wl-hero inv" },
