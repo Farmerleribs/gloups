@@ -1258,6 +1258,8 @@
     item.addEventListener("click", function (ev) { if (lpDone) { ev.stopImmediatePropagation(); lpDone = false; } }, true);
     item.addEventListener("pointermove", function (ev) {
       if (x0 == null) return;
+      // Ordinateur : bouton relâché sur la fiche ouverte par l'appui long, la ligne ne doit pas suivre la souris ensuite
+      if (ev.pointerType === "mouse" && !ev.buttons) { end(); return; }
       var mx = ev.clientX - x0, my = ev.clientY - y0;
       if (!mode) {
         if (Math.abs(mx) > 8 || Math.abs(my) > 8) { moved = true; lpCancel(); }
@@ -1345,7 +1347,8 @@
         else r.more.push(d.night ? "cette nuit" : null, d.level ? (d.night ? (d.level >= 3 ? "plusieurs" : "1 ou 2") : LEVELS3[d.level]) : null);
         if (d.meal) r.under.push(d.meal.gap + NB + "min après " + d.meal.what.replace(/ de \d\d:\d\d$/, "")); break;
     }
-    if (live && e.type !== "sleep") r.more.unshift("en cours");
+    // En cours : c'est la précision qui compte, les autres (sein du tire-lait) passent sur la seconde ligne
+    if (live && e.type !== "sleep") { r.under = r.more.concat(r.under); r.more = ["en cours"]; }
     return r;
   }
   function homeRow(e, canWrite) {
@@ -1354,7 +1357,7 @@
     if (sleep) vars["--w"] = Math.max(0, Math.min(1, ((live ? Date.now() : new Date(e.ended_at).getTime()) - new Date(e.started_at).getTime()) / SLEEP_FULL)).toFixed(4);
     // La durée va à droite ; si la place est déjà prise (quantité, photo), elle passe devant l'auteur
     if (r.time && !live && (r.ml != null || (o && o.pic))) r.under.unshift(r.time);
-    var more = r.more.filter(Boolean).join(", "), by = S.profiles[e.created_by] ? "par " + S.profiles[e.created_by] : null;
+    var more = r.more.filter(Boolean).join(", "), under = r.under.filter(Boolean).join(", "), by = S.profiles[e.created_by] ? "par " + S.profiles[e.created_by] : null;
     var pic = r.pic ? rowPic(r.pic) : signIcon(e.data.sign, 28);
     if (live && !sleep) pic.classList.add("jl-live");
     var item = h("div", { class: "item" + (age != null ? " fresh" : ""), "data-type": e.type, vars: vars,
@@ -1366,10 +1369,10 @@
       pic,
       h("span", { class: "what" },
         h("span", { class: "jl-1" },
-          live && sleep ? h("b", null, h("span", { class: "long", text: "Sommeil en cours" }), h("span", { class: "short", text: "En cours" }), h("i", { "aria-hidden": "true" })) : h("b", { text: r.name }),
+          live && sleep ? h("b", null, r.name, h("span", { class: "long", text: " en cours" }), h("i", { "aria-hidden": "true" })) : h("b", { text: r.name }),
           // « lait » s'efface sur un très petit écran : « maternel » suffit
           more ? h("span", { class: "jl-d", "data-k": e.type + (live ? " en cours" : "") }, /^lait /.test(more) ? [h("i", { text: "lait " }), more.slice(5)] : more) : null),
-        h("span", { class: "jl-2" }, r.under.length ? h("span", { text: r.under.join(", ") }) : null, by ? h("span", { text: by }) : null)),
+        h("span", { class: "jl-2" }, live && sleep ? h("span", { class: "short", text: "en cours" }) : null, under ? h("span", { text: under }) : null, by ? h("span", { text: by }) : null)),
       o && o.pic ? h("span", { class: "has-pic", "aria-hidden": "true" }, icon("camera", 18))
         : r.ml != null ? h("span", { class: "jl-v" }, String(r.ml), h("small", { text: NB + "ml" }))
           : r.time ? h("span", { class: "jl-v", text: r.time }) : null,
@@ -1418,10 +1421,12 @@
       }
       list.append(homeRow(e, canWrite));
     });
-    if (window.ResizeObserver) new ResizeObserver(function () { homeFit(list); }).observe(list);
+    // Au premier affichage (avant que l'écran ne se dessine), puis quand la police arrive ; ensuite, à chaque changement de taille
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { ro.disconnect(); homeFit(list); }); ro.observe(list); }
     if (document.fonts && document.fonts.status === "loading") document.fonts.ready.then(function () { homeFit(list); });
     return list;
   }
+  window.addEventListener("resize", function () { document.querySelectorAll(".jl").forEach(homeFit); });
   // Une précision qui ne tient pas à côté du nom (petit écran, marque de lait longue) descend sur la seconde ligne au lieu d'être coupée.
   // Les saisies d'une même sorte bougent ensemble : leurs précisions restent alignées d'une ligne à l'autre
   function homeFit(list) {
@@ -1429,6 +1434,8 @@
     all.forEach(function (x) { if (x.d.parentNode !== x.one) x.one.append(x.d); });
     all.forEach(function (x) { if (x.d.getBoundingClientRect().right > x.one.getBoundingClientRect().right + 0.5) low[x.k] = true; });
     all.forEach(function (x) { if (low[x.k]) x.two.prepend(x.d); });
+    // Sommeil qui contient des saisies : son nom est en bas de la zone, qui s'agrandit s'il lui faut trois lignes
+    list.querySelectorAll(".jl-g").forEach(function (g) { g.classList.toggle("tall", g.querySelector(".jl-s .jl-2").offsetHeight > 20); });
   }
 
   /* ---------- Barre du bas : onglets et bouton central qui éclot ---------- */

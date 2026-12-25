@@ -487,7 +487,7 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 /* 5 bis. Accueil : le journal du jour, par périodes d'éveil et de sommeil (js/app.js, homeJournal ; maquette 63).
    Une saisie = une ligne de 38 px ; toutes les heures dans une colonne, avec le même écart entre elles, sommeils compris. */
 .jl { margin-top: 2px; }
-.jl-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 9px; padding: 0 4px 1px 0; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jl-h { flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; max-height: 40px; margin-top: 9px; padding: 0 4px 1px 0; overflow: hidden; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; transition: max-height .28s cubic-bezier(.2,.8,.2,1), margin .28s cubic-bezier(.2,.8,.2,1), opacity .15s ease; }
 .jl-h b { font-weight: 650; }
 .jl-h span { font-weight: 560; color: var(--muted); }
 .jl-r { flex: none; border-radius: 14px; }
@@ -507,11 +507,10 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .jl .what b:not(:last-child) { flex: none; }
 .jl .what .jl-d { flex: none; font-size: 13px; line-height: 18px; }
 .jl .what .jl-d i { font-style: normal; }
-.jl .what .jl-2 { display: flex; gap: .3em; font-size: 11.5px; line-height: 13px; }
+/* Seconde ligne : rien n'est coupé, ce qui dépasse passe dessous et la saisie grandit de quelques pixels */
+.jl .what .jl-2 { display: flex; flex-wrap: wrap; column-gap: .3em; font-size: 11.5px; line-height: 13px; }
 .jl .what .jl-2:empty { display: none; }
-.jl .what .jl-2 span { flex: 0 1 auto; min-width: 0; font-size: inherit; line-height: inherit; }
-.jl .what .jl-2 .jl-d { flex-shrink: 1000; }
-.jl .what .jl-2 span:last-child { flex: none; max-width: 100%; }
+.jl .what .jl-2 span { flex: none; max-width: 100%; font-size: inherit; line-height: inherit; }
 .jl .what .jl-2 span:not(:last-child)::after { content: ","; }
 .jl-v { font-size: 17px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .jl-v small { margin-left: 1.3px; font-size: 12.5px; font-weight: 600; }
@@ -531,50 +530,58 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .jl-s .what .jl-d, .jl-on .what .jl-d, .jl-s .what .jl-2 span, .jl-on .what .jl-2 span { color: var(--sommeil); }
 .jl-hs { display: grid; grid-template-rows: 38px 38px; align-items: center; margin: -3px 0; }
 .jl-on .what b span { font: inherit; color: inherit; }
-.jl-on .what b .short { display: none; }
+.jl .what .short { display: none; }
 .jl-on .what b i { display: inline-block; width: 8px; height: 8px; margin-left: 7px; border-radius: 50%; background: #5A50A0; vertical-align: 1.5px; animation: gl-live 1.8s ease-in-out infinite; }
 .jl-s + .jl-h, .jl-g + .jl-h { margin-top: 12.5px; }
 .jl-s + .jl-r, .jl-on + .jl-r, .jl-g + .jl-r { margin-top: 5px; }
 .jl-s + .jl-s, .jl-g + .jl-s, .jl-s + .jl-g, .jl-g + .jl-g { margin-top: 6px; }
 .jl > .jl-h:first-child { margin-top: 0; }
+/* On supprime un sommeil (les deux éveils n'en font plus qu'un) ou la seule saisie d'un éveil : le titre se referme avec la ligne */
+.jl-r:not(.jl-s):not(.jl-on) + .jl-s.gone + .jl-h { max-height: 0; margin-top: 0; padding-bottom: 0; opacity: 0; }
+.jl-h:has(+ .jl-r.gone + .jl-s), .jl-h:has(+ .jl-r.gone + .jl-g) { max-height: 0; margin-top: 0; padding-bottom: 0; opacity: 0; }
 
 /* Saisies faites pendant un sommeil : à leur place dans la zone, entre le réveil et l'endormissement */
-.jl-g { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 35px repeat(var(--n), auto) 35px; margin: 3px -8px 0; transition: grid-template-rows .28s cubic-bezier(.2,.8,.2,1); }
+.jl-g { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 35px repeat(var(--n), auto) 35px; margin: 3px -8px 0; }
 .jl-g > .jl-s { grid-area: 1 / 1 / -1 / 1; display: grid; margin: 0; }
 .jl-g > .jl-s .item { align-items: end; }
 .jl-g > .jl-s .jl-hs { align-self: stretch; align-content: space-between; }
 .jl-g > .jl-s .jl-pic { margin-bottom: 2px; }
 .jl-g > .jl-s .what { padding-bottom: 1px; }
 .jl-g > .jl-s .jl-v { line-height: 32px; }
+.jl-g > .jl-s .swipe-bg { align-items: flex-end; padding-bottom: 6px; }
+/* Texte sur trois lignes : la zone s'agrandit vers le bas, l'heure d'endormissement garde son écart avec la précédente */
+.jl-g.tall { grid-template-rows: 35px repeat(var(--n), auto) 48px; }
+.jl-g.tall > .jl-s .jl-hs, .jl-g.tall > .jl-s .jl-v { padding-bottom: 13px; }
+.jl-g.tall > .jl-s .jl-pic { margin-bottom: 15px; }
 .jl-g > :not(.jl-s) { grid-column: 1; position: relative; z-index: 1; margin: 2px 4px; border-radius: 10px; overflow: hidden; }
 .jl-g > :not(.jl-s) .item { min-height: 34px; padding: 0 8px 0 4px; }
 .jl-g > .jl-s.gone { align-self: start; }
-.jl .jl-g:has(> .jl-s.gone) { grid-template-rows: 0 repeat(var(--n), auto) 0; }
+.jl .jl-g:has(> .jl-s.gone) { grid-template-rows: 0 repeat(var(--n), auto) 0; transition: grid-template-rows .28s cubic-bezier(.2,.8,.2,1); }
 
 /* La bande se remplit en arrivant sur l'accueil, et pour un sommeil qu'on vient de noter ; une saisie qu'on vient de faire se déplie à sa place */
 .jl.enter .item::before { animation: gl-grow-x .8s cubic-bezier(.2,.8,.2,1) .15s both; }
 .jl .item.fresh::before { animation: gl-grow-x .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.25s + var(--age, 0ms)); }
-.jl .item.fresh { border-radius: inherit; animation-name: gl-fresh-row; max-height: var(--rh, 38px); }
+.jl .item.fresh { border-radius: inherit; animation-name: gl-fresh-row; }
 .jl-s .item.fresh { --rh: 70px; --flash: #D6CFF4; }
 .jl-on .item.fresh { --flash: #D6CFF4; }
-.jl-g > .jl-s .item.fresh { --rh: none; }
+.jl-g > .jl-s .item.fresh { animation-name: gl-fresh-zone; }
+.jl-g > :not(.jl-s) .item.fresh { --rh: 34px; }
 .jl .item.fresh[data-type="diaper"] { --flash: var(--couche-bg); }
 @keyframes gl-fresh-row {
   0% { min-height: 0; max-height: 0; opacity: 0; background: var(--flash, var(--repas-bg)); }
   35% { min-height: var(--rh, 38px); max-height: var(--rh, 38px); opacity: 1; background: var(--flash, var(--repas-bg)); }
+  100% { max-height: calc(var(--rh, 38px) + 26px); }
 }
+@keyframes gl-fresh-zone { 0% { opacity: 0; background: var(--flash); } 35% { opacity: 1; background: var(--flash); } }
 
-/* Petits écrans : colonnes un peu resserrées (« lait maternel » tient à côté de « Biberon » dès 360 px), et « En cours » suffit : la lune dit le reste */
+/* Petits écrans : colonnes un peu resserrées (« lait maternel » tient à côté de « Biberon » dès 360 px), sans le point du sommeil en cours */
 @media (max-width: 368px) { .jl .item { gap: 0 9px; } .jl-on .what b i { display: none; } }
-/* Très petits écrans : rien n'est coupé, la seconde ligne passe à la suivante et la saisie grandit un peu */
+/* Très petits écrans : « en cours » descend sur la seconde ligne, « lait » s'efface */
 @media (max-width: 359px) {
-  .jl-on .what b .long { display: none; } .jl-on .what b .short { display: inline; } .jl-on .what b i { display: inline-block; }
+  .jl .what .long { display: none; } .jl .what .short { display: block; order: -1; } .jl-on .what b i { display: inline-block; }
   .jl .what .jl-d i { display: none; }
-  .jl .what .jl-2 { flex-wrap: wrap; } .jl .what .jl-2 span { flex: none; max-width: 100%; }
-  .jl-g:has(.jl-s .jl-2 .jl-d) { grid-template-rows: 35px repeat(var(--n), auto) 48px; }
-  .jl .item.fresh { max-height: none; }
 }
-@media (prefers-reduced-motion: reduce) { .jl .item::before, .jl-live::after { animation: none !important; } .jl-g { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .jl .item::before, .jl-live::after { animation: none !important; } }
 
 /* 6. Tendances */
 .bars.rise .stk { transform-origin: bottom center; animation: gl-grow-y .6s cubic-bezier(.34,1.3,.64,1) both; animation-delay: calc(120ms + var(--i, 0) * 55ms); }
