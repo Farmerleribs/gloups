@@ -7,6 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const FROM = "contact@gloups.info";
 const FILES = "https://raw.githubusercontent.com/Farmerleribs/gloups/f6162301e0007d554e3c452def34625ee6434924/";
+const OBJET = "Repas, couches, sommeil : votre avis de sage-femme ?";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 // Annuaire où l'adresse a été trouvée : cité en bas de chaque mail
@@ -126,7 +127,7 @@ Deno.serve(async (req) => {
     const texte = first ? presentation(b.nom, b.source) : relance(b.nom, b.source);
     const info = await smtp.sendMail({
       from: { name: "Gloups", address: FROM }, to: b.to,
-      subject: "Une application gratuite pour les jeunes parents que vous suivez",
+      subject: OBJET,
       text: texte,
       html: html(texte, b.code),
       attachments: first
