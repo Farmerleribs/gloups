@@ -40,6 +40,11 @@ jobs:
         run: |
           python3 tests/qa/serve.py 8765 & sleep 2
           python3 tests/qa/ouverture.py --engine webkit
+      - name: Journal de l'accueil, toutes les sortes de saisies et les gestes
+        if: always()
+        run: |
+          python3 tests/qa/serve.py 8766 & sleep 2
+          python3 tests/qa/journal.py --engine webkit --base http://localhost:8766
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ouverture, path: tests/qa/out, retention-days: 7 }
