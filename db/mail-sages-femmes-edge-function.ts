@@ -14,6 +14,9 @@ const SOURCES: Record<string, string> = {
   normandie: "l'annuaire des sages-femmes libérales de Haute-Normandie",
   perinat92: "l'annuaire public du Réseau Périnat 92",
   idf: "l'annuaire du Réseau Sages-Femmes Paris Île-de-France",
+  ordre: "l'annuaire public de l'Ordre des sages-femmes",
+  annm: "l'annuaire du site annm.fr",
+  provence: "l'annuaire du Collectif des sages-femmes de Provence",
 };
 const pied = (source: string) => `J'ai trouvé votre adresse dans ${SOURCES[source]}. ` +
   "Si vous ne souhaitez plus de message de ma part, répondez simplement « non merci ».";
