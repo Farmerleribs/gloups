@@ -69,7 +69,7 @@ jobs:
       - name: Préparer le site
         run: |
           mkdir _site
-          cp -r *.html manifest.webmanifest sw.js css js fonts icons audio _site/
+          cp -r *.html robots.txt sitemap.xml manifest.webmanifest sw.js css js fonts icons audio guides _site/
           touch _site/.nojekyll
           if [ -d /tmp/beta ]; then
             mkdir _site/beta
