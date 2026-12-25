@@ -214,6 +214,9 @@
     ].map(function (x, i) { return { id: "p" + i, first_name: x[0], initial: "T", tracked: true, role: "parent", founder: true, family_no: i + 1, family_size: 1, children: 1, platform: "ios", created_at: iso(20000), last_at: iso(5), days30: 5, opens30: 9, events30: 12, events_total: 12, by_type: {}, features: x[1] }; }) });
     if (has_("/rest/v1/rpc/api_admin_people")) return ok({ generated_at: new Date().toISOString(), people: [{ user_id: U, first_name: "Axel", initial: "M", role: "parent", source: "ig", baby_age: "0-3 mois", device: "iPhone", created_at: iso(20000), last_seen: iso(5), opens_30d: 40, events_30d: 120, events_by_type: { sleep: 40, "feed.breast": 50, diaper: 30 }, features: ["agenda", "sons"], path: [] }], event_hours_7d: [] });
     if (has_("/rest/v1/rpc/api_v1_create_calendar_feed")) return ok("c".repeat(64));
+    if (has_("/rest/v1/rpc/api_v1_create_invitation")) return ok("952W-B5F");
+    if (has_("/rest/v1/rpc/api_v1_preview_invitation")) return ok(body && body.p_code === "952W-B5F" ? [{ family_name: "Famille Test", role: "proche", invited_by: "Axel", children: ["Auguste"], expires_at: fut(9000) }] : []);
+    if (has_("/rest/v1/rpc/api_v1_accept_invitation")) return ok(F);
     if (has_("/rest/v1/rpc/")) return ok(null);
     // Tables
     if (has_("/rest/v1/appointments")) {
