@@ -196,6 +196,9 @@
     ].map(function (x, i) { return { id: "p" + i, first_name: x[0], initial: "T", tracked: true, role: "parent", founder: true, family_no: i + 1, family_size: 1, children: 1, platform: "ios", created_at: iso(20000), last_at: iso(5), days30: 5, opens30: 9, events30: 12, events_total: 12, by_type: {}, features: x[1] }; }) });
     if (has_("/rest/v1/rpc/api_admin_people")) return ok({ generated_at: new Date().toISOString(), people: [{ user_id: U, first_name: "Axel", initial: "M", role: "parent", source: "ig", baby_age: "0-3 mois", device: "iPhone", created_at: iso(20000), last_seen: iso(5), opens_30d: 40, events_30d: 120, events_by_type: { sleep: 40, "feed.breast": 50, diaper: 30 }, features: ["agenda", "sons"], path: [] }], event_hours_7d: [] });
     if (has_("/rest/v1/rpc/api_v1_create_calendar_feed")) return ok("c".repeat(64));
+    if (has_("/rest/v1/rpc/api_v1_create_invitation")) return ok("952W-B5F");
+    if (has_("/rest/v1/rpc/api_v1_preview_invitation")) return ok(body && body.p_code === "952W-B5F" ? [{ family_name: "Famille Test", role: "proche", invited_by: "Axel", children: ["Auguste"], expires_at: fut(9000) }] : []);
+    if (has_("/rest/v1/rpc/api_v1_accept_invitation")) return ok(F);
     if (has_("/rest/v1/rpc/")) return ok(null);
     // Tables
     if (has_("/rest/v1/appointments")) {
@@ -213,7 +216,7 @@
       return ok(ml.slice().sort(function (a, b) { return a.measured_at < b.measured_at ? 1 : -1; }));
     }
     if (has_("/rest/v1/profiles")) return ok([{ id: U, first_name: "Axel" }]);
-    if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: has("noconsent") ? { twins: true } : Object.assign({ twins: true, health_consent: { at: "2026-12-01T10:00:00Z", by: "u1" } }, has("obs") ? { suivi: (function () { var o = {}; o[CH] = { reflux: { from: iso(60 * 24 * 8), days: 14, stop7: true } }; return o; })(), milks: ["Infantile AR"] } : {}) } }]);
+    if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: has("proche") ? "proche" : "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: has("noconsent") ? { twins: true } : Object.assign({ twins: true, health_consent: { at: "2026-12-01T10:00:00Z", by: "u1" } }, has("obs") ? { suivi: (function () { var o = {}; o[CH] = { reflux: { from: iso(60 * 24 * 8), days: 14, stop7: true } }; return o; })(), milks: ["Infantile AR"] } : {}) } }]);
     if (has_("/rest/v1/family_members")) return ok([{ user_id: U, role: "parent", status: "active", profiles: { first_name: "Axel" } }, { user_id: C2, role: "parent", status: "active", profiles: { first_name: "Capucine" } }]);
     if (has_("/rest/v1/event_photos")) {
       window.__qaPhotos = window.__qaPhotos || {};

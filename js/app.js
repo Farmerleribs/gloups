@@ -254,8 +254,8 @@
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
 
-  /* ---------- Alarme du prochain repas : bêta seulement (js/alarme.js) ---------- */
-  var ALARM = BETA && window.GLOUPS_ALARME ? window.GLOUPS_ALARME({
+  /* ---------- Alarme du prochain repas : sur Android, et partout en bêta (js/alarme.js). L'iPhone l'a dans l'app. ---------- */
+  var ALARM = (BETA || /Android/.test(navigator.userAgent)) && window.GLOUPS_ALARME ? window.GLOUPS_ALARME({
     h: h, vib: vib, dur: dur, lsGet: lsGet, lsSet: lsSet, native: false, root: document.getElementById("app"),
     toast: function (m, o) { toast(m, o); }, track: function (a, b) { track(a, b); }, switchBtn: function (a, b, c, d) { return switchBtn(a, b, c, d); },
     ready: function () { return !S.loading && !!S.user && !!S.child; },
@@ -771,18 +771,25 @@
     var t = q.toString();
     return location.origin + location.pathname + (t ? "?" + t : "");
   }
-  function copyOut() {
-    var u = outUrl();
-    var done = function () { toast(isIOS() ? "Lien copié. Collez-le dans Safari." : "Lien copié. Collez-le dans votre navigateur."); track("action", "inapp_copie"); };
+  // Copie avec repli pour les navigateurs sans presse-papiers moderne ; si tout échoue, le texte s'affiche
+  function copyText(txt, okMsg, failMsg) {
+    var done = function () { toast(okMsg); };
     var legacy = function () {
-      var t = document.createElement("textarea"); t.value = u; t.setAttribute("readonly", "");
+      var t = document.createElement("textarea"); t.value = txt; t.setAttribute("readonly", "");
       t.style.cssText = "position:fixed;top:0;left:0;opacity:0"; document.body.appendChild(t);
-      t.select(); t.setSelectionRange(0, u.length);
+      t.select(); t.setSelectionRange(0, txt.length);
       var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
       t.remove();
-      if (ok) done(); else toast("Adresse à ouvrir : " + u.replace(/^https?:\/\//, ""));
+      if (ok) done(); else toast(failMsg || txt);
+      return ok;
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, legacy); else legacy();
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt).then(function () { done(); return true; }, legacy);
+    return Promise.resolve(legacy());
+  }
+  function copyOut() {
+    var u = outUrl();
+    copyText(u, isIOS() ? "Lien copié. Collez-le dans Safari." : "Lien copié. Collez-le dans votre navigateur.", "Adresse à ouvrir : " + u.replace(/^https?:\/\//, ""))
+      .then(function (ok) { if (ok) track("action", "inapp_copie"); });
   }
   function openOutside() {
     track("action", "inapp_ouvrir");
@@ -812,7 +819,8 @@
     clearInterval(WL.timer);
     var name = INAPP_NAMES[kind] || "Cette app";
     track("screen", "inapp_" + kind);
-    if (isIOS() && wantsAppStore()) {
+    // Avec une invitation, on passe par le navigateur : le lien la garde, l'App Store la perdrait
+    if (isIOS() && wantsAppStore() && !lsGet("gloups.invite")) {
       mount(h("main", { class: "wl inapp as", "data-k": "inapp" },
         h("div", { class: "ia-body" },
           h("span", { class: "ia-logo", "aria-hidden": "true" }, wlBaby(64)),
@@ -885,6 +893,38 @@
           step(2, false, null, "Vous rejoignez la famille"),
           step(3, false, null, "Gloups s'installe sur votre écran"))),
       h("div", { class: "wl-foot wl-in", vars: { "--d": "1.2s" } }, googleButton(), legal())));
+  }
+  // Le proche vient de rejoindre la famille : on le lui dit, et l'app est proposée sans mode d'emploi
+  function screenJoined() {
+    var k = "joined:" + S.family.id, cur = appEl.querySelector("main.wl");
+    if (cur && cur.getAttribute("data-k") === k) return;
+    var kids = S.children.map(function (c) { return c.first_name; });
+    kids = kids.length < 2 ? kids.join("") : kids.slice(0, -1).join(", ") + " et " + kids[kids.length - 1];
+    var android = /Android/.test(navigator.userAgent), store = wantsAppStore() && isIOS(), card = null;
+    if (store) {
+      // L'App Store est proposé ici : la pop-up ne le redemande pas dans la foulée
+      var st = asInviteState();
+      if (!st.done) lsSet(ASI.KEY, JSON.stringify({ n: (st.n || 0) + 1, at: Date.now() }));
+      card = [h("b", { class: "title-m", text: "L'application Gloups" }),
+        h("span", { class: "small muted", text: "Gratuite sur l'App Store. Connectez-vous avec le même compte Google." }), appStoreBadge("bienvenue")];
+    } else if (android) {
+      card = [h("b", { class: "title-m", text: "L'application Gloups" }),
+        h("span", { class: "small muted", text: "Gratuite, elle s'installe en quelques secondes et vous restez connecté." }),
+        h("button", { class: "btn full", type: "button", onclick: async function () {
+          if (!S.deferredInstall) { toast("Menu ⋮ puis « Ajouter à l'écran d'accueil »."); return; }
+          S.deferredInstall.prompt(); await S.deferredInstall.userChoice; S.deferredInstall = null;
+        }, text: "Installer l'application" })];
+    }
+    mount(h("main", { class: "wl joined", "data-k": k },
+      h("div", { class: "wl-hero inv" },
+        wlStars([[40, 70, 1.6, 0, 3.2], [120, 40, 1.2, .8, 2.6], [300, 56, 1.5, .3, 4], [356, 150, 1.3, 1.4, 3.4], [26, 200, 1.4, .6, 2.9], [340, 290, 1.2, 1.1, 3.8]]),
+        h("div", { class: "wl-center" },
+          h("div", { class: "wl-pop" }, h("div", { class: "wl-baby" }, wlBaby(140, true)), h("span", { class: "wl-ok", "aria-hidden": "true" }, icon("check", 20))),
+          h("h1", { class: "wl-title s wl-in", vars: { "--d": ".35s" } }, "Bienvenue", h("br"), "dans la famille"),
+          h("p", { class: "wl-tag s wl-in", vars: { "--d": ".5s" }, text: (kids ? "Vous suivez maintenant " + kids : "Vous avez rejoint " + S.family.name) + (S.invitedBy ? " avec " + S.invitedBy : "") + "." }))),
+      card ? h("div", { class: "wl-card inv wl-in", vars: { "--d": ".65s" } }, card) : null,
+      h("div", { class: "wl-foot wl-in", vars: { "--d": ".8s" } },
+        h("button", { class: "btn primary full", type: "button", onclick: function () { location.hash = "#/"; }, text: "Ouvrir le carnet" }))));
   }
   // Juste après la connexion, avant de créer ou rejoindre une famille
   function screenHello() {
@@ -1054,12 +1094,18 @@
     var out = h("div", { class: "stack" });
     async function check() {
       out.replaceChildren();
+      if (prefill) out.append(h("p", { class: "muted", text: "On retrouve votre invitation…" }));
       var code = input.value.trim();
       if (code.replace(/[^A-Za-z0-9]/g, "").length < 7) { toast("Le code fait 7 caractères.", { error: true }); return; }
       var r = await sb.rpc("api_v1_preview_invitation", { p_code: code });
-      if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+      out.replaceChildren();
+      if (r.error) {
+        toast(errMsg(r.error), { error: true });
+        if (prefill) out.append(h("button", { class: "btn dark full", onclick: check, text: "Réessayer" }));
+        return;
+      }
       var inv = (r.data || [])[0];
-      if (!inv) { out.append(h("div", { class: "card alert", text: "Code inconnu ou expiré. Demandez une nouvelle invitation." })); return; }
+      if (!inv) { out.append(h("div", { class: "card alert", text: prefill ? "Cette invitation a expiré ou a déjà servi. Demandez-en une nouvelle." : "Code inconnu ou expiré. Demandez une nouvelle invitation." })); return; }
       var roleTxt = { parent: "Parent : voit et saisit tout, gère la famille.", proche: "Proche : voit et saisit, ne modifie pas la famille.", lecture: "Lecture seule." }[inv.role];
       out.append(h("div", { class: "card" },
         h("span", { class: "eyebrow", text: "Invitation de " + (inv.invited_by || "la famille") }),
@@ -1071,11 +1117,14 @@
           var a = await sb.rpc("api_v1_accept_invitation", { p_code: code });
           if (a.error) { e.target.disabled = false; toast(errMsg(a.error), { error: true }); return; }
           lsSet("gloups.invite", null); lsSet("gloups.family", a.data);
+          // Adresse posée avant le chargement : on arrive directement sur la bienvenue, sans voir passer l'accueil
+          S.invitedBy = inv.invited_by || "";
+          if (!isStandalone()) history.replaceState(null, "", "#/bienvenue");
           await boot(true);
-          if (!isStandalone()) location.hash = "#/installer";
         }, text: "Rejoindre la famille" })));
     }
-    if (prefill) setTimeout(check, 0);
+    // Arrivée par le lien : la famille s'affiche tout de suite, il ne reste qu'à toucher « Rejoindre la famille »
+    if (prefill) { setTimeout(check, 0); return out; }
     return h("div", { class: "stack" },
       h("label", { class: "field" }, h("span", { text: "Code reçu par message" }), input),
       h("button", { class: "btn dark full", onclick: check, text: "Vérifier le code" }), out);
@@ -4555,6 +4604,14 @@
       S.members.map(function (m) { var me = m.user_id === S.user.id; return h("div", { class: "member" }, memberAvatar(m), h("span", { class: "grow" }, h("span", { text: S.profiles[m.user_id] + (me ? " (vous)" : "") }), h("br"), h("span", { class: "small muted mstate", "data-uid": m.user_id, text: me ? "cet appareil" : S.online[m.user_id] ? "dans l'app" : "" })), h("span", { class: "role", text: ROLE_LBL[m.role] })); }),
       S.role === "parent" ? h("button", { class: "btn primary full", onclick: function () { closeSheet(); setTimeout(sheetInvite, 260); }, text: "Inviter quelqu'un" }) : null));
   }
+  // Lien d'invitation : toujours l'adresse publique. Dans l'app iPhone, location vaut capacitor://localhost,
+  // et la bêta (/beta/) est fermée aux personnes invitées.
+  var SITE_URL = "https://gloups.info/";
+  function inviteMessage(family, code) {
+    var name = family.trim(), who = /^(?:(?:les|la|le)\s|l['’])/i.test(name) ? name : "la famille " + name.replace(/^famille\s+/i, "");
+    return "Rejoins " + who + " sur Gloups, le carnet de bébé partagé. Ouvre ce lien et connecte-toi :\n" +
+      SITE_URL + "?invite=" + encodeURIComponent(code) + "\n\nLien valable 7 jours, pour une personne.";
+  }
   function sheetInvite() {
     var invite = h("div", { class: "stack" }), invRole = "proche";
     function drawInvite() {
@@ -4566,14 +4623,14 @@
     async function createInvite() {
       var r = await sb.rpc("api_v1_create_invitation", { p_family: S.family.id, p_role: invRole });
       if (r.error) { toast(errMsg(r.error), { error: true }); return; }
-      var code = r.data, link = location.origin + location.pathname + "?invite=" + encodeURIComponent(code);
-      var msg = "Rejoins la famille " + S.family.name + " sur Gloups : " + link + " (code " + code + ", valable 7 jours)";
+      var code = r.data, msg = inviteMessage(S.family.name, code);
       fill(invite, 
-        h("span", { class: "small", text: "Code d'invitation, valable 7 jours, une personne" }),
-        h("span", { class: "codebox", text: code }),
+        h("p", { class: "small", text: "Envoyez le lien : votre proche l'ouvre, se connecte et rejoint la famille, sans code à recopier. Valable 7 jours, pour une personne." }),
+        h("div", { class: "row between" }, h("span", { class: "codebox", text: code }),
+          h("button", { class: "btn small", onclick: function () { copyText(code, "Code copié"); }, text: "Copier le code" })),
         h("div", { class: "big2" },
           navigator.share ? h("button", { class: "btn primary", onclick: function () { navigator.share({ title: "Gloups", text: msg }).catch(function () {}); } }, icon("share", 18), "Partager") : null,
-          h("button", { class: "btn", onclick: function () { navigator.clipboard.writeText(msg).then(function () { toast("Message copié"); }); }, text: "Copier le message" })),
+          h("button", { class: "btn", onclick: function () { copyText(msg, "Message copié"); }, text: "Copier le message" })),
         h("button", { class: "btn ghost", onclick: drawInvite, text: "Nouvelle invitation" }));
     }
     drawInvite();
@@ -5070,7 +5127,7 @@
       var card = function (title, sub) { return h("section", { class: "card" }, h("div", { class: "row between" }, h("b", { text: title }), sub ? h("span", { class: "small muted", text: sub }) : null), Array.prototype.slice.call(arguments, 2)); };
       var pc = d.per_child_day_7d || {}, ret = d.retention_7d || {}, ev = d.events || {}, use = d.usage_30d || {}, inv = d.invitations_30d || {}, hl = d.health_30d || {};
       var AGE = { a_naitre: "à naître", m0_1: "0-1 mois", m1_3: "1-3 mois", m3_6: "3-6 mois", m6_12: "6-12 mois", plus_1an: "1 an et +" };
-      var SCREEN = { accueil: "Aujourd'hui", journal_jour: "Journal jour", journal_semaine: "Journal semaine", journal_mois: "Journal mois", tendances: "Tendances", famille: "Famille", installer: "Installation", admin: "Tableau de bord" };
+      var SCREEN = { accueil: "Aujourd'hui", journal_jour: "Journal jour", journal_semaine: "Journal semaine", journal_mois: "Journal mois", tendances: "Tendances", famille: "Famille", bienvenue: "Bienvenue d'un proche", installer: "Installation", admin: "Tableau de bord" };
       var FAB = { repas: "Repas", sommeil: "Sommeil", couche: "Couche", pleurs: "Pleurs", plus: "Plus", g: "Sein gauche", d: "Sein droit", biberon: "Biberon", tirelait: "Tire-lait", pipi: "Pipi", selles: "Selles", deux: "Pipi + selles", bain: "Bain", temp: "Température", poids: "Poids", note: "Note" };
       var fbc = {}; Object.keys(d.families_by_children || {}).forEach(function (k) { fbc[k] = d.families_by_children[k]; });
       var body = [
@@ -5498,6 +5555,7 @@
     else if (r === "reglages") screenSettings();
     else if (r === "google-agenda") screenGcal();
     else if (r === "installer") screenInstall();
+    else if (r === "bienvenue") screenJoined();
     else if (r === "admin" && S.isAdmin) screenAdmin();
     else { screenHome(); if (!TOUR.on) setTimeout(function () { if (!location.hash.replace(/^#\/?/, "")) startTour(false); }, 900 + openingLeft()); }
     if (ENTER) { if (trendsEnter) trendsPrev = prevIdx; else afterEnter(r, prevIdx); }
