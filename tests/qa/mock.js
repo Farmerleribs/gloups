@@ -46,6 +46,13 @@
     [b - 140, b - 620, b - 1100].forEach(function (m, k) { events.push(ev("h" + d + "d" + k, "diaper", m, m, { pee: true, poo: k === 1 })); });
   }
   events.forEach(function (e) { if (Date.parse(e.ended_at) < Date.parse(e.started_at)) { var t = e.started_at; e.started_at = e.ended_at; e.ended_at = t; } });
+  // Alarme du repas (bêta) : active le canal bêta ; « sonne » place la fin du dernier repas pour que l'alarme de 2 h tombe 8 s après l'ouverture
+  // Sans précision, l'alarme est proposée à toute heure (w0 = w1) ; « jour » : plage qui exclut maintenant ; « defaut » : réglages d'usine
+  if (has("alarme") || has("sonne")) {
+    var cfg; Object.defineProperty(window, "GLOUPS_CONFIG", { configurable: true, get: function () { return cfg; }, set: function (v) { v.channel = "beta"; cfg = v; } });
+    try { if (has("sonne")) localStorage.setItem("gloups.alarme", JSON.stringify({ on: true, m: 120, child: CH, vol: 1, w0: 0, w1: 0 })); else if (has("defaut")) localStorage.removeItem("gloups.alarme"); else if (!has("garde")) localStorage.setItem("gloups.alarme", JSON.stringify(has("jour") ? { w0: (new Date().getHours() * 60 + 120) % 1440, w1: (new Date().getHours() * 60 + 180) % 1440 } : { w0: 0, w1: 0 })); } catch (e) { /* rien */ }
+  }
+  if (has("sonne")) events.forEach(function (e) { if (e.id === "e2") { e.started_at = iso(135); e.ended_at = iso(120 - 8 / 60); } });
   // Anciennes saisies de pleurs (la fonction n'existe plus depuis la 0.22.2) : une finie hier, une laissée en cours par une version précédente
   if (has("pleurs")) { events.push(ev("cr1", "cry", 1440 + 60, 1440 + 40, { soothe: "chut" })); events.push(ev("cr2", "cry", 12, null)); }
   if (has("nosleep")) events = events.filter(function (e) { return e.id !== "e1"; });
@@ -209,7 +216,7 @@
       return ok(ml.slice().sort(function (a, b) { return a.measured_at < b.measured_at ? 1 : -1; }));
     }
     if (has_("/rest/v1/profiles")) return ok([{ id: U, first_name: "Axel" }]);
-    if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: has("noconsent") ? { twins: true } : Object.assign({ twins: true, health_consent: { at: "2026-12-01T10:00:00Z", by: "u1" } }, has("obs") ? { suivi: (function () { var o = {}; o[CH] = { reflux: { from: iso(60 * 24 * 8), days: 14, stop7: true } }; return o; })(), milks: ["Infantile AR"] } : {}) } }]);
+    if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: has("proche") ? "proche" : "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: has("noconsent") ? { twins: true } : Object.assign({ twins: true, health_consent: { at: "2026-12-01T10:00:00Z", by: "u1" } }, has("obs") ? { suivi: (function () { var o = {}; o[CH] = { reflux: { from: iso(60 * 24 * 8), days: 14, stop7: true } }; return o; })(), milks: ["Infantile AR"] } : {}) } }]);
     if (has_("/rest/v1/family_members")) return ok([{ user_id: U, role: "parent", status: "active", profiles: { first_name: "Axel" } }, { user_id: C2, role: "parent", status: "active", profiles: { first_name: "Capucine" } }]);
     if (has_("/rest/v1/event_photos")) {
       window.__qaPhotos = window.__qaPhotos || {};
