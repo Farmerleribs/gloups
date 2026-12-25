@@ -774,6 +774,7 @@ html.fab-open #toast-root { visibility: hidden; }
 .wl-alt { border: 0; background: none; color: var(--muted); font-size: 13px; text-decoration: underline; padding: 6px; }
 .wl-legal { margin: 0; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.45; }
 /* Invitation */
+.wl.joined .wl-tag { text-wrap: balance; }
 .wl-chip { display: inline-flex; align-items: center; gap: 7px; background: rgba(233,185,122,.16); color: #F2CF9E; border-radius: 999px; padding: 6px 13px; font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .wl-trio { position: relative; margin-top: 18px; width: 260px; height: 108px; display: flex; align-items: center; justify-content: center; }
 .wl-ring { position: absolute; width: 112px; height: 112px; border-radius: 50%; border: 2px solid #E9B97A; animation: wlRing 2.4s ease-out 1.2s infinite; opacity: 0; }

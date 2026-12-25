@@ -3,6 +3,8 @@
 const { chromium } = require("playwright");
 const BASE = process.argv[2] || "http://localhost:8765", OUT = process.argv[3];
 const LIEN = "https://gloups.info/?invite=952W-B5F";
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
+const ANDROID = "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
 let ko = 0;
 function verdict(nom, ok, vu) { if (!ok) ko++; console.log((ok ? "OK  " : "KO  ") + nom + (ok ? "" : " (vu : " + JSON.stringify(vu) + ")")); }
 
@@ -54,7 +56,16 @@ function verdict(nom, ok, vu) { if (!ok) ko++; console.log((ok ? "OK  " : "KO  "
   await photo(p, "3-rejoindre");
   await p.getByRole("button", { name: "Rejoindre la famille" }).click(); await p.waitForTimeout(1500);
   verdict("Un appui : la famille est rejointe", await appels(p, "api_v1_accept_invitation") === 1 && !(await p.evaluate(() => localStorage.getItem("gloups.invite"))));
-  await photo(p, "4-arrivee");
+  verdict("Arrivée : bienvenue, avec les enfants et la personne qui invite", /Bienvenue\s+dans la famille/.test(await texte(p, "main")) && /Auguste et Jules avec Axel/.test(await texte(p, "main")), await texte(p, "main"));
+  await p.getByRole("button", { name: "Ouvrir le carnet" }).click(); await p.waitForTimeout(900);
+  verdict("Ouvrir le carnet mène à l'accueil", await p.locator(".dock").count() === 1);
+  for (const [nom, ua, attendu] of [["iphone", IPHONE, ".as-badge"], ["android", ANDROID, ".wl-card .btn"]]) {
+    p = await ouvrir("qa=auth&invite=952W-B5F", ua);
+    await p.getByRole("button", { name: "Rejoindre la famille" }).click(); await p.waitForTimeout(2500);
+    verdict("Arrivée sur " + nom + " : l'app est proposée", await p.locator(attendu).count() === 1);
+    verdict("Arrivée sur " + nom + " : tout tient à l'écran", await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), await p.evaluate(() => document.documentElement.scrollHeight));
+    await photo(p, "4-arrivee-" + nom);
+  }
 
   // 4. Invitation périmée
   p = await ouvrir("qa=auth&invite=AAAA-BBB");
