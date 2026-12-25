@@ -275,8 +275,8 @@
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
 
-  /* ---------- Alarme du prochain repas : bêta seulement (js/alarme.js) ---------- */
-  var ALARM = BETA && window.GLOUPS_ALARME ? window.GLOUPS_ALARME({
+  /* ---------- Alarme du prochain repas : sur Android, et partout en bêta (js/alarme.js). L'iPhone l'a dans l'app. ---------- */
+  var ALARM = (BETA || /Android/.test(navigator.userAgent)) && window.GLOUPS_ALARME ? window.GLOUPS_ALARME({
     h: h, vib: vib, dur: dur, lsGet: lsGet, lsSet: lsSet, native: false, root: document.getElementById("app"),
     toast: function (m, o) { toast(m, o); }, track: function (a, b) { track(a, b); }, switchBtn: function (a, b, c, d) { return switchBtn(a, b, c, d); },
     ready: function () { return !S.loading && !!S.user && !!S.child; },
@@ -793,18 +793,25 @@
     var t = q.toString();
     return location.origin + location.pathname + (t ? "?" + t : "");
   }
-  function copyOut() {
-    var u = outUrl();
-    var done = function () { toast(isIOS() ? "Lien copié. Collez-le dans Safari." : "Lien copié. Collez-le dans votre navigateur."); track("action", "inapp_copie"); };
+  // Copie avec repli pour les navigateurs sans presse-papiers moderne ; si tout échoue, le texte s'affiche
+  function copyText(txt, okMsg, failMsg) {
+    var done = function () { toast(okMsg); };
     var legacy = function () {
-      var t = document.createElement("textarea"); t.value = u; t.setAttribute("readonly", "");
+      var t = document.createElement("textarea"); t.value = txt; t.setAttribute("readonly", "");
       t.style.cssText = "position:fixed;top:0;left:0;opacity:0"; document.body.appendChild(t);
-      t.select(); t.setSelectionRange(0, u.length);
+      t.select(); t.setSelectionRange(0, txt.length);
       var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
       t.remove();
-      if (ok) done(); else toast("Adresse à ouvrir : " + u.replace(/^https?:\/\//, ""));
+      if (ok) done(); else toast(failMsg || txt);
+      return ok;
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, legacy); else legacy();
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt).then(function () { done(); return true; }, legacy);
+    return Promise.resolve(legacy());
+  }
+  function copyOut() {
+    var u = outUrl();
+    copyText(u, isIOS() ? "Lien copié. Collez-le dans Safari." : "Lien copié. Collez-le dans votre navigateur.", "Adresse à ouvrir : " + u.replace(/^https?:\/\//, ""))
+      .then(function (ok) { if (ok) track("action", "inapp_copie"); });
   }
   function openOutside() {
     track("action", "inapp_ouvrir");
@@ -834,7 +841,8 @@
     clearInterval(WL.timer);
     var name = INAPP_NAMES[kind] || "Cette app";
     track("screen", "inapp_" + kind);
-    if (isIOS() && wantsAppStore()) {
+    // Avec une invitation, on passe par le navigateur : le lien la garde, l'App Store la perdrait
+    if (isIOS() && wantsAppStore() && !lsGet("gloups.invite")) {
       mount(h("main", { class: "wl inapp as", "data-k": "inapp" },
         h("div", { class: "ia-body" },
           h("span", { class: "ia-logo", "aria-hidden": "true" }, wlBaby(64)),
@@ -907,6 +915,38 @@
           step(2, false, null, "Vous rejoignez la famille"),
           step(3, false, null, "Gloups s'installe sur votre écran"))),
       h("div", { class: "wl-foot wl-in", vars: { "--d": "1.2s" } }, googleButton(), legal())));
+  }
+  // Le proche vient de rejoindre la famille : on le lui dit, et l'app est proposée sans mode d'emploi
+  function screenJoined() {
+    var k = "joined:" + S.family.id, cur = appEl.querySelector("main.wl");
+    if (cur && cur.getAttribute("data-k") === k) return;
+    var kids = S.children.map(function (c) { return c.first_name; });
+    kids = kids.length < 2 ? kids.join("") : kids.slice(0, -1).join(", ") + " et " + kids[kids.length - 1];
+    var android = /Android/.test(navigator.userAgent), store = wantsAppStore() && isIOS(), card = null;
+    if (store) {
+      // L'App Store est proposé ici : la pop-up ne le redemande pas dans la foulée
+      var st = asInviteState();
+      if (!st.done) lsSet(ASI.KEY, JSON.stringify({ n: (st.n || 0) + 1, at: Date.now() }));
+      card = [h("b", { class: "title-m", text: "L'application Gloups" }),
+        h("span", { class: "small muted", text: "Gratuite sur l'App Store. Connectez-vous avec le même compte Google." }), appStoreBadge("bienvenue")];
+    } else if (android) {
+      card = [h("b", { class: "title-m", text: "L'application Gloups" }),
+        h("span", { class: "small muted", text: "Gratuite, elle s'installe en quelques secondes et vous restez connecté." }),
+        h("button", { class: "btn full", type: "button", onclick: async function () {
+          if (!S.deferredInstall) { toast("Menu ⋮ puis « Ajouter à l'écran d'accueil »."); return; }
+          S.deferredInstall.prompt(); await S.deferredInstall.userChoice; S.deferredInstall = null;
+        }, text: "Installer l'application" })];
+    }
+    mount(h("main", { class: "wl joined", "data-k": k },
+      h("div", { class: "wl-hero inv" },
+        wlStars([[40, 70, 1.6, 0, 3.2], [120, 40, 1.2, .8, 2.6], [300, 56, 1.5, .3, 4], [356, 150, 1.3, 1.4, 3.4], [26, 200, 1.4, .6, 2.9], [340, 290, 1.2, 1.1, 3.8]]),
+        h("div", { class: "wl-center" },
+          h("div", { class: "wl-pop" }, h("div", { class: "wl-baby" }, wlBaby(140, true)), h("span", { class: "wl-ok", "aria-hidden": "true" }, icon("check", 20))),
+          h("h1", { class: "wl-title s wl-in", vars: { "--d": ".35s" } }, "Bienvenue", h("br"), "dans la famille"),
+          h("p", { class: "wl-tag s wl-in", vars: { "--d": ".5s" }, text: (kids ? "Vous suivez maintenant " + kids : "Vous avez rejoint " + S.family.name) + (S.invitedBy ? " avec " + S.invitedBy : "") + "." }))),
+      card ? h("div", { class: "wl-card inv wl-in", vars: { "--d": ".65s" } }, card) : null,
+      h("div", { class: "wl-foot wl-in", vars: { "--d": ".8s" } },
+        h("button", { class: "btn primary full", type: "button", onclick: function () { location.hash = "#/"; }, text: "Ouvrir le carnet" }))));
   }
   // Juste après la connexion, avant de créer ou rejoindre une famille
   function screenHello() {
@@ -1123,12 +1163,18 @@
     var out = h("div", { class: "stack" });
     async function check() {
       out.replaceChildren();
+      if (prefill) out.append(h("p", { class: "muted", text: "On retrouve votre invitation…" }));
       var code = input.value.trim();
       if (code.replace(/[^A-Za-z0-9]/g, "").length < 7) { toast("Le code fait 7 caractères.", { error: true }); return; }
       var r = await sb.rpc("api_v1_preview_invitation", { p_code: code });
-      if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+      out.replaceChildren();
+      if (r.error) {
+        toast(errMsg(r.error), { error: true });
+        if (prefill) out.append(h("button", { class: "btn dark full", onclick: check, text: "Réessayer" }));
+        return;
+      }
       var inv = (r.data || [])[0];
-      if (!inv) { out.append(h("div", { class: "card alert", text: "Code inconnu ou expiré. Demandez une nouvelle invitation." })); return; }
+      if (!inv) { out.append(h("div", { class: "card alert", text: prefill ? "Cette invitation a expiré ou a déjà servi. Demandez-en une nouvelle." : "Code inconnu ou expiré. Demandez une nouvelle invitation." })); return; }
       var roleTxt = { parent: "Parent : voit et saisit tout, gère la famille.", proche: "Proche : voit et saisit, ne modifie pas la famille.", lecture: "Lecture seule." }[inv.role];
       out.append(h("div", { class: "card" },
         h("span", { class: "eyebrow", text: "Invitation de " + (inv.invited_by || "la famille") }),
@@ -1140,11 +1186,14 @@
           var a = await sb.rpc("api_v1_accept_invitation", { p_code: code });
           if (a.error) { e.target.disabled = false; toast(errMsg(a.error), { error: true }); return; }
           lsSet("gloups.invite", null); lsSet("gloups.family", a.data);
+          // Adresse posée avant le chargement : on arrive directement sur la bienvenue, sans voir passer l'accueil
+          S.invitedBy = inv.invited_by || "";
+          if (!isStandalone()) history.replaceState(null, "", "#/bienvenue");
           await boot(true);
-          if (!isStandalone()) location.hash = "#/installer";
         }, text: "Rejoindre la famille" })));
     }
-    if (prefill) setTimeout(check, 0);
+    // Arrivée par le lien : la famille s'affiche tout de suite, il ne reste qu'à toucher « Rejoindre la famille »
+    if (prefill) { setTimeout(check, 0); return out; }
     return h("div", { class: "stack" },
       h("label", { class: "field" }, h("span", { text: "Code reçu par message" }), input),
       h("button", { class: "btn dark full", onclick: check, text: "Vérifier le code" }), out);
@@ -2711,24 +2760,94 @@
     ps.forEach(function (p) { var c = 0; for (var i = 0; i < rows.length; i++) { c += rows[i][1]; if (c / tot >= p) { out.push(rows[i][0]); return; } } out.push(rows[rows.length - 1][0]); });
     return out;
   }
+  /* Prématuré : même noyau, trois différences. Fonctions pures, mesurées par tests/prema/sieste.js.
+     (1) L'âge de comparaison est inconnu, quelque part entre l'âge corrigé et l'âge réel. Cinq âges sont essayés ;
+         chacun pèse selon sa capacité à prévoir les éveils déjà notés de l'enfant (moyenne bayésienne de modèles, Hoeting 1999).
+     (2) La fourchette s'élargit après chaque éveil tombé dehors et se resserre sinon, avec 80 % visés
+         (inférence conforme adaptative, Gibbs et Candès 2021) : elle suit l'enfant même si les carnets publics ne lui ressemblent pas.
+     (3) Avant le terme prévu, aucun carnet comparable : ses propres sommeils seulement, dès 3 éveils notés. */
+  var NAP_PR = { miss: 0.2, start: 0.1, gam: 0.02, forget: 0.98, bw: 0.3 };
+  function napKern(a, b) { var d = ((a.tod - b.tod) % 1440 + 2160) % 1440 - 720, l = a.ld - b.ld; if (d > 200 || d < -200) return 0; return Math.exp(-0.5 * (d / NAP_K.tod) * (d / NAP_K.tod) - 0.5 * (l / NAP_K.ld) * (l / NAP_K.ld)); }
+  // Bornes au niveau d'erreur a ; sous 10 %, les quantiles extrêmes sont écartés d'un facteur
+  function napRange(rows, a) {
+    var c = Math.max(0.1, a), q = wq(rows, [c / 2, 0.5, 1 - c / 2]), f = a < 0.1 ? Math.exp((0.1 - a) * 4) : 1;
+    return [Math.min(q[0] / f, q[1] - 10), q[1], Math.max(q[2] * f, q[1] + 10)];
+  }
+  // wakes : éveils passés {t, tod, ld, g}, du plus ancien au plus récent ; x : l'éveil à prévoir ; early : jours d'avance ; corrT : âge corrigé à l'instant t
+  function napPremState(P, early, corrT) {
+    var lw = [0, 0, 0, 0, 0], a = NAP_PR.start, cache = {}, AGES = [0, 1, 2, 3, 4];
+    // Éveils des carnets publics utiles à cet âge : { tod, ld, g, a, b }, a et b étant le premier et le dernier des cinq âges proches
+    function refs(corr) {
+      var k = Math.round(corr); if (!P || k < -7) return null;
+      if (cache[k]) return cache[k];
+      var c = AGES.map(function (i) { return Math.max(0, Math.round(k + early * i / 4)); }), list = [], n = [0, 0, 0, 0, 0];
+      for (var j = 0; j < P.length; j += 4) {
+        var from = -1, to = -1;
+        for (var i = 0; i < 5; i++) if (Math.abs(P[j] - c[i]) <= NAP_K.ageWin) { if (from < 0) from = i; to = i; n[i]++; }
+        if (from >= 0) list.push({ tod: P[j + 1] * 5, ld: P[j + 2] / 10, g: P[j + 3], a: from, b: to });
+      }
+      return cache[k] = { list: list, n: n };
+    }
+    function rowsFor(past, x) {
+      var rows = [], own = 0, prior = 0, ref = refs(corrT(x.t)), top = Math.max.apply(null, lw), sum = 0, ks = [];
+      past.forEach(function (o) { var w = napKern(o, x) * Math.pow(0.5, (x.t - o.t) / (NAP_K.half * 86400000)); if (w) rows.push([o.g, w]); own += w; });
+      var ws = AGES.map(function (i) { var w = ref && ref.n[i] ? Math.exp(lw[i] - top) : 0; sum += w; return w; });
+      if (sum) {
+        var each = ws.map(function (w, i) { return w ? NAP_K.prior * 12 * w / sum / ref.n[i] : 0; });
+        ref.list.forEach(function (o) { var k = napKern(o, x), m = 0; for (var i = o.a; i <= o.b; i++) m += each[i]; ks.push(k); if (k) rows.push([o.g, m * k]); prior += m * k; });
+      }
+      if (!sum && past.length < 3) return null;
+      if (own + prior < 1e-6) { if (past.length < 3) return null; rows = past.map(function (o) { return [o.g, 1]; }); own = past.length; prior = 0; }
+      return { rows: rows, own: own, prior: prior, ref: ref, ks: ks };
+    }
+    return {
+      rows: rowsFor, level: function () { return a; },
+      learn: function (past, x) {
+        var r = rowsFor(past, x); if (!r) return;
+        var q = napRange(r.rows, a), out = x.g < q[0] || x.g > q[2];
+        a = Math.min(0.6, Math.max(-0.15, a + NAP_PR.gam * (NAP_PR.miss - (out ? 1 : 0))));
+        var n = [0, 0, 0, 0, 0], d = [0, 0, 0, 0, 0];
+        r.ks.forEach(function (k, j) {
+          if (!k) return;
+          var o = r.ref.list[j], l = Math.log(o.g / x.g) / NAP_PR.bw, e = k * Math.exp(-0.5 * l * l);
+          for (var i = o.a; i <= o.b; i++) { d[i] += k; n[i] += e; }
+        });
+        lw = lw.map(function (v, i) { return v * NAP_PR.forget + Math.log((n[i] + 0.02) / (d[i] + 0.4)); });
+      }
+    };
+  }
+  var napPremMemo = { key: null };
+  function napPrem(wakes, x, P, early, corrT, id) {
+    var last = wakes[wakes.length - 1], key = [id, early, wakes.length, last && last.t, last && last.g, x.t, x.ld, P ? P.length : 0].join("|");
+    if (napPremMemo.key === key) return napPremMemo.val;
+    var st = napPremState(P, early, corrT);
+    wakes.forEach(function (w, i) { st.learn(wakes.slice(0, i), w); });
+    var r = st.rows(wakes, x);
+    napPremMemo = { key: key, val: r && { rows: r.rows, own: r.own, prior: r.prior, level: st.level() } };
+    return napPremMemo.val;
+  }
   function nextNap() {
     var eps = sleepEpisodes();
     if (!eps.length) return null;
     var last = eps[eps.length - 1], t = last[1], tod = todMin(t), ld = Math.log(Math.max(1, (last[1] - last[0]) / 60000));
     function kw(wTod, wLd) { var d = ((wTod - tod) % 1440 + 2160) % 1440 - 720, l = wLd - ld; return Math.exp(-0.5 * (d / NAP_K.tod) * (d / NAP_K.tod)) * Math.exp(-0.5 * (l / NAP_K.ld) * (l / NAP_K.ld)); }
-    var rows = [], own = 0, ownW = 0, days = {};
+    var rows = [], own = 0, ownW = 0, days = {}, pr = prem(S.child), wakes = [];
     for (var i = 0; i < eps.length - 1; i++) {
       var w0 = eps[i][1];
       if (t - w0 > NAP_K.days * 86400000) continue;
       var g = (eps[i + 1][0] - w0) / 60000;
       if (g < 1 || g > 480) continue;
       var w = kw(todMin(w0), Math.log(Math.max(1, (eps[i][1] - eps[i][0]) / 60000))) * Math.pow(0.5, (t - w0) / (NAP_K.half * 86400000));
+      if (pr) wakes.push({ t: w0, tod: todMin(w0), ld: Math.log(Math.max(1, (eps[i][1] - eps[i][0]) / 60000)), g: g });
       rows.push([g, w]); own++; ownW += w; days[new Date(w0).toDateString()] = 1;
     }
     var prior = 0, P = window.GLOUPS_PRIOR, bd = S.child && S.child.birth_date ? new Date(S.child.birth_date + "T00:00:00").getTime() : null;
-    var pr = prem(S.child);
-    if (pr) { P = null; if (own < 3) return null; }   // prématuré : ses propres sommeils seulement, jamais les bébés du même âge
-    if (P && bd != null) {
+    var level = null;
+    if (pr) {
+      var np = napPrem(wakes, { t: t, tod: tod, ld: ld }, P, pr.days - pr.corr, function (at) { return (at - bd) / 86400000 - (pr.days - pr.corr); }, S.child.id);
+      if (!np) return null;
+      rows = np.rows; ownW = np.own; prior = np.prior; level = np.level;
+    } else if (P && bd != null) {
       var age = (t - bd) / 86400000, sel = [];
       for (var j = 0; j < P.length; j += 4) if (Math.abs(P[j] - age) <= NAP_K.ageWin) sel.push(j);
       if (sel.length) {
@@ -2744,7 +2863,7 @@
     // Encore éveillé maintenant : on ne garde que les éveils plus longs que l'éveil en cours
     var now = Date.now(), el = Math.max(0, (now - t) / 60000), over = false, Q = [0.05, 0.5, 0.95], q;
     var cond = el > 0 ? rows.filter(function (r) { return r[0] > el; }) : rows;
-    if (cond.length && cond.reduce(function (s, r) { return s + r[1]; }, 0) > 1e-9) q = wq(cond, Q);
+    if (cond.length && cond.reduce(function (s, r) { return s + r[1]; }, 0) > 1e-9) { q = pr ? napRange(cond, level) : wq(cond, Q); if (pr) q[0] = Math.max(q[0], el); }
     else { q = [el, el, el + 10]; over = true; }
     // Ancrage sur le dernier repas de l'éveil : délais repas -> endormissement des 3 dernières semaines
     var fts = feedTimes(), lastF = null;
@@ -2761,7 +2880,7 @@
         if (w > 0) fr.push([dl, w]);
       });
       if (fr.length >= 3) {
-        var qf = wq(fr, Q), off = (lastF - t) / 60000;
+        var qf = pr ? napRange(fr, level) : wq(fr, Q), off = (lastF - t) / 60000;
         q = q.map(function (x, n) { return (x + qf[n] + off) / 2; });
         q[0] = Math.max(q[0], el);
       }
@@ -2776,17 +2895,18 @@
     var pr = prem(S.child);
     var li = function (b, t) { return h("li", null, h("b", { text: b }), " " + t); };
     openSheet("Comment c'est calculé", h("div", { class: "stack nap-help-body" },
-      pr ? h("p", { text: "Pour " + S.child.first_name + ", Gloups regarde seulement les sommeils que vous avez notés." })
+      pr ? h("p", { text: "Le calcul tient compte des deux âges de " + S.child.first_name + ", puis apprend de ses sommeils." })
         : h("p", { text: "Fondé sur la recherche sur le sommeil du nourrisson et vérifié sur de vrais carnets de bébés." }),
       pr ? h("ul", null,
-        li("Données :", "ses éveils à la même heure, la durée du dernier sommeil, le dernier repas."),
-        li("Prématurité :", "aucune comparaison avec d'autres bébés. L'estimation commence après 3 sommeils notés."),
-        li("Limite :", "cette estimation n'a pas été vérifiée pour les bébés prématurés.")) : h("ul", null,
+        li("Au début :", "ses premiers sommeils, complétés par des carnets de bébés dont l'âge se situe entre son âge corrigé et son âge réel."),
+        li("Ensuite :", "ses éveils à la même heure, la durée du dernier sommeil et le dernier repas prennent le dessus."),
+        li("Fourchette :", "elle s'élargit quand l'estimation se trompe et se resserre quand elle tombe juste."),
+        li("Limite :", "calcul mesuré sur 3 carnets de bébés, pas encore sur des bébés nés prématurés.")) : h("ul", null,
         li("Méthode :", "quantiles conditionnels, retenue face au modèle de référence à deux processus (Borbély)."),
         li("Données :", "ses éveils à la même heure, la durée du dernier sommeil, le dernier repas."),
         li("Vérifié :", "plus de 8 000 sommeils, 25 min d'écart moyen, deux fois moins que la méthode simple ; 8 fois sur 10 dans la fourchette."),
         li("Son âge :", "l'horloge jour/nuit s'installe entre 6 et 18 semaines ; au début, Gloups s'appuie aussi sur des bébés du même âge.")),
-      pr ? h("p", { class: "small", text: "Indicatif, ne remplace pas un avis médical." }) : h("p", { class: "small", text: "Indicatif, ne remplace pas un avis médical. Sources : Borbély 1982, Galland 2012, Joseph 2015, Mindell 2016." })));
+      pr ? h("p", { class: "small", text: "Indicatif, ne remplace ni un avis médical ni les consignes de l'équipe qui suit " + S.child.first_name + "." }) : h("p", { class: "small", text: "Indicatif, ne remplace pas un avis médical. Sources : Borbély 1982, Galland 2012, Joseph 2015, Mindell 2016." })));
   }
   function napCard(canWrite) {
     var n = nextNap();
@@ -2803,8 +2923,8 @@
     var moon = canWrite ? h("button", { class: "nap-btn", "aria-label": "Il s'endort maintenant", onclick: sheetSleep }, icon("moon", 24)) : h("span", { class: "nap-btn", "aria-hidden": "true" }, icon("moon", 24));
     var hr = n ? new Date(Math.max(Date.now(), n.at.getTime())).getHours() : 12, night = hr >= 19 || hr < 6;
     var conf = n ? (n.width <= 40 ? "Fiable" : n.width <= 90 ? "Assez fiable" : "Indicatif") : "";
-    var why = !n ? (S.child && S.child.birth_date && !prem(S.child) ? "Estimée dès le premier sommeil noté" : "Estimée dès 3 sommeils notés")
-      : prem(S.child) ? "Indicatif · d'après ses sommeils notés" : conf + " · " + (n.ownShare < 0.5 ? "bébés de son âge" : n.days >= 21 ? "sur 3 semaines" : n.days > 1 ? "sur " + n.days + " jours" : "sur 1 jour");
+    var why = !n ? (S.child && S.child.birth_date && !(prem(S.child) && prem(S.child).corr < -7) ? "Estimée dès le premier sommeil noté" : "Estimée dès 3 sommeils notés")
+      : prem(S.child) ? "Indicatif · " + (n.ownShare < 0.5 ? "selon ses deux âges" : "d'après ses sommeils") : conf + " · " + (n.ownShare < 0.5 ? "bébés de son âge" : n.days >= 21 ? "sur 3 semaines" : n.days > 1 ? "sur " + n.days + " jours" : "sur 1 jour");
     return h("section", { class: "nap" + (due ? " due" : ""), "aria-label": night ? "Prochain endormissement" : "Prochaine sieste" },
       h("div", { class: "stack", vars: { gap: "4px", "min-width": "0" } },
         h("span", { class: "k", text: night ? "Endormissement estimé" : "Prochaine sieste estimée" }),
@@ -2974,7 +3094,7 @@
   function sheetSleepDetail(day) {
     var rows = evTouching(isSleep);
     sheetDetail({ title: "Sommeil", day: day, rows: rows,
-      sub: function (n, gs) { var m = gs.reduce(function (s, g) { return s + minutesIn(g.rows, g.d, g.d + DAY_MS); }, 0); return day != null ? n + " sommeil" + (n > 1 ? "s" : "") + " · " + dur(m) + " au total" : prem(S.child) ? "7 derniers jours" : "Repère 14 à 17 h par 24 h (0 à 3 mois)"; },
+      sub: function (n, gs) { var m = gs.reduce(function (s, g) { return s + minutesIn(g.rows, g.d, g.d + DAY_MS); }, 0); return day != null ? n + " sommeil" + (n > 1 ? "s" : "") + " · " + dur(m) + " au total" : prem(S.child) ? "Bébé né à terme : 14 à 17 h par 24 h (0 à 3 mois)" : "Repère 14 à 17 h par 24 h (0 à 3 mois)"; },
       stats: day != null ? null : function (gs) {
         var per = gs.filter(function (g) { return g.rows.length; }).map(function (g) { return minutesIn(g.rows, g.d, g.d + DAY_MS); });
         var longest = 0; gs.forEach(function (g) { g.rows.forEach(function (e) { longest = Math.max(longest, (evEnd(e) - new Date(e.started_at)) / 60000); }); });
@@ -2985,7 +3105,7 @@
   function sheetFeedDetail(day) {
     sheetDetail({ title: "Repas", day: day, rows: evTouching(isFeed),
       sub: function (n, gs) {
-        if (day == null) return prem(S.child) ? "7 derniers jours" : "Repère 8 à 12 repas par 24 h (premier mois)";
+        if (day == null) return prem(S.child) ? "Bébé né à terme : 8 à 12 repas par 24 h (premier mois)" : "Repère 8 à 12 repas par 24 h (premier mois)";
         var br = gs[0].rows.filter(function (e) { return e.type === "feed.breast" && e.ended_at; }), ml = gs[0].rows.reduce(function (s, e) { return s + (e.type === "feed.bottle" && e.data && e.data.ml || 0); }, 0);
         return n + " repas" + (br.length ? " · " + dur(minutesIn(br, -Infinity, Infinity)) + " au sein" : "") + (ml ? " · " + ml + NB + "ml au biberon" : "");
       },
@@ -3004,7 +3124,7 @@
       rows: function (a, b) { return diapersIn(a, b, mode).sort(byStart); },
       sub: function (n) {
         if (day != null) { var l = diapersIn(day, day + DAY_MS, "all"), wet = l.filter(DIAPER_MODE.wet[1]).length, poo = l.filter(DIAPER_MODE.poo[1]).length; return l.length + " couche" + (l.length > 1 ? "s" : "") + " : " + wet + " mouillée" + (wet > 1 ? "s" : "") + ", " + poo + " avec selles"; }
-        return n + " au total" + (mode === "wet" && !prem(S.child) ? " · repère 6 à 8 mouillées par jour" : "");
+        return n + " au total" + (mode === "wet" ? prem(S.child) ? " · né à terme : 6 à 8 mouillées par jour" : " · repère 6 à 8 mouillées par jour" : "");
       },
       stats: day != null ? null : function (gs) {
         var per = gs.map(function (g) { return g.rows.length; }), seen = gs.map(function (g, i) { return [g.rows.length, g.d]; }).filter(function (x) { return x[0] > 0; });
@@ -3140,7 +3260,7 @@
     S.events.forEach(function (e) { if (e.type === "feed.breast" && e.ended_at) { var m = (new Date(e.ended_at) - new Date(e.started_at)) / 60000; if (e.data.side === "left") left += m; else if (e.data.side === "right") right += m; else { left += m / 2; right += m / 2; } } });
     var stat = function (v, l) { return h("div", null, h("b", { text: v }), h("span", { text: l })); };
 
-    var pr = prem(S.child);
+    var pr = prem(S.child), rep = pr ? "né à terme : " : "repère ";
     // Couches : mouillées, selles ou toutes, au choix
     function diaperCard() {
       var mode = TR.diaper, vals = days.map(function (d) { return diapersIn(d, d + DAY_MS, mode).length; });
@@ -3151,7 +3271,7 @@
       }) : null;
       var wet = mode === "wet";
       var card = barChart({ title: "Couches", cls: mode === "poo" ? "selles" : "couche", days: days, values: vals, stack: stack, max: wet ? Math.max(10, Math.max.apply(null, vals)) : Math.max(mode === "all" ? 8 : 5, Math.max.apply(null, vals) + 1),
-        band: wet && !pr ? [6, 8] : null, bandLabel: "repère 6 à 8", low: wet && !pr, avg: mean(vals),
+        band: wet ? [6, 8] : null, bandLabel: rep + "6 à 8", low: wet && !pr, avg: mean(vals),
         fmt: function (x) { return dec(x) + (wet ? " mouillées" : mode === "poo" ? " selles" : " / jour"); }, fmtDay: function (x) { return x + (wet ? " mouillées" : mode === "poo" ? " avec selles" : " couches"); },
         head: segPick([["wet", "Mouillées"], ["poo", "Selles"], ["all", "Toutes"]], mode, function (m) { TR.diaper = m; lsSet("gloups.trDiaper", m); track("action", "couches_" + m); card.replaceWith(diaperCard()); }, "tr-seg"),
         onDay: function (i) { sheetDiaperDetail(days[i]); }, onAll: function () { sheetDiaperDetail(null); },
@@ -3231,12 +3351,9 @@
       h("span", { class: "eyebrow", text: S.child.first_name + " · 7 derniers jours" }),
       h("h1", { class: "title-l", text: "Tendances" }),
       rhythmCard(days),
-      pr ? h("section", { class: "card prem-note" }, h("b", { text: "Pas de zone de repère ici" }),
-        h("p", { class: "small", text: "Les repères habituels concernent les bébés nés à terme. Suivez les consignes de l'équipe qui suit " + S.child.first_name + "." }),
-        h("button", { type: "button", class: "btn small", onclick: function () { sheetPremInfo(S.child); }, text: "Repères officiels" })) : null,
-      barChart({ title: "Sommeil / 24 h", cls: "sommeil", days: days, values: sleepH, max: 20, band: pr ? null : [14, 17], bandLabel: "repère 14 à 17 h", avg: mean(sleepH), fmt: function (x) { return dur(x * 60); },
+      barChart({ title: "Sommeil / 24 h", cls: "sommeil", days: days, values: sleepH, max: 20, band: [14, 17], bandLabel: rep + "14 à 17 h", avg: mean(sleepH), fmt: function (x) { return dur(x * 60); },
         onDay: function (i) { sheetSleepDetail(days[i]); }, onAll: function () { sheetSleepDetail(null); } }),
-      barChart({ title: "Repas / 24 h", cls: "repas", days: days, values: feeds, max: 15, band: pr ? null : [8, 12], bandLabel: "repère 8 à 12", avg: mean(feeds), fmt: dec, fmtDay: function (x) { return x + " repas"; },
+      barChart({ title: "Repas / 24 h", cls: "repas", days: days, values: feeds, max: 15, band: [8, 12], bandLabel: rep + "8 à 12", avg: mean(feeds), fmt: dec, fmtDay: function (x) { return x + " repas"; },
         onDay: function (i) { sheetFeedDetail(days[i]); }, onAll: function () { sheetFeedDetail(null); },
         extra: h("div", { class: "stats" },
           stat(mean(breastMin) ? dur(mean(breastMin)) : "-", "au sein / jour"),
@@ -3255,7 +3372,7 @@
       signsCard(canWrite),
       foodBookCard(),
       notesCard(canWrite),
-      pr ? h("p", { class: "small muted", text: "Ces courbes montrent vos saisies, sans comparaison avec d'autres bébés. Montrez-les au pédiatre ou à l'équipe qui suit " + S.child.first_name + "." }) : h("p", { class: "small muted", text: "Repères indicatifs, à discuter avec la sage-femme ou le pédiatre. Sommeil : National Sleep Foundation (0 à 3 mois). Repas : AFPA, premier mois. Couches : Manuel MSD." })));
+      pr ? h("p", { class: "small muted", text: "Les zones colorées sont celles des bébés nés à terme. Pour " + S.child.first_name + ", suivez les consignes du pédiatre ou de l'équipe médicale. Sommeil : National Sleep Foundation (0 à 3 mois). Repas : AFPA, premier mois. Couches : Manuel MSD." }) : h("p", { class: "small muted", text: "Repères indicatifs, à discuter avec la sage-femme ou le pédiatre. Sommeil : National Sleep Foundation (0 à 3 mois). Repas : AFPA, premier mois. Couches : Manuel MSD." })));
     appEl.append(dock("tendances", canWrite));
   }
 
@@ -3531,7 +3648,7 @@
       PREM_INFO.map(function (x) {
         return h("section", { class: "prem-fact" }, h("b", { text: x[0] }), h("p", { text: x[1] }), h("a", { href: x[3], target: "_blank", rel: "noopener", text: x[2] }));
       }),
-      h("p", { class: "small muted", text: "Repas, quantités, sommeil : Gloups n'affiche aucun chiffre pour un bébé prématuré. Suivez les consignes de l'équipe médicale." })));
+      h("p", { class: "small muted", text: "Repas, quantités, sommeil : les repères des Tendances concernent les bébés nés à terme. Suivez les consignes de l'équipe médicale." })));
   }
   // Le lendemain d'une première fois : « Une réaction depuis ? »
   function reactionCard(canWrite) {
@@ -4703,6 +4820,14 @@
       S.members.map(function (m) { var me = m.user_id === S.user.id; return h("div", { class: "member" }, memberAvatar(m), h("span", { class: "grow" }, h("span", { text: S.profiles[m.user_id] + (me ? " (vous)" : "") }), h("br"), h("span", { class: "small muted mstate", "data-uid": m.user_id, text: me ? "cet appareil" : S.online[m.user_id] ? "dans l'app" : "" })), h("span", { class: "role", text: ROLE_LBL[m.role] })); }),
       S.role === "parent" ? h("button", { class: "btn primary full", onclick: function () { closeSheet(); setTimeout(sheetInvite, 260); }, text: "Inviter quelqu'un" }) : null));
   }
+  // Lien d'invitation : toujours l'adresse publique. Dans l'app iPhone, location vaut capacitor://localhost,
+  // et la bêta (/beta/) est fermée aux personnes invitées.
+  var SITE_URL = "https://gloups.info/";
+  function inviteMessage(family, code) {
+    var name = family.trim(), who = /^(?:(?:les|la|le)\s|l['’])/i.test(name) ? name : "la famille " + name.replace(/^famille\s+/i, "");
+    return "Rejoins " + who + " sur Gloups, le carnet de bébé partagé. Ouvre ce lien et connecte-toi :\n" +
+      SITE_URL + "?invite=" + encodeURIComponent(code) + "\n\nLien valable 7 jours, pour une personne.";
+  }
   function sheetInvite() {
     var invite = h("div", { class: "stack" }), invRole = "proche";
     function drawInvite() {
@@ -4714,14 +4839,14 @@
     async function createInvite() {
       var r = await sb.rpc("api_v1_create_invitation", { p_family: S.family.id, p_role: invRole });
       if (r.error) { toast(errMsg(r.error), { error: true }); return; }
-      var code = r.data, link = location.origin + location.pathname + "?invite=" + encodeURIComponent(code);
-      var msg = "Rejoins la famille " + S.family.name + " sur Gloups : " + link + " (code " + code + ", valable 7 jours)";
+      var code = r.data, msg = inviteMessage(S.family.name, code);
       fill(invite, 
-        h("span", { class: "small", text: "Code d'invitation, valable 7 jours, une personne" }),
-        h("span", { class: "codebox", text: code }),
+        h("p", { class: "small", text: "Envoyez le lien : votre proche l'ouvre, se connecte et rejoint la famille, sans code à recopier. Valable 7 jours, pour une personne." }),
+        h("div", { class: "row between" }, h("span", { class: "codebox", text: code }),
+          h("button", { class: "btn small", onclick: function () { copyText(code, "Code copié"); }, text: "Copier le code" })),
         h("div", { class: "big2" },
           navigator.share ? h("button", { class: "btn primary", onclick: function () { navigator.share({ title: "Gloups", text: msg }).catch(function () {}); } }, icon("share", 18), "Partager") : null,
-          h("button", { class: "btn", onclick: function () { navigator.clipboard.writeText(msg).then(function () { toast("Message copié"); }); }, text: "Copier le message" })),
+          h("button", { class: "btn", onclick: function () { copyText(msg, "Message copié"); }, text: "Copier le message" })),
         h("button", { class: "btn ghost", onclick: drawInvite, text: "Nouvelle invitation" }));
     }
     drawInvite();
@@ -5221,7 +5346,7 @@
       var card = function (title, sub) { return h("section", { class: "card" }, h("div", { class: "row between" }, h("b", { text: title }), sub ? h("span", { class: "small muted", text: sub }) : null), Array.prototype.slice.call(arguments, 2)); };
       var pc = d.per_child_day_7d || {}, ret = d.retention_7d || {}, ev = d.events || {}, use = d.usage_30d || {}, inv = d.invitations_30d || {}, hl = d.health_30d || {};
       var AGE = { a_naitre: "à naître", m0_1: "0-1 mois", m1_3: "1-3 mois", m3_6: "3-6 mois", m6_12: "6-12 mois", plus_1an: "1 an et +" };
-      var SCREEN = { accueil: "Aujourd'hui", journal_jour: "Journal jour", journal_semaine: "Journal semaine", journal_mois: "Journal mois", tendances: "Tendances", famille: "Famille", installer: "Installation", admin: "Tableau de bord" };
+      var SCREEN = { accueil: "Aujourd'hui", journal_jour: "Journal jour", journal_semaine: "Journal semaine", journal_mois: "Journal mois", tendances: "Tendances", famille: "Famille", bienvenue: "Bienvenue d'un proche", installer: "Installation", admin: "Tableau de bord" };
       var FAB = { repas: "Repas", sommeil: "Sommeil", couche: "Couche", pleurs: "Pleurs", plus: "Plus", g: "Sein gauche", d: "Sein droit", biberon: "Biberon", tirelait: "Tire-lait", pipi: "Pipi", selles: "Selles", deux: "Pipi + selles", bain: "Bain", temp: "Température", poids: "Poids", note: "Note" };
       var fbc = {}; Object.keys(d.families_by_children || {}).forEach(function (k) { fbc[k] = d.families_by_children[k]; });
       var body = [
@@ -5651,6 +5776,7 @@
     else if (r === "reglages") screenSettings();
     else if (r === "google-agenda") screenGcal();
     else if (r === "installer") screenInstall();
+    else if (r === "bienvenue") screenJoined();
     else if (r === "admin" && S.isAdmin) screenAdmin();
     else { screenHome(); if (!TOUR.on) setTimeout(function () { if (!location.hash.replace(/^#\/?/, "")) startTour(false); }, 900 + openingLeft()); }
     if (ENTER) { if (trendsEnter) trendsPrev = prevIdx; else afterEnter(r, prevIdx); }

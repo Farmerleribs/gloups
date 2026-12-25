@@ -7,3 +7,4 @@ Prototype, **pas en ligne**. Le mode s'allume par `prema: true` dans `js/config.
 3. `python3 tests/prema/identique.py` : mêmes écrans, mêmes écritures, mêmes images pour les autres bébés. Attendu : 0 écart.
 4. `python3 tests/prema/scenarios.py` puis `--device 320`, et `--engine webkit` là où Safari est disponible. Attendu : 0 problème.
 5. `tests/prema/base.sh` : migration essayée sur une base PostgreSQL jetable. Attendu : que des OK.
+6. `node tests/prema/sieste.js <dossier> [avance] [maturation] [facteur]` : l'estimation de sieste, mesurée sur 3 carnets publics (Agenoria, Baby-data-viz, licence MIT), jamais sur les familles de Gloups. Naissance en avance simulée : aucun carnet n'est connu comme celui d'un prématuré.
