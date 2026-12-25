@@ -4599,10 +4599,70 @@
     return ["parent", "proche", "lecture"].filter(function (k) { return groups[k].length; })
       .map(function (k) { return join(groups[k]) + ", " + label[k][groups[k].length > 1 ? 1 : 0]; }).join(" · ");
   }
+  // Les parents gèrent l'accès des proches. Un parent ne peut pas en retirer un autre depuis l'app.
+  function canManage(m) { return S.role === "parent" && m.user_id !== S.user.id && m.role !== "parent"; }
   function sheetMembers() {
     openSheet("Membres", h("div", { class: "stack" },
-      S.members.map(function (m) { var me = m.user_id === S.user.id; return h("div", { class: "member" }, memberAvatar(m), h("span", { class: "grow" }, h("span", { text: S.profiles[m.user_id] + (me ? " (vous)" : "") }), h("br"), h("span", { class: "small muted mstate", "data-uid": m.user_id, text: me ? "cet appareil" : S.online[m.user_id] ? "dans l'app" : "" })), h("span", { class: "role", text: ROLE_LBL[m.role] })); }),
+      S.members.map(function (m) {
+        var me = m.user_id === S.user.id, name = S.profiles[m.user_id];
+        var inner = [memberAvatar(m), h("span", { class: "grow" }, h("span", { text: name + (me ? " (vous)" : "") }), h("br"), h("span", { class: "small muted mstate", "data-uid": m.user_id, text: me ? "cet appareil" : S.online[m.user_id] ? "dans l'app" : "" })), h("span", { class: "role", text: ROLE_LBL[m.role] })];
+        return canManage(m) ? h("button", { class: "member kid-member", onclick: function () { sheetMember(m); }, "aria-label": "Gérer l'accès de " + name }, inner, chev()) : h("div", { class: "member" }, inner);
+      }),
       S.role === "parent" ? h("button", { class: "btn primary full", onclick: function () { closeSheet(); setTimeout(sheetInvite, 260); }, text: "Inviter quelqu'un" }) : null));
+  }
+  // Droits appliqués par la base (private.can) : en lecture seule ou retirée, la personne ne peut plus rien écrire, même avec une ancienne version de l'app
+  async function saveMember(m, change) {
+    try {
+      var r = await sb.from("family_members").update(change).eq("family_id", S.family.id).eq("user_id", m.user_id).eq("status", "active").select("user_id");
+      return r.error ? errMsg(r.error) : r.data && r.data.length ? null : "Cette personne n'a plus accès au carnet.";
+    } catch (e) { return errMsg(e); }
+  }
+  function sheetMember(m) {
+    var name = S.profiles[m.user_id], busy = false;
+    var seg = h("div", { class: "seg", role: "group", "aria-label": "Accès de " + name }), txt = h("p", { class: "small" });
+    var remove = armBtn("Retirer l'accès", "Touchez encore pour retirer " + name, async function (b) {
+      if (busy) return;
+      busy = true; b.disabled = true;
+      var err = await saveMember(m, { status: "removed" });
+      busy = false;
+      if (err) { b.disabled = false; toast(err, { error: true }); return; }
+      track("action", "membre_retire");
+      S.members = S.members.filter(function (x) { return x.user_id !== m.user_id; });
+      closeSheet(); if (location.hash === "#/famille") route();
+      toast(name + " n'a plus accès au carnet.");
+    });
+    function draw() {
+      fill(seg, ["proche", "lecture"].map(function (r) { return h("button", { type: "button", "aria-pressed": m.role === r ? "true" : "false", onclick: function () { pick(r); }, text: r === "proche" ? "Proche" : "Lecture seule" }); }));
+      txt.textContent = m.role === "proche" ? "Voit le carnet et ajoute des saisies." : "Voit tout le carnet, sans pouvoir ajouter ni modifier.";
+    }
+    // Le choix s'affiche tout de suite ; il revient en arrière si l'enregistrement échoue
+    async function pick(role) {
+      if (busy || role === m.role) return;
+      var before = m.role;
+      busy = true; m.role = role; draw();
+      var err = await saveMember(m, { role: role });
+      busy = false;
+      if (err) { m.role = before; draw(); toast(err, { error: true }); return; }
+      track("action", "membre_role");
+      if (location.hash === "#/famille") route();
+      txt.append(h("b", { text: " Enregistré." }));   // pas de bandeau : il masquerait le choix
+    }
+    draw();
+    openSheet("Accès de " + name, h("div", { class: "stack" }, seg, txt, remove,
+      h("p", { class: "small muted", text: "Si vous retirez l'accès, ses saisies restent dans le carnet. Pour revenir, il faudra une nouvelle invitation." })));
+  }
+  // Accès modifié par un parent pendant que l'app était en arrière-plan : on se remet à jour au retour
+  async function checkAccess() {
+    if (!S.user || !S.family || S.loading) return;
+    var fid = S.family.id, uid = S.user.id, r;
+    try { r = await sb.from("family_members").select("role").eq("family_id", fid).eq("user_id", uid).eq("status", "active"); } catch (e) { return; }
+    if (r.error || !r.data || !S.user || S.user.id !== uid || !S.family || S.family.id !== fid) return;
+    var role = r.data[0] ? r.data[0].role : null;
+    if (role === S.role) return;
+    closeSheet();
+    if (!role) { S.child = null; S.events = null; if (NATIVE.isNative) { if (NATIVE.widget) NATIVE.widget(null); if (NATIVE.widgetAuth) NATIVE.widgetAuth(null); } }
+    await boot(true);
+    toast(role ? "Votre accès a changé : " + ROLE_LBL[role].toLowerCase() + "." : "Vous n'avez plus accès à ce carnet.");
   }
   // Lien d'invitation : toujours l'adresse publique. Dans l'app iPhone, location vaut capacitor://localhost,
   // et la bêta (/beta/) est fermée aux personnes invitées.
@@ -5830,7 +5890,7 @@
     var vis = document.visibilityState === "visible";
     if (!vis) flushUsage();
     if (S.channel && S.sync === "ok") { try { vis ? S.channel.track({ at: new Date().toISOString() }) : S.channel.untrack(); } catch (e) { /* rien */ } }
-    if (vis && S.user) { if (S.sync === "off" && S.family) subscribe(); refresh(); if (Date.now() - lastPing > 30 * 60000) ping(); }
+    if (vis && S.user) { if (S.sync === "off" && S.family) subscribe(); refresh(); checkAccess(); if (Date.now() - lastPing > 30 * 60000) ping(); }
   });
   window.addEventListener("offline", function () { S.sync = "off"; S.online = {}; paintPresence(); });
   window.addEventListener("online", function () { if (S.user && S.family) { subscribe(); refresh(); } });

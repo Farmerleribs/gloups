@@ -217,6 +217,14 @@
     }
     if (has_("/rest/v1/profiles")) return ok([{ id: U, first_name: "Axel" }]);
     if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: has("proche") ? "proche" : "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: has("noconsent") ? { twins: true } : Object.assign({ twins: true, health_consent: { at: "2026-12-01T10:00:00Z", by: "u1" } }, has("obs") ? { suivi: (function () { var o = {}; o[CH] = { reflux: { from: iso(60 * 24 * 8), days: 14, stop7: true } }; return o; })(), milks: ["Infantile AR"] } : {}) } }]);
+    // Accès d'un proche (gestion par les parents) : lecture seule, retrait, refus de la base
+    if (has_("/rest/v1/family_members") && method === "PATCH") {
+      if (window.__qaRefus) return json({ message: "permission denied", code: "42501" }, 403);
+      window.__qaMamie = Object.assign(window.__qaMamie || {}, body);
+      return ok([{ user_id: "u3" }]);
+    }
+    if (has_("/rest/v1/family_members") && has_("select=role&")) return ok(window.__qaAcces === undefined ? [{ role: has("proche") ? "proche" : "parent" }] : window.__qaAcces ? [{ role: window.__qaAcces }] : []);
+    if (has_("/rest/v1/family_members") && has("mamie")) return ok([{ user_id: U, role: "parent", status: "active", profiles: { first_name: "Axel" } }, { user_id: C2, role: "parent", status: "active", profiles: { first_name: "Capucine" } }, { user_id: "u3", role: "proche", status: "active", profiles: { first_name: "Mamie" } }]);
     if (has_("/rest/v1/family_members")) return ok([{ user_id: U, role: "parent", status: "active", profiles: { first_name: "Axel" } }, { user_id: C2, role: "parent", status: "active", profiles: { first_name: "Capucine" } }]);
     if (has_("/rest/v1/event_photos")) {
       window.__qaPhotos = window.__qaPhotos || {};
