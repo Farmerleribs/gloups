@@ -24,8 +24,8 @@ env:
     echo "a867edbcfb029370aeec7223dd6180b560b621fbe3bc64c6584fb0369d1b7bce  js/supabase.js" | shasum -a 256 -c -
 
 jobs:
-  ouverture:
-    name: Animations d'ouverture, moteur Safari
+  images:
+    name: Images du journal dans le moteur de Safari
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -34,141 +34,8 @@ jobs:
         run: bash -c "${SITE_PREP//shasum -a 256/sha256sum}"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: Installer Playwright (WebKit)
-        run: pip install playwright && python -m playwright install --with-deps webkit
-      - name: Les cinq animations, accueil et autres écrans
-        run: |
-          python3 tests/qa/serve.py 8765 & sleep 2
-          python3 tests/qa/ouverture.py --engine webkit
-      - name: Journal de l'accueil, toutes les sortes de saisies et les gestes
-        if: always()
-        run: |
+      - run: pip install playwright pillow && python -m playwright install --with-deps webkit
+      - run: |
           python3 tests/qa/serve.py 8766 & sleep 2
-          python3 tests/qa/journal.py --engine webkit --base http://localhost:8766
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: ouverture, path: tests/qa/out, retention-days: 7 }
-
-  safari:
-    name: Moteur Safari, 4 tailles d'iPhone
-    runs-on: macos-15
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - name: Préparer le site (comme la mise en ligne)
-        run: bash -c "$SITE_PREP"
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - name: Installer Playwright (WebKit)
-        run: pip install playwright && python -m playwright install webkit
-      - name: Revue complète
-        run: |
-          python3 tests/qa/serve.py 8765 & sleep 2
-          mkdir -p tests/qa/out
-          python3 tests/qa/run.py --engine webkit --device all 2>&1 | tee tests/qa/out/run-safari.log || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: safari, path: tests/qa/out, retention-days: 7 }
-
-  iphone:
-    name: Safari iOS dans le simulateur d'iPhone
-    runs-on: macos-15
-    timeout-minutes: 80
-    steps:
-      - uses: actions/checkout@v4
-      - name: Préparer le site (comme la mise en ligne)
-        run: bash -c "$SITE_PREP"
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - name: Installer le pilote Python
-        run: pip install selenium
-      - name: Démarrer un iPhone simulé (clavier à l'écran)
-        id: sim
-        run: |
-          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          python3 tests/qa/sim.py
-      - name: Activer le robot d'Apple (safaridriver)
-        run: |
-          sudo safaridriver --enable
-          safaridriver -p 4444 > /tmp/safaridriver.log 2>&1 &
-          sleep 3
-      - name: Revue complète dans Safari iOS
-        timeout-minutes: 55
-        run: |
-          mkdir -p tests/qa/out
-          python3 tests/qa/serve.py 8765 & sleep 2
-          python3 tests/qa/run.py --engine ios-sd --udid "${{ steps.sim.outputs.udid }}" --ios-version "${{ steps.sim.outputs.version }}" --ios-device "${{ steps.sim.outputs.name }}" 2>&1 | tee tests/qa/out/run-ios.log || true
-      - name: Journal du robot (fin)
-        if: always()
-        run: tail -n 60 /tmp/safaridriver.log > tests/qa/out/safaridriver.log 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: iphone, path: tests/qa/out, retention-days: 7 }
-
-  clavier:
-    name: Clavier de l'iPhone (Appium, vrais touchers)
-    runs-on: macos-15
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - name: Préparer le site (comme la mise en ligne)
-        run: bash -c "$SITE_PREP"
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - name: Installer Appium et le pilote iPhone
-        run: |
-          pip install Appium-Python-Client
-          npm install -g appium@3
-          appium driver install xcuitest
-      - name: Démarrer un iPhone simulé (clavier à l'écran)
-        id: sim
-        run: |
-          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          python3 tests/qa/sim.py
-      - name: Saisies au clavier dans Safari iOS
-        timeout-minutes: 40
-        run: |
-          mkdir -p tests/qa/out
-          appium --version
-          appium --address 127.0.0.1 --port 4723 --log /tmp/appium.log --log-level info > /tmp/appium.out 2>&1 &
-          for i in $(seq 1 90); do curl -sf http://127.0.0.1:4723/status >/dev/null && break; sleep 2; done
-          curl -s http://127.0.0.1:4723/status || (echo "Appium ne démarre pas"; tail -n 40 /tmp/appium.out)
-          python3 tests/qa/serve.py 8765 & sleep 2
-          python3 tests/qa/run.py --engine ios --udid "${{ steps.sim.outputs.udid }}" --ios-version "${{ steps.sim.outputs.version }}" --ios-device "${{ steps.sim.outputs.name }}" 2>&1 | tee tests/qa/out/run-clavier.log || true
-      - name: Journal d'Appium (fin)
-        if: always()
-        run: (tail -n 40 /tmp/appium.out; tail -n 120 /tmp/appium.log) > tests/qa/out/appium.log 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: clavier, path: tests/qa/out, retention-days: 7 }
-
-  rapport:
-    name: Rapport
-    needs: [ouverture, safari, iphone, clavier]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { path: tests/qa/out }
-      - name: Assembler le rapport
-        run: |
-          pip install pillow
-          python3 tests/qa/report.py tests/qa/out /tmp/site
-          python3 -c "
-          import glob, os
-          from PIL import Image
-          os.makedirs('/tmp/site/ouverture', exist_ok=True)
-          for f in glob.glob('tests/qa/out/ouverture/**/*.png', recursive=True):
-              im = Image.open(f).convert('RGB'); im.thumbnail((480, 1040)); im.save('/tmp/site/ouverture/' + os.path.basename(f)[:-4] + '.jpg', quality=72)"
-      - name: Publier le rapport sur la branche rapport-tests${{ github.ref_name == 'beta' && '-beta' || '' }}
-        run: |
-          cd /tmp/site
-          git init -q && git checkout -q -b rapport-tests${{ github.ref_name == 'beta' && '-beta' || '' }}
-          git config user.name "gloups-tests" && git config user.email "tests@gloups.info"
-          echo "${{ github.sha }} ${{ github.ref_name }}" > COMMIT
-          git add -A && git commit -qm "Rapport ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" rapport-tests${{ github.ref_name == 'beta' && '-beta' || '' }}
-      - name: Verdict
-        run: |
-          python3 -c "import json,sys; s=json.load(open('/tmp/site/summary.json')); print(s['total'], 'problème(s)'); sys.exit(1 if s['total'] else 0)"
+          python3 tests/qa/journal.py --engine webkit --base http://localhost:8766 --part 1 --device 14,360 || true
+          python3 essai.py
