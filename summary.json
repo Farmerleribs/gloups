@@ -1,0 +1,1091 @@
+{
+ "total": 315,
+ "runs": [
+  {
+   "label": "ios-clavier-iphone-air",
+   "problems": 0,
+   "steps": 20,
+   "failed": [],
+   "notes": [
+    {
+     "n": 1,
+     "name": "Accueil connecté, sommeil en cours",
+     "notes": [
+      "Décalage page / écran mesuré sur le bouton + : (0.0, 68.0)"
+     ]
+    },
+    {
+     "n": 3,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « Test du clavier »"
+     ]
+    },
+    {
+     "n": 12,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « 37,2 »"
+     ]
+    },
+    {
+     "n": 17,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « 4,1 »"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-15",
+   "problems": 19,
+   "steps": 139,
+   "failed": [
+    {
+     "n": 23,
+     "name": "Fiche Biberon",
+     "problems": [
+      "Fiche hors de l'écran (haut 270, bas 929)",
+      "Fiche pas posée en bas de l'écran (haut 852, bas 1511)"
+     ]
+    },
+    {
+     "n": 27,
+     "name": "Fiche Selles",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 852, bas 1525)"
+     ]
+    },
+    {
+     "n": 29,
+     "name": "Fiche Pipi et selles",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 852, bas 1525)"
+     ]
+    },
+    {
+     "n": 35,
+     "name": "Fiche Note ou signe",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 852, bas 1426)"
+     ]
+    },
+    {
+     "n": 100,
+     "name": "Signes : question après le biberon",
+     "problems": [
+      "Question de suivi absente"
+     ]
+    },
+    {
+     "n": 101,
+     "name": "Signes : « Rien à signaler » en un tap",
+     "problems": [
+      "Étape impossible : Locator.click: Timeout 8000ms exceeded."
+     ]
+    },
+    {
+     "n": 105,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 106,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 108,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-max",
+   "problems": 20,
+   "steps": 139,
+   "failed": [
+    {
+     "n": 23,
+     "name": "Fiche Biberon",
+     "problems": [
+      "Fiche hors de l'écran (haut 295, bas 954)",
+      "Fiche pas posée en bas de l'écran (haut 932, bas 1591)"
+     ]
+    },
+    {
+     "n": 27,
+     "name": "Fiche Selles",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 932, bas 1605)"
+     ]
+    },
+    {
+     "n": 29,
+     "name": "Fiche Pipi et selles",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 932, bas 1605)"
+     ]
+    },
+    {
+     "n": 35,
+     "name": "Fiche Note ou signe",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 932, bas 1466)"
+     ]
+    },
+    {
+     "n": 92,
+     "name": "Journal : notes en vue semaine",
+     "problems": [
+      "Bouton trop petit pour le doigt (46 × 26) : « 08:30Péd. »"
+     ]
+    },
+    {
+     "n": 100,
+     "name": "Signes : question après le biberon",
+     "problems": [
+      "Question de suivi absente"
+     ]
+    },
+    {
+     "n": 101,
+     "name": "Signes : « Rien à signaler » en un tap",
+     "problems": [
+      "Étape impossible : Locator.click: Timeout 8000ms exceeded."
+     ]
+    },
+    {
+     "n": 105,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 106,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 108,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-mini",
+   "problems": 109,
+   "steps": 139,
+   "failed": [
+    {
+     "n": 9,
+     "name": "Onglet Tendances (minuteur en cours)",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 31 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h, voir le dét »"
+     ]
+    },
+    {
+     "n": 14,
+     "name": "Glisser vers la gauche : onglet suivant",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 31 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h, voir le dét »"
+     ]
+    },
+    {
+     "n": 23,
+     "name": "Fiche Biberon",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 568, bas 1068)"
+     ]
+    },
+    {
+     "n": 27,
+     "name": "Fiche Selles",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 568, bas 1068)"
+     ]
+    },
+    {
+     "n": 29,
+     "name": "Fiche Pipi et selles",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 568, bas 1068)"
+     ]
+    },
+    {
+     "n": 35,
+     "name": "Fiche Note ou signe",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 568, bas 1068)"
+     ]
+    },
+    {
+     "n": 38,
+     "name": "Fiche Sons apaisants",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 568, bas 1068)"
+     ]
+    },
+    {
+     "n": 78,
+     "name": "Rétablir la ligne",
+     "problems": [
+      "La ligne n'est pas revenue"
+     ]
+    },
+    {
+     "n": 80,
+     "name": "Écran Tendances",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 31 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 8 h 55, voir le  »"
+     ]
+    },
+    {
+     "n": 92,
+     "name": "Journal : notes en vue semaine",
+     "problems": [
+      "Bouton trop petit pour le doigt (30 × 26) : « 08:30Péd. »"
+     ]
+    },
+    {
+     "n": 97,
+     "name": "Diversification : carnet d'aliments",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 29 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h 04, voir le  »"
+     ]
+    },
+    {
+     "n": 100,
+     "name": "Signes : question après le biberon",
+     "problems": [
+      "Question de suivi absente"
+     ]
+    },
+    {
+     "n": 101,
+     "name": "Signes : « Rien à signaler » en un tap",
+     "problems": [
+      "Étape impossible : Locator.click: Timeout 8000ms exceeded."
+     ]
+    },
+    {
+     "n": 104,
+     "name": "Tendances : courbe de température",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 28 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h 05, voir le  »"
+     ]
+    },
+    {
+     "n": 105,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 2 mouillées, voi »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 106,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 2 mouillées, voi »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 107,
+     "name": "Tendances : total du sommeil",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 28 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h 05, voir le  »",
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 5 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 5 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 5 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 4 repas, voir le »"
+     ]
+    },
+    {
+     "n": 108,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 5 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 5 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 5 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 4 repas, voir le »",
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 3 couch »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 3 couches, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 3 couches, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 3 couch »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 3 couches, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 3 couch »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 2 couches, voir  »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »"
+     ]
+    },
+    {
+     "n": 111,
+     "name": "Rythme : vue Siestes",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 150) : « Dim »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Lun »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Mar »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Mer »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Jeu »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Ven »",
+      "Bouton trop petit pour le doigt (29 × 150) : « auj. »"
+     ]
+    },
+    {
+     "n": 112,
+     "name": "Rythme : vue Frise",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 28 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h 05, voir le  »"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-se",
+   "problems": 19,
+   "steps": 139,
+   "failed": [
+    {
+     "n": 27,
+     "name": "Fiche Selles",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 667, bas 1253)"
+     ]
+    },
+    {
+     "n": 29,
+     "name": "Fiche Pipi et selles",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 667, bas 1253)"
+     ]
+    },
+    {
+     "n": 35,
+     "name": "Fiche Note ou signe",
+     "problems": [
+      "Fiche pas posée en bas de l'écran (haut 667, bas 1237)"
+     ]
+    },
+    {
+     "n": 92,
+     "name": "Journal : notes en vue semaine",
+     "problems": [
+      "Bouton trop petit pour le doigt (38 × 26) : « 08:31Péd. »"
+     ]
+    },
+    {
+     "n": 100,
+     "name": "Signes : question après le biberon",
+     "problems": [
+      "Question de suivi absente"
+     ]
+    },
+    {
+     "n": 101,
+     "name": "Signes : « Rien à signaler » en un tap",
+     "problems": [
+      "Étape impossible : Locator.click: Timeout 8000ms exceeded."
+     ]
+    },
+    {
+     "n": 102,
+     "name": "Signes : Plus › Note ou signe",
+     "problems": [
+      "La fiche défile (84 px de trop)"
+     ]
+    },
+    {
+     "n": 105,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 106,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 108,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-15",
+   "problems": 14,
+   "steps": 139,
+   "failed": [
+    {
+     "n": 100,
+     "name": "Signes : question après le biberon",
+     "problems": [
+      "Question de suivi absente"
+     ]
+    },
+    {
+     "n": 101,
+     "name": "Signes : « Rien à signaler » en un tap",
+     "problems": [
+      "Étape impossible : Locator.click: Timeout 8000ms exceeded."
+     ]
+    },
+    {
+     "n": 105,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 106,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 108,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-max",
+   "problems": 15,
+   "steps": 139,
+   "failed": [
+    {
+     "n": 92,
+     "name": "Journal : notes en vue semaine",
+     "problems": [
+      "Bouton trop petit pour le doigt (46 × 26) : « 08:55Péd. »"
+     ]
+    },
+    {
+     "n": 100,
+     "name": "Signes : question après le biberon",
+     "problems": [
+      "Question de suivi absente"
+     ]
+    },
+    {
+     "n": 101,
+     "name": "Signes : « Rien à signaler » en un tap",
+     "problems": [
+      "Étape impossible : Locator.click: Timeout 8000ms exceeded."
+     ]
+    },
+    {
+     "n": 105,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 106,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 108,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-mini",
+   "problems": 103,
+   "steps": 139,
+   "failed": [
+    {
+     "n": 9,
+     "name": "Onglet Tendances (minuteur en cours)",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h 23, voir le  »"
+     ]
+    },
+    {
+     "n": 14,
+     "name": "Glisser vers la gauche : onglet suivant",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h 23, voir le  »"
+     ]
+    },
+    {
+     "n": 80,
+     "name": "Écran Tendances",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h 18, voir le  »"
+     ]
+    },
+    {
+     "n": 92,
+     "name": "Journal : notes en vue semaine",
+     "problems": [
+      "Bouton trop petit pour le doigt (30 × 26) : « 08:43Péd. »"
+     ]
+    },
+    {
+     "n": 97,
+     "name": "Diversification : carnet d'aliments",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h 25, voir le  »"
+     ]
+    },
+    {
+     "n": 100,
+     "name": "Signes : question après le biberon",
+     "problems": [
+      "Question de suivi absente"
+     ]
+    },
+    {
+     "n": 101,
+     "name": "Signes : « Rien à signaler » en un tap",
+     "problems": [
+      "Étape impossible : Locator.click: Timeout 8000ms exceeded."
+     ]
+    },
+    {
+     "n": 104,
+     "name": "Tendances : courbe de température",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h 26, voir le  »"
+     ]
+    },
+    {
+     "n": 105,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 2 mouillées, voi »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 106,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 2 mouillées, voi »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 107,
+     "name": "Tendances : total du sommeil",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h 26, voir le  »",
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 5 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 5 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 5 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 4 repas, voir le »"
+     ]
+    },
+    {
+     "n": 108,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 5 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 5 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 5 repas, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 5 repas »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 4 repas, voir le »",
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 3 couch »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 3 couches, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 3 couches, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 3 couch »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 3 couches, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 3 couch »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 2 couches, voir  »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »"
+     ]
+    },
+    {
+     "n": 111,
+     "name": "Rythme : vue Siestes",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 150) : « Dim »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Lun »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Mar »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Mer »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Jeu »",
+      "Bouton trop petit pour le doigt (29 × 150) : « Ven »",
+      "Bouton trop petit pour le doigt (29 × 150) : « auj. »"
+     ]
+    },
+    {
+     "n": 112,
+     "name": "Rythme : vue Frise",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »",
+      "Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 20 »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h 26, voir le  »"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-se",
+   "problems": 16,
+   "steps": 139,
+   "failed": [
+    {
+     "n": 92,
+     "name": "Journal : notes en vue semaine",
+     "problems": [
+      "Bouton trop petit pour le doigt (38 × 26) : « 08:47Péd. »"
+     ]
+    },
+    {
+     "n": 100,
+     "name": "Signes : question après le biberon",
+     "problems": [
+      "Question de suivi absente"
+     ]
+    },
+    {
+     "n": 101,
+     "name": "Signes : « Rien à signaler » en un tap",
+     "problems": [
+      "Étape impossible : Locator.click: Timeout 8000ms exceeded."
+     ]
+    },
+    {
+     "n": 102,
+     "name": "Signes : Plus › Note ou signe",
+     "problems": [
+      "La fiche défile (84 px de trop)"
+     ]
+    },
+    {
+     "n": 105,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 106,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    },
+    {
+     "n": 108,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  }
+ ],
+ "logs": {
+  "safari-linux-se/run-safari-linux-se.log": "pas posée en bas de l'écran (haut 667, bas 1237)\n  OK 036 Fiche Note ou signe : fermer\n  OK 037 Bain : noté en un toucher\n  OK 038 Fiche Sons apaisants\n  OK 039 Fiche Sons apaisants : fermer\n  OK 040 Note : ouvrir la fiche\n  OK 041 Note : taper au clavier\n       . Saisie : clic puis clavier\n  OK 042 Note : enregistrer\n  OK 043 Après le clavier : position du minuteur et de la barre\n  OK 044 Après le clavier : onglet Journal\n  OK 045 Après le clavier : onglet Aujourd'hui\n  OK 046 Note : la toucher pour la lire en entier\n  OK 047 Note : fermer la lecture\n  OK 048 Toucher une autre ligne ne modifie rien\n  OK 049 Température : ouvrir\n  OK 050 Température : taper 37,2 au clavier\n       . Saisie : clic puis clavier\n  OK 051 Température : enregistrer\n  OK 052 Après le clavier : onglet Famille\n  OK 053 Retour accueil\n  OK 054 Poids : ouvrir\n  OK 055 Poids : taper 4,1 au clavier\n       . Saisie : clic puis clavier\n  OK 056 Poids : fermer sans enregistrer, clavier ouvert\n  OK 057 Après le clavier : onglet Journal\n  OK 058 Retour accueil\n  OK 059 Selles : ouvrir\n  OK 060 Selles : glisser les puces en diagonale (la fiche reste)\n  OK 061 Selles : tirer la poignée vers le bas (la fiche se ferme)\n  OK 062 Biberon : ouvrir\n  OK 063 Biberon : glisser vers le haut\n  OK 064 Biberon : la fiche n'a pas bougé\n  OK 065 Biberon : régler l'heure à la règle\n  OK 066 Biberon : fermer\n  OK 067 Appui long sur un biberon : la fiche de modification s'ouvre\n  OK 068 Modifier : glisser le biberon\n  OK 069 Modifier : enregistrer\n  OK 070 Modifier : Annuler rétablit l'ancienne valeur\n  OK 071 Appui long sur une note : modifier le texte\n  OK 072 Modifier la note : fermer sans enregistrer\n  OK 073 Appui long sur un sommeil : début et fin sur l'arc\n  OK 074 Modifier le sommeil : fermer\n  OK 075 Appui court puis glissé : pas de modification\n  OK 076 Glisser une ligne à moitié (elle revient)\n  OK 077 Glisser une ligne pour la supprimer\n  OK 078 Rétablir la ligne\n  OK 079 Écran Journal\n  OK 080 Écran Tendances\n  OK 081 Écran Famille\n  OK 082 Écran Réglages et aide\n  OK 083 Écran Tableau de bord\n  OK 084 Écran Installer\n  OK 085 Journal : vue semaine\n  OK 086 Journal : poids et température en liste\n  OK 087 Journal : toucher la température\n  OK 088 Température : corriger et enregistrer\n  OK 089 Journal : frise avec les mesures\n  OK 090 Journal : note lisible dans la frise\n  OK 091 Journal : carte des notes du jour\n  PB 092 Journal : notes en vue semaine\n       - Bouton trop petit pour le doigt (38 × 26) : « 08:31Péd. »\n  OK 093 Journal : notes en vue mois\n  OK 094 Diversification : question « réaction ? » le lendemain\n  OK 095 Diversification : bulle Solide dans Repas\n  OK 096 Diversification : saisie d'un repas solide\n  OK 097 Diversification : carnet d'aliments\n  OK 098 Diversification : bulle en pointillés avant 4 mois\n  OK 099 Diversification : rien avant 3 mois et demi\n  PB 100 Signes : question après le biberon\n       - Question de suivi absente\n  PB 101 Signes : « Rien à signaler » en un tap\n       - Étape impossible : Locator.click: Timeout 8000ms exceeded.\n  PB 102 Signes : Plus › Note ou signe\n       - La fiche défile (84 px de trop)\n  OK 103 Signes : carte et analyse dans Tendances\n  OK 104 Tendances : courbe de température\n  PB 105 Tendances : toucher un jour (couches)\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »\n  PB 106 Détail : passer à « Toutes »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »\n  OK 107 Tendances : total du sommeil\n  PB 108 Couches : vue « Toutes »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »\n  OK 109 Rythme : vue Horloge\n  OK 110 Rythme : vue Heures\n  OK 111 Rythme : vue Siestes\n  OK 112 Rythme : vue Frise\n  OK 113 Rythme : toucher un jour ouvre le journal\n  OK 114 App Store : invitation sur iPhone\n  OK 115 App Store : « Plus tard » referme et mémorise\n  OK 116 Tableau de bord : effet de la pop-up\n  OK 117 Alarme du repas : la nuit, un sommeil lancé déplie le minuteur\n  OK 118 Alarme du repas : sans réponse, il se replie sans alarme\n  OK 119 Alarme du repas : glisser la lune met l'alarme\n  OK 120 Alarme du repas : repliée, l'heure est dans le minuteur\n  OK 121 Alarme du repas : la lune tenue ne s'arrête pas en route\n  OK 122 Alarme du repas : un rafraîchissement garde le réglage\n  OK 123 Alarme du repas : écran Sonnerie\n  OK 124 Alarme du repas : choisir la Harpe\n  OK 125 Alarme du repas : essai\n  OK 126 Alarme du repas : revenir aux réglages\n  OK 127 Alarme du repas : désactiver l'option\n  OK 128 Alarme du repas : le jour, le minuteur reste simple\n  OK 129 Alarme du repas : réglages d'usine, 22 h à 9 h\n  OK 130 Alarme du repas : elle sonne à l'heure\n  OK 131 Alarme du repas : noter le repas depuis l'alarme\n  OK 132 Avis : saisie puis attente de l'invitation\n  OK 133 Pleurs : plus de bulle dans le +\n  OK 134 Pleurs : un minuteur déjà lancé reste arrêtable\n  OK 135 Appui long sur « Sommeil » : noter après coup\n  OK 136 Arc : toucher le centre (rien ne bouge)\n  OK 137 Arc : glisser une poignée\n  OK 138 Arc : début amené au bout gauche d'un seul geste\n  OK 139 Arc : fermer\n== 19 problème(s) au total\n",
+  "safari/run-safari.log": ": fermer\n  OK 033 Fiche Poids\n  OK 034 Fiche Poids : fermer\n  OK 035 Fiche Note ou signe\n  OK 036 Fiche Note ou signe : fermer\n  OK 037 Bain : noté en un toucher\n  OK 038 Fiche Sons apaisants\n  OK 039 Fiche Sons apaisants : fermer\n  OK 040 Note : ouvrir la fiche\n  OK 041 Note : taper au clavier\n       . Saisie : clic puis clavier\n  OK 042 Note : enregistrer\n  OK 043 Après le clavier : position du minuteur et de la barre\n  OK 044 Après le clavier : onglet Journal\n  OK 045 Après le clavier : onglet Aujourd'hui\n  OK 046 Note : la toucher pour la lire en entier\n  OK 047 Note : fermer la lecture\n  OK 048 Toucher une autre ligne ne modifie rien\n  OK 049 Température : ouvrir\n  OK 050 Température : taper 37,2 au clavier\n       . Saisie : clic puis clavier\n  OK 051 Température : enregistrer\n  OK 052 Après le clavier : onglet Famille\n  OK 053 Retour accueil\n  OK 054 Poids : ouvrir\n  OK 055 Poids : taper 4,1 au clavier\n       . Saisie : clic puis clavier\n  OK 056 Poids : fermer sans enregistrer, clavier ouvert\n  OK 057 Après le clavier : onglet Journal\n  OK 058 Retour accueil\n  OK 059 Selles : ouvrir\n  OK 060 Selles : glisser les puces en diagonale (la fiche reste)\n  OK 061 Selles : tirer la poignée vers le bas (la fiche se ferme)\n  OK 062 Biberon : ouvrir\n  OK 063 Biberon : glisser vers le haut\n  OK 064 Biberon : la fiche n'a pas bougé\n  OK 065 Biberon : régler l'heure à la règle\n  OK 066 Biberon : fermer\n  OK 067 Appui long sur un biberon : la fiche de modification s'ouvre\n  OK 068 Modifier : glisser le biberon\n  OK 069 Modifier : enregistrer\n  OK 070 Modifier : Annuler rétablit l'ancienne valeur\n  OK 071 Appui long sur une note : modifier le texte\n  OK 072 Modifier la note : fermer sans enregistrer\n  OK 073 Appui long sur un sommeil : début et fin sur l'arc\n  OK 074 Modifier le sommeil : fermer\n  OK 075 Appui court puis glissé : pas de modification\n  OK 076 Glisser une ligne à moitié (elle revient)\n  OK 077 Glisser une ligne pour la supprimer\n  OK 078 Rétablir la ligne\n  OK 079 Écran Journal\n  OK 080 Écran Tendances\n  OK 081 Écran Famille\n  OK 082 Écran Réglages et aide\n  OK 083 Écran Tableau de bord\n  OK 084 Écran Installer\n  OK 085 Journal : vue semaine\n  OK 086 Journal : poids et température en liste\n  OK 087 Journal : toucher la température\n  OK 088 Température : corriger et enregistrer\n  OK 089 Journal : frise avec les mesures\n  OK 090 Journal : note lisible dans la frise\n  OK 091 Journal : carte des notes du jour\n  PB 092 Journal : notes en vue semaine\n       - Bouton trop petit pour le doigt (46 × 26) : « 08:55Péd. »\n  OK 093 Journal : notes en vue mois\n  OK 094 Diversification : question « réaction ? » le lendemain\n  OK 095 Diversification : bulle Solide dans Repas\n  OK 096 Diversification : saisie d'un repas solide\n  OK 097 Diversification : carnet d'aliments\n  OK 098 Diversification : bulle en pointillés avant 4 mois\n  OK 099 Diversification : rien avant 3 mois et demi\n  PB 100 Signes : question après le biberon\n       - Question de suivi absente\n  PB 101 Signes : « Rien à signaler » en un tap\n       - Étape impossible : Locator.click: Timeout 8000ms exceeded.\n  OK 102 Signes : Plus › Note ou signe\n  OK 103 Signes : carte et analyse dans Tendances\n  OK 104 Tendances : courbe de température\n  PB 105 Tendances : toucher un jour (couches)\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »\n  PB 106 Détail : passer à « Toutes »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »\n  OK 107 Tendances : total du sommeil\n  PB 108 Couches : vue « Toutes »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »\n  OK 109 Rythme : vue Horloge\n  OK 110 Rythme : vue Heures\n  OK 111 Rythme : vue Siestes\n  OK 112 Rythme : vue Frise\n  OK 113 Rythme : toucher un jour ouvre le journal\n  OK 114 App Store : invitation sur iPhone\n  OK 115 App Store : « Plus tard » referme et mémorise\n  OK 116 Tableau de bord : effet de la pop-up\n  OK 117 Alarme du repas : la nuit, un sommeil lancé déplie le minuteur\n  OK 118 Alarme du repas : sans réponse, il se replie sans alarme\n  OK 119 Alarme du repas : glisser la lune met l'alarme\n  OK 120 Alarme du repas : repliée, l'heure est dans le minuteur\n  OK 121 Alarme du repas : la lune tenue ne s'arrête pas en route\n  OK 122 Alarme du repas : un rafraîchissement garde le réglage\n  OK 123 Alarme du repas : écran Sonnerie\n  OK 124 Alarme du repas : choisir la Harpe\n  OK 125 Alarme du repas : essai\n  OK 126 Alarme du repas : revenir aux réglages\n  OK 127 Alarme du repas : désactiver l'option\n  OK 128 Alarme du repas : le jour, le minuteur reste simple\n  OK 129 Alarme du repas : réglages d'usine, 22 h à 9 h\n  OK 130 Alarme du repas : elle sonne à l'heure\n  OK 131 Alarme du repas : noter le repas depuis l'alarme\n  OK 132 Avis : saisie puis attente de l'invitation\n  OK 133 Pleurs : plus de bulle dans le +\n  OK 134 Pleurs : un minuteur déjà lancé reste arrêtable\n  OK 135 Appui long sur « Sommeil » : noter après coup\n  OK 136 Arc : toucher le centre (rien ne bouge)\n  OK 137 Arc : glisser une poignée\n  OK 138 Arc : début amené au bout gauche d'un seul geste\n  OK 139 Arc : fermer\n== 148 problème(s) au total\n",
+  "safari-linux-15/run-safari-linux-15.log": "ure : fermer\n  OK 033 Fiche Poids\n  OK 034 Fiche Poids : fermer\n  PB 035 Fiche Note ou signe\n       - Fiche pas posée en bas de l'écran (haut 852, bas 1426)\n  OK 036 Fiche Note ou signe : fermer\n  OK 037 Bain : noté en un toucher\n  OK 038 Fiche Sons apaisants\n  OK 039 Fiche Sons apaisants : fermer\n  OK 040 Note : ouvrir la fiche\n  OK 041 Note : taper au clavier\n       . Saisie : clic puis clavier\n  OK 042 Note : enregistrer\n  OK 043 Après le clavier : position du minuteur et de la barre\n  OK 044 Après le clavier : onglet Journal\n  OK 045 Après le clavier : onglet Aujourd'hui\n  OK 046 Note : la toucher pour la lire en entier\n  OK 047 Note : fermer la lecture\n  OK 048 Toucher une autre ligne ne modifie rien\n  OK 049 Température : ouvrir\n  OK 050 Température : taper 37,2 au clavier\n       . Saisie : clic puis clavier\n  OK 051 Température : enregistrer\n  OK 052 Après le clavier : onglet Famille\n  OK 053 Retour accueil\n  OK 054 Poids : ouvrir\n  OK 055 Poids : taper 4,1 au clavier\n       . Saisie : clic puis clavier\n  OK 056 Poids : fermer sans enregistrer, clavier ouvert\n  OK 057 Après le clavier : onglet Journal\n  OK 058 Retour accueil\n  OK 059 Selles : ouvrir\n  OK 060 Selles : glisser les puces en diagonale (la fiche reste)\n  OK 061 Selles : tirer la poignée vers le bas (la fiche se ferme)\n  OK 062 Biberon : ouvrir\n  OK 063 Biberon : glisser vers le haut\n  OK 064 Biberon : la fiche n'a pas bougé\n  OK 065 Biberon : régler l'heure à la règle\n  OK 066 Biberon : fermer\n  OK 067 Appui long sur un biberon : la fiche de modification s'ouvre\n  OK 068 Modifier : glisser le biberon\n  OK 069 Modifier : enregistrer\n  OK 070 Modifier : Annuler rétablit l'ancienne valeur\n  OK 071 Appui long sur une note : modifier le texte\n  OK 072 Modifier la note : fermer sans enregistrer\n  OK 073 Appui long sur un sommeil : début et fin sur l'arc\n  OK 074 Modifier le sommeil : fermer\n  OK 075 Appui court puis glissé : pas de modification\n  OK 076 Glisser une ligne à moitié (elle revient)\n  OK 077 Glisser une ligne pour la supprimer\n  OK 078 Rétablir la ligne\n  OK 079 Écran Journal\n  OK 080 Écran Tendances\n  OK 081 Écran Famille\n  OK 082 Écran Réglages et aide\n  OK 083 Écran Tableau de bord\n  OK 084 Écran Installer\n  OK 085 Journal : vue semaine\n  OK 086 Journal : poids et température en liste\n  OK 087 Journal : toucher la température\n  OK 088 Température : corriger et enregistrer\n  OK 089 Journal : frise avec les mesures\n  OK 090 Journal : note lisible dans la frise\n  OK 091 Journal : carte des notes du jour\n  OK 092 Journal : notes en vue semaine\n  OK 093 Journal : notes en vue mois\n  OK 094 Diversification : question « réaction ? » le lendemain\n  OK 095 Diversification : bulle Solide dans Repas\n  OK 096 Diversification : saisie d'un repas solide\n  OK 097 Diversification : carnet d'aliments\n  OK 098 Diversification : bulle en pointillés avant 4 mois\n  OK 099 Diversification : rien avant 3 mois et demi\n  PB 100 Signes : question après le biberon\n       - Question de suivi absente\n  PB 101 Signes : « Rien à signaler » en un tap\n       - Étape impossible : Locator.click: Timeout 8000ms exceeded.\n  OK 102 Signes : Plus › Note ou signe\n  OK 103 Signes : carte et analyse dans Tendances\n  OK 104 Tendances : courbe de température\n  PB 105 Tendances : toucher un jour (couches)\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »\n  PB 106 Détail : passer à « Toutes »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »\n  OK 107 Tendances : total du sommeil\n  PB 108 Couches : vue « Toutes »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »\n  OK 109 Rythme : vue Horloge\n  OK 110 Rythme : vue Heures\n  OK 111 Rythme : vue Siestes\n  OK 112 Rythme : vue Frise\n  OK 113 Rythme : toucher un jour ouvre le journal\n  OK 114 App Store : invitation sur iPhone\n  OK 115 App Store : « Plus tard » referme et mémorise\n  OK 116 Tableau de bord : effet de la pop-up\n  OK 117 Alarme du repas : la nuit, un sommeil lancé déplie le minuteur\n  OK 118 Alarme du repas : sans réponse, il se replie sans alarme\n  OK 119 Alarme du repas : glisser la lune met l'alarme\n  OK 120 Alarme du repas : repliée, l'heure est dans le minuteur\n  OK 121 Alarme du repas : la lune tenue ne s'arrête pas en route\n  OK 122 Alarme du repas : un rafraîchissement garde le réglage\n  OK 123 Alarme du repas : écran Sonnerie\n  OK 124 Alarme du repas : choisir la Harpe\n  OK 125 Alarme du repas : essai\n  OK 126 Alarme du repas : revenir aux réglages\n  OK 127 Alarme du repas : désactiver l'option\n  OK 128 Alarme du repas : le jour, le minuteur reste simple\n  OK 129 Alarme du repas : réglages d'usine, 22 h à 9 h\n  OK 130 Alarme du repas : elle sonne à l'heure\n  OK 131 Alarme du repas : noter le repas depuis l'alarme\n  OK 132 Avis : saisie puis attente de l'invitation\n  OK 133 Pleurs : plus de bulle dans le +\n  OK 134 Pleurs : un minuteur déjà lancé reste arrêtable\n  OK 135 Appui long sur « Sommeil » : noter après coup\n  OK 136 Arc : toucher le centre (rien ne bouge)\n  OK 137 Arc : glisser une poignée\n  OK 138 Arc : début amené au bout gauche d'un seul geste\n  OK 139 Arc : fermer\n== 19 problème(s) au total\n",
+  "clavier/appium.log": "03acf0-50f9-496f-a038-71ff8b58d754/context \n2026-12-26 05:47:59:104 [d403acf0][HTTP] <-- GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/context 200 0 ms - 27\n2026-12-26 05:47:59:105 [d403acf0][HTTP] --> POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/execute/sync {\"script\":\"var arguments_ = arguments; return (__qa.frames);\",\"args\":[]}\n2026-12-26 05:47:59:109 [d403acf0][HTTP] <-- POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/execute/sync 200 4 ms - 15\n2026-12-26 05:47:59:111 [d403acf0][HTTP] --> GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/contexts \n2026-12-26 05:47:59:113 [d403acf0][HTTP] <-- GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/contexts 200 2 ms - 42\n2026-12-26 05:47:59:116 [d403acf0][HTTP] --> GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/context \n2026-12-26 05:47:59:117 [d403acf0][HTTP] <-- GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/context 200 1 ms - 27\n2026-12-26 05:47:59:118 [d403acf0][HTTP] --> POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/execute/sync {\"script\":\"var arguments_ = arguments; return (__qa.frames);\",\"args\":[]}\n2026-12-26 05:47:59:122 [d403acf0][HTTP] <-- POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/execute/sync 200 4 ms - 15\n2026-12-26 05:47:59:123 [d403acf0][HTTP] --> GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/contexts \n2026-12-26 05:47:59:125 [d403acf0][HTTP] <-- GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/contexts 200 2 ms - 42\n2026-12-26 05:47:59:127 [d403acf0][HTTP] --> GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/context \n2026-12-26 05:47:59:128 [d403acf0][HTTP] <-- GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/context 200 1 ms - 27\n2026-12-26 05:47:59:130 [d403acf0][HTTP] --> POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/execute/sync {\"script\":\"var arguments_ = arguments; return (__qa.ready(arguments_[0]));\",\"args\":[\".dock [data-tab=\\\"home\\\"]\"]}\n2026-12-26 05:47:59:136 [d403acf0][HTTP] <-- POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/execute/sync 200 5 ms - 14\n2026-12-26 05:47:59:138 [d403acf0][HTTP] --> GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/contexts \n2026-12-26 05:47:59:140 [d403acf0][HTTP] <-- GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/contexts 200 2 ms - 42\n2026-12-26 05:47:59:141 [d403acf0][HTTP] --> GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/context \n2026-12-26 05:47:59:141 [d403acf0][HTTP] <-- GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/context 200 0 ms - 27\n2026-12-26 05:47:59:144 [d403acf0][HTTP] --> POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/execute/sync {\"script\":\"var e = document.querySelector(arguments[0]); if (!e) return null; var b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height];\",\"args\":[\".dock [data-tab=\\\"home\\\"]\"]}\n2026-12-26 05:47:59:150 [d403acf0][HTTP] <-- POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/execute/sync 200 6 ms - 23\n2026-12-26 05:47:59:151 [d403acf0][HTTP] --> GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/context \n2026-12-26 05:47:59:151 [d403acf0][HTTP] <-- GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/context 200 0 ms - 27\n2026-12-26 05:47:59:152 [d403acf0][HTTP] --> POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/context {\"name\":\"NATIVE_APP\"}\n2026-12-26 05:47:59:153 [d403acf0][HTTP] <-- POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/context 200 0 ms - 14\n2026-12-26 05:47:59:154 [d403acf0][HTTP] --> POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/execute/sync {\"script\":\"mobile: tap\",\"args\":[{\"x\":49,\"y\":782}]}\n2026-12-26 05:47:59:154 [d403acf0][XCUITestDriver@5667] Proxying to WDA with an unknown route: POST /wda/tap\n2026-12-26 05:48:00:934 [d403acf0][HTTP] <-- POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/execute/sync 200 1769 ms - 14\n2026-12-26 05:48:00:968 [d403acf0][HTTP] --> GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/contexts \n2026-12-26 05:48:00:985 [d403acf0][HTTP] <-- GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/contexts 200 14 ms - 42\n2026-12-26 05:48:00:985 [d403acf0][HTTP] --> GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/context \n2026-12-26 05:48:00:990 [d403acf0][HTTP] <-- GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/context 200 2 ms - 22\n2026-12-26 05:48:00:991 [d403acf0][HTTP] --> POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/context {\"name\":\"WEBVIEW_21689.1\"}\n2026-12-26 05:48:00:993 [d403acf0][HTTP] <-- POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/context 200 1 ms - 14\n2026-12-26 05:48:02:033 [d403acf0][HTTP] --> GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/contexts \n2026-12-26 05:48:02:038 [d403acf0][HTTP] <-- GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/contexts 200 5 ms - 42\n2026-12-26 05:48:02:039 [d403acf0][HTTP] --> GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/context \n2026-12-26 05:48:02:040 [d403acf0][HTTP] <-- GET /session/d403acf0-50f9-496f-a038-71ff8b58d754/context 200 1 ms - 27\n2026-12-26 05:48:02:044 [d403acf0][HTTP] --> POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/execute/sync {\"script\":\"var arguments_ = arguments; return (__qa.check());\",\"args\":[]}\n2026-12-26 05:48:02:057 [d403acf0][HTTP] <-- POST /session/d403acf0-50f9-496f-a038-71ff8b58d754/execute/sync 200 12 ms - 195\n2026-12-26 05:48:03:921 [d403acf0][HTTP] --> DELETE /session/d403acf0-50f9-496f-a038-71ff8b58d754 \n2026-12-26 05:48:03:952 [d403acf0][BaseDriver] Unsubscribing 56674f4e-03f8-4d18-b265-5d033fb97f7f from topic 'xcuitest:sessionUdidClaimed'\n2026-12-26 05:48:05:328 [d403acf0][XCUITestDriver@5667] Releasing connections for 4CD26581-7E5A-4642-9045-618EB059193D device on any port number\n2026-12-26 05:48:05:328 [d403acf0][XCUITestDriver@5667] Found cached connections to release: [\"4CD26581-7E5A-4642-9045-618EB059193D:8100\",\"4CD26581-7E5A-4642-9045-618EB059193D:9100\"]\n2026-12-26 05:48:05:380 [d403acf0][AppiumDriver@7438] Removing session d403acf0-50f9-496f-a038-71ff8b58d754 from our master session list\n2026-12-26 05:48:05:382 [d403acf0][HTTP] <-- DELETE /session/d403acf0-50f9-496f-a038-71ff8b58d754 200 1460 ms - 14\n",
+  "clavier/run-clavier.log": "== Safari iOS, simulateur iPhone Air 26.2\n  OK 001 Accueil connecté, sommeil en cours\n       . Décalage page / écran mesuré sur le bouton + : (0.0, 68.0)\n  OK 002 Note : ouvrir la fiche\n  OK 003 Note : taper au clavier\n       . Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « Test du clavier »\n  OK 004 Note : enregistrer\n  OK 005 Après le clavier : position du minuteur et de la barre\n  OK 006 Après le clavier : onglet Journal\n  OK 007 Après le clavier : onglet Aujourd'hui\n  OK 008 Note : la toucher pour la lire en entier\n  OK 009 Note : fermer la lecture\n  OK 010 Toucher une autre ligne ne modifie rien\n  OK 011 Température : ouvrir\n  OK 012 Température : taper 37,2 au clavier\n       . Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « 37,2 »\n  OK 013 Température : enregistrer\n  OK 014 Après le clavier : onglet Famille\n  OK 015 Retour accueil\n  OK 016 Poids : ouvrir\n  OK 017 Poids : taper 4,1 au clavier\n       . Saisie : toucher natif ; clavier iOS affiché ; frappe refusée (Message: An element could not be located on the page using the given search parameters.; For documen) ; touches ; champ : « 4,1 »\n  OK 018 Poids : fermer sans enregistrer, clavier ouvert\n  OK 019 Après le clavier : onglet Journal\n  OK 020 Retour accueil\n== 0 problème(s) au total\n",
+  "safari-linux-mini/run-safari-linux-mini.log": "9 × 119) : « mardi 22 décembre : 3 mouillée »\n       - Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 3 mouil »\n       - Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 3 mouillée »\n       - Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 3 mouil »\n       - Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 2 mouillées, voi »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »\n  PB 107 Tendances : total du sommeil\n       - Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »\n       - Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »\n       - Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »\n       - Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »\n       - Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »\n       - Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 28 »\n       - Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h 05, voir le  »\n       - Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 5 repas »\n       - Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 5 repas, v »\n       - Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 5 repas, v »\n       - Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 5 repas »\n       - Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 5 repas, v »\n       - Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 5 repas »\n       - Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 4 repas, voir le »\n  PB 108 Couches : vue « Toutes »\n       - Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 5 repas »\n       - Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 5 repas, v »\n       - Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 5 repas, v »\n       - Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 5 repas »\n       - Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 5 repas, v »\n       - Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 5 repas »\n       - Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 4 repas, voir le »\n       - Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 3 couch »\n       - Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 3 couches, »\n       - Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 3 couches, »\n       - Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 3 couch »\n       - Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 3 couches, »\n       - Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 3 couch »\n       - Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 2 couches, voir  »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n  OK 109 Rythme : vue Horloge\n  OK 110 Rythme : vue Heures\n  PB 111 Rythme : vue Siestes\n       - Bouton trop petit pour le doigt (29 × 150) : « Dim »\n       - Bouton trop petit pour le doigt (29 × 150) : « Lun »\n       - Bouton trop petit pour le doigt (29 × 150) : « Mar »\n       - Bouton trop petit pour le doigt (29 × 150) : « Mer »\n       - Bouton trop petit pour le doigt (29 × 150) : « Jeu »\n       - Bouton trop petit pour le doigt (29 × 150) : « Ven »\n       - Bouton trop petit pour le doigt (29 × 150) : « auj. »\n  PB 112 Rythme : vue Frise\n       - Bouton trop petit pour le doigt (29 × 119) : « dimanche 20 décembre : 11 h 20 »\n       - Bouton trop petit pour le doigt (29 × 119) : « lundi 21 décembre : 11 h 20, v »\n       - Bouton trop petit pour le doigt (29 × 119) : « mardi 22 décembre : 11 h 20, v »\n       - Bouton trop petit pour le doigt (29 × 119) : « mercredi 23 décembre : 11 h 20 »\n       - Bouton trop petit pour le doigt (29 × 119) : « jeudi 24 décembre : 11 h 20, v »\n       - Bouton trop petit pour le doigt (29 × 119) : « vendredi 25 décembre : 11 h 28 »\n       - Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 9 h 05, voir le  »\n  OK 113 Rythme : toucher un jour ouvre le journal\n  OK 114 App Store : invitation sur iPhone\n  OK 115 App Store : « Plus tard » referme et mémorise\n  OK 116 Tableau de bord : effet de la pop-up\n  OK 117 Alarme du repas : la nuit, un sommeil lancé déplie le minuteur\n  OK 118 Alarme du repas : sans réponse, il se replie sans alarme\n  OK 119 Alarme du repas : glisser la lune met l'alarme\n  OK 120 Alarme du repas : repliée, l'heure est dans le minuteur\n  OK 121 Alarme du repas : la lune tenue ne s'arrête pas en route\n  OK 122 Alarme du repas : un rafraîchissement garde le réglage\n  OK 123 Alarme du repas : écran Sonnerie\n  OK 124 Alarme du repas : choisir la Harpe\n  OK 125 Alarme du repas : essai\n  OK 126 Alarme du repas : revenir aux réglages\n  OK 127 Alarme du repas : désactiver l'option\n  OK 128 Alarme du repas : le jour, le minuteur reste simple\n  OK 129 Alarme du repas : réglages d'usine, 22 h à 9 h\n  OK 130 Alarme du repas : elle sonne à l'heure\n  OK 131 Alarme du repas : noter le repas depuis l'alarme\n  OK 132 Avis : saisie puis attente de l'invitation\n  OK 133 Pleurs : plus de bulle dans le +\n  OK 134 Pleurs : un minuteur déjà lancé reste arrêtable\n  OK 135 Appui long sur « Sommeil » : noter après coup\n  OK 136 Arc : toucher le centre (rien ne bouge)\n  OK 137 Arc : glisser une poignée\n  OK 138 Arc : début amené au bout gauche d'un seul geste\n  OK 139 Arc : fermer\n== 109 problème(s) au total\n",
+  "safari-linux-max/run-safari-linux-max.log": "B 035 Fiche Note ou signe\n       - Fiche pas posée en bas de l'écran (haut 932, bas 1466)\n  OK 036 Fiche Note ou signe : fermer\n  OK 037 Bain : noté en un toucher\n  OK 038 Fiche Sons apaisants\n  OK 039 Fiche Sons apaisants : fermer\n  OK 040 Note : ouvrir la fiche\n  OK 041 Note : taper au clavier\n       . Saisie : clic puis clavier\n  OK 042 Note : enregistrer\n  OK 043 Après le clavier : position du minuteur et de la barre\n  OK 044 Après le clavier : onglet Journal\n  OK 045 Après le clavier : onglet Aujourd'hui\n  OK 046 Note : la toucher pour la lire en entier\n  OK 047 Note : fermer la lecture\n  OK 048 Toucher une autre ligne ne modifie rien\n  OK 049 Température : ouvrir\n  OK 050 Température : taper 37,2 au clavier\n       . Saisie : clic puis clavier\n  OK 051 Température : enregistrer\n  OK 052 Après le clavier : onglet Famille\n  OK 053 Retour accueil\n  OK 054 Poids : ouvrir\n  OK 055 Poids : taper 4,1 au clavier\n       . Saisie : clic puis clavier\n  OK 056 Poids : fermer sans enregistrer, clavier ouvert\n  OK 057 Après le clavier : onglet Journal\n  OK 058 Retour accueil\n  OK 059 Selles : ouvrir\n  OK 060 Selles : glisser les puces en diagonale (la fiche reste)\n  OK 061 Selles : tirer la poignée vers le bas (la fiche se ferme)\n  OK 062 Biberon : ouvrir\n  OK 063 Biberon : glisser vers le haut\n  OK 064 Biberon : la fiche n'a pas bougé\n  OK 065 Biberon : régler l'heure à la règle\n  OK 066 Biberon : fermer\n  OK 067 Appui long sur un biberon : la fiche de modification s'ouvre\n  OK 068 Modifier : glisser le biberon\n  OK 069 Modifier : enregistrer\n  OK 070 Modifier : Annuler rétablit l'ancienne valeur\n  OK 071 Appui long sur une note : modifier le texte\n  OK 072 Modifier la note : fermer sans enregistrer\n  OK 073 Appui long sur un sommeil : début et fin sur l'arc\n  OK 074 Modifier le sommeil : fermer\n  OK 075 Appui court puis glissé : pas de modification\n  OK 076 Glisser une ligne à moitié (elle revient)\n  OK 077 Glisser une ligne pour la supprimer\n  OK 078 Rétablir la ligne\n  OK 079 Écran Journal\n  OK 080 Écran Tendances\n  OK 081 Écran Famille\n  OK 082 Écran Réglages et aide\n  OK 083 Écran Tableau de bord\n  OK 084 Écran Installer\n  OK 085 Journal : vue semaine\n  OK 086 Journal : poids et température en liste\n  OK 087 Journal : toucher la température\n  OK 088 Température : corriger et enregistrer\n  OK 089 Journal : frise avec les mesures\n  OK 090 Journal : note lisible dans la frise\n  OK 091 Journal : carte des notes du jour\n  PB 092 Journal : notes en vue semaine\n       - Bouton trop petit pour le doigt (46 × 26) : « 08:30Péd. »\n  OK 093 Journal : notes en vue mois\n  OK 094 Diversification : question « réaction ? » le lendemain\n  OK 095 Diversification : bulle Solide dans Repas\n  OK 096 Diversification : saisie d'un repas solide\n  OK 097 Diversification : carnet d'aliments\n  OK 098 Diversification : bulle en pointillés avant 4 mois\n  OK 099 Diversification : rien avant 3 mois et demi\n  PB 100 Signes : question après le biberon\n       - Question de suivi absente\n  PB 101 Signes : « Rien à signaler » en un tap\n       - Étape impossible : Locator.click: Timeout 8000ms exceeded.\n  OK 102 Signes : Plus › Note ou signe\n  OK 103 Signes : carte et analyse dans Tendances\n  OK 104 Tendances : courbe de température\n  PB 105 Tendances : toucher un jour (couches)\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »\n  PB 106 Détail : passer à « Toutes »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »\n  OK 107 Tendances : total du sommeil\n  PB 108 Couches : vue « Toutes »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le mardi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le jeudi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le samedi  »\n  OK 109 Rythme : vue Horloge\n  OK 110 Rythme : vue Heures\n  OK 111 Rythme : vue Siestes\n  OK 112 Rythme : vue Frise\n  OK 113 Rythme : toucher un jour ouvre le journal\n  OK 114 App Store : invitation sur iPhone\n  OK 115 App Store : « Plus tard » referme et mémorise\n  OK 116 Tableau de bord : effet de la pop-up\n  OK 117 Alarme du repas : la nuit, un sommeil lancé déplie le minuteur\n  OK 118 Alarme du repas : sans réponse, il se replie sans alarme\n  OK 119 Alarme du repas : glisser la lune met l'alarme\n  OK 120 Alarme du repas : repliée, l'heure est dans le minuteur\n  OK 121 Alarme du repas : la lune tenue ne s'arrête pas en route\n  OK 122 Alarme du repas : un rafraîchissement garde le réglage\n  OK 123 Alarme du repas : écran Sonnerie\n  OK 124 Alarme du repas : choisir la Harpe\n  OK 125 Alarme du repas : essai\n  OK 126 Alarme du repas : revenir aux réglages\n  OK 127 Alarme du repas : désactiver l'option\n  OK 128 Alarme du repas : le jour, le minuteur reste simple\n  OK 129 Alarme du repas : réglages d'usine, 22 h à 9 h\n  OK 130 Alarme du repas : elle sonne à l'heure\n  OK 131 Alarme du repas : noter le repas depuis l'alarme\n  OK 132 Avis : saisie puis attente de l'invitation\n  OK 133 Pleurs : plus de bulle dans le +\n  OK 134 Pleurs : un minuteur déjà lancé reste arrêtable\n  OK 135 Appui long sur « Sommeil » : noter après coup\n  OK 136 Arc : toucher le centre (rien ne bouge)\n  OK 137 Arc : glisser une poignée\n  OK 138 Arc : début amené au bout gauche d'un seul geste\n  OK 139 Arc : fermer\n== 20 problème(s) au total\n"
+ }
+}
