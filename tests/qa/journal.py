@@ -3,14 +3,16 @@
   python3 tests/qa/journal.py --engine webkit|chromium [--base http://localhost:8765] [--part 1|2]
 
 Partie 1 : des journées inventées, à heure fixe, avec toutes les sortes de saisies. À chaque taille d'écran, aucune saisie ni
-information ne manque, rien n'est coupé, les heures sont alignées, dans le même sens et régulièrement espacées.
+information ne manque, rien n'est coupé, les heures sont alignées, dans le même sens et régulièrement espacées, et la lune ouverte
+d'un sommeil est d'un seul tenant au pixel près.
 Partie 2 : les gestes (toucher, glisser, Rétablir, appui long, clic droit, clavier) et la lecture seule.
 Captures : tests/qa/out/journal-<moteur>/. Code de sortie 1 si un problème est trouvé."""
-import argparse, datetime as dt, json, os, sys
+import argparse, base64, datetime as dt, json, os, sys
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SIZES = {"320": (320, 568), "360": (360, 740), "se": (375, 667), "14": (390, 844), "15": (393, 852), "max": (430, 932)}
+# Largeur, hauteur et pixels par point de l'écran : un défaut d'un pixel peut n'exister qu'à l'une des deux finesses
+SIZES = {"320": (320, 568, 2), "360": (360, 740, 3), "se": (375, 667, 2), "14": (390, 844, 3), "15": (393, 852, 3), "max": (430, 932, 3)}
 AXEL, CAPU = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
 FAMILY, CHILD = "aaaaaaaa-0000-0000-0000-000000000001", "bbbbbbbb-0000-0000-0000-000000000001"
 DAY = dt.datetime(2026, 12, 25, tzinfo=dt.timezone(dt.timedelta(hours=1)))
@@ -193,8 +195,8 @@ class Bench:
 
     def open(self, day, size, role=None, height=None, motion="reduce"):
         now, rows, _ = DAYS[day]
-        w, h = SIZES[size]
-        ctx = self.browser.new_context(viewport={"width": w, "height": height or h}, device_scale_factor=2, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris", reduced_motion=motion)
+        w, h, scale = SIZES[size]
+        ctx = self.browser.new_context(viewport={"width": w, "height": height or h}, device_scale_factor=scale, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris", reduced_motion=motion)
         ctx.route("https://accounts.google.com/**", lambda r: r.abort())
         page = ctx.new_page()
         page.errs = []
@@ -256,6 +258,29 @@ def check_day(got, day, size):
     return bad
 
 
+# Autour de l'angle qui relie la lune à son ouverture, textes cachés : vers la droite, le clair laisse place au lilas ; vers le bas, le lilas au
+# clair. Jamais l'inverse, même sur un seul pixel (un filet). La couleur se lit à l'écart entre bleu et rouge : clair -7, lilas 30
+SEAM = """async (png) => {
+  const im = new Image(), k = devicePixelRatio, L = document.querySelector('main .list').getBoundingClientRect(), bad = [];
+  im.src = 'data:image/png;base64,' + png; await im.decode();
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = im.width; c.height = im.height; g.drawImage(im, 0, 0);
+  document.querySelectorAll('.jl-o').forEach((o, i) => {
+    const O = o.getBoundingClientRect(), W = 40 * k, H = 21 * k, x0 = Math.round((O.left - L.left + 20) * k), y0 = Math.round((O.top - L.top - 11) * k), d = g.getImageData(x0, y0, W, H).data;
+    const at = (x, y) => { const n = (y * W + x) * 4; return d[n + 2] - d[n]; };
+    if (at(0, 0) > 0 || at(W - 1, 0) < 25 || at(W - 1, H - 1) > 0) bad.push('ouverture ' + (i + 1) + ' : couleurs inattendues ' + [at(0, 0), at(W - 1, 0), at(W - 1, H - 1)]);
+    let n = 0, first = '';
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((x && at(x, y) < at(x - 1, y) - 4) || (y && at(x, y) > at(x, y - 1) + 4)) { n++; first = first || (20 + x / k).toFixed(1) + ', ' + (y / k - 11).toFixed(1); }
+    if (n) bad.push('ouverture ' + (i + 1) + ' : ' + n + ' pixel(s) de filet, le premier à ' + first);
+  });
+  return bad; }"""
+
+
+def check_seam(page):
+    if not page.locator(".jl-o").count(): return []
+    page.add_style_tag(content=".jl-g .what, .jl-g .jl-v, .jl-g svg, .jl-o .jl-pic, .jl-o .si { visibility: hidden !important } .jl-g > .item::before { width: 100% !important }")
+    return page.evaluate(SEAM, base64.b64encode(page.locator("main .list").screenshot()).decode())
+
+
 def errors(page):
     return page.errs + page.evaluate("() => window.__qa.errors")
 
@@ -266,7 +291,7 @@ def part_days(bench, out, sizes, say):
             page = bench.open(day, size, height=1500)
             bad = check_day(page.evaluate(READ), day, size) + errors(page)
             page.locator("main .list").screenshot(path=os.path.join(out, "%s-%s.png" % (day.replace(" ", "-"), size)))
-            say(size + " " + day, bad)
+            say(size + " " + day, bad + check_seam(page))
             page.context.close()
 
 

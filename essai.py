@@ -13,7 +13,7 @@ def dire(nom, im):
 
 
 def ouvrir(B, jour, taille, motion):
-    w, h = J.SIZES[taille]; vieux = B.browser.new_context
+    w, h = J.SIZES[taille][:2]; vieux = B.browser.new_context
     B.browser.new_context = lambda **k: vieux(**{**k, "device_scale_factor": 3})
     try: return B.open(jour, taille, height=1500, motion=motion)
     finally: B.browser.new_context = vieux

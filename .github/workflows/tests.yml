@@ -38,3 +38,9 @@ jobs:
       - run: |
           python3 tests/qa/serve.py 8766 & sleep 2
           python3 essai.py
+          cp css/app.css /tmp/neuf.css && cp ancien.css css/app.css
+          echo "== ancien angle : le filet doit être trouvé"
+          python3 tests/qa/journal.py --engine webkit --base http://localhost:8766 --part 1 --device 14 || true
+          cp /tmp/neuf.css css/app.css
+          echo "== nouvel angle : tout doit passer"
+          python3 tests/qa/journal.py --engine webkit --base http://localhost:8766 --part 1
