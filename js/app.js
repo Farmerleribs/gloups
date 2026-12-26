@@ -1048,7 +1048,7 @@
     // Consentement explicite aux données de santé (RGPD, article 9) : demandé une fois, à la création de la famille
     var consent = opts.childOnly ? null : h("input", { type: "checkbox", class: "consent-box" });
     var consentRow = consent ? h("label", { class: "consent" }, consent,
-      h("span", null, "J'accepte que Gloups enregistre les informations de santé de mon enfant (poids, température, médicaments, photos) pour les partager avec ma famille. ",
+      h("span", null, "J'accepte que Gloups enregistre les informations de santé de mon enfant (poids, taille, température, médicaments, photos) pour les partager avec ma famille. ",
         h("a", { href: "confidentialite.html", text: "En savoir plus" }))) : null;
     var form = h("form", { class: "stack", onsubmit: async function (e) {
       e.preventDefault();
@@ -1126,7 +1126,7 @@
       S.family.settings = st; closeSheet(); toast("Merci, c'est noté.");
     }, text: "J'accepte" });
     openSheet("Vos données de santé", h("div", { class: "stack" },
-      h("p", { text: "Gloups enregistre des informations de santé de votre enfant : poids, température, médicaments, photos de couches. Elles restent réservées à votre famille, hébergées dans l'Union européenne, et ne sont jamais revendues." }),
+      h("p", { text: "Gloups enregistre des informations de santé de votre enfant : poids, taille, température, médicaments, photos de couches. Elles restent réservées à votre famille, hébergées dans l'Union européenne, et ne sont jamais revendues." }),
       h("p", { class: "small muted" }, "Pour continuer à les enregistrer, nous avons besoin de votre accord explicite. Vous pouvez le retirer à tout moment en supprimant votre compte. ", h("a", { href: "confidentialite.html", text: "En savoir plus" })),
       ok));
   }
@@ -1515,7 +1515,7 @@
     plus: ["Plus", "neutre", "dots", 60],
     g: ["Sein gauche", "repas", "G", 78], d: ["Sein droit", "repas", "D", 78], biberon: ["Biberon", "repas", "bottle", 58], tirelait: ["Tire-lait", "repas", "drop", 58], solide: ["Solide", "repas", "spoon", 58],
     pipi: ["Pipi", "couche", "drop", 64], deux: ["Les deux", "couche", "diaper", 64], selles: ["Selles", "couche", "diaper", 64],
-    bain: ["Bain", "sante", "bath", 56], temp: ["Température", "sante", "temp", 56], poids: ["Poids", "sante", "scale", 56], note: ["Note ou signe", "neutre", "note", 56], sons: ["Sons", "sommeil", "music", 56]
+    bain: ["Bain", "sante", "bath", 56], temp: ["Température", "sante", "temp", 56], poids: ["Poids, taille", "sante", "scale", 56], note: ["Note ou signe", "neutre", "note", 56], sons: ["Sons", "sommeil", "music", 56]
   };
   function arc(ids) {
     var o = {}, n = ids.length;
@@ -1565,7 +1565,7 @@
       case "deux": then(function () { sheetPoo(true); }); return;
       case "bain": then(function () { logEvent("bath", {}); }); return;
       case "temp": then(sheetTemp); return;
-      case "poids": then(sheetWeight); return;
+      case "poids": then(function () { sheetGrowth(); }); return;
       case "note": then(function () { sheetObs(); }); return;
       case "sons": then(function () { sheetSounds(); }); return;
     }
@@ -1746,7 +1746,7 @@
     S.children = S.children.map(function (x) { return x.id === row.id ? row : x; });
     if (S.child && S.child.id === row.id) S.child = row;
   }
-  // Fiche de l'enfant : photo, prénom, date de naissance, couleur (parents seulement)
+  // Fiche de l'enfant : photo, prénom, date de naissance, fille ou garçon, couleur (parents seulement)
   function sheetChild(c) {
     var photo = c.photo || null, color = c.color || CHILD_COLORS[0][0], busy = false;
     var pic = h("button", { type: "button", class: "kid-photo", "aria-label": photo ? "Changer la photo" : "Ajouter une photo", onclick: function () { pickFile(false); } });
@@ -1778,11 +1778,17 @@
         return h("button", { type: "button", "aria-pressed": color === x[0] ? "true" : "false", "aria-label": x[1], vars: { "--c": x[0] }, onclick: function () { color = x[0]; drawColors(); drawPic(); } });
       }));
     }
-    drawPic(); drawColors();
+    var sex = c.sex || null, sexes = h("div", { class: "seg", role: "group", "aria-label": "Fille ou garçon" });
+    function drawSex() {
+      fill(sexes, [["f", "Fille"], ["m", "Garçon"]].map(function (x) {
+        return h("button", { type: "button", "aria-pressed": sex === x[0] ? "true" : "false", onclick: function () { sex = sex === x[0] ? null : x[0]; drawSex(); }, text: x[1] });
+      }));
+    }
+    drawPic(); drawColors(); drawSex();
     var save = h("button", { class: "btn primary full", onclick: async function () {
       if (busy) return;
       var nm = name.value.trim(); if (!nm) { name.focus(); return; }
-      var patch = { first_name: nm, birth_date: born.value || null, color: color };
+      var patch = { first_name: nm, birth_date: born.value || null, color: color, sex: sex };
       if (born.value) patch.due_date = null;
       if (photo !== (c.photo || null)) { patch.photo = photo; patch.photo_at = photo ? new Date().toISOString() : null; }
       busy = true; save.disabled = true;
@@ -1803,6 +1809,7 @@
       h("div", { class: "kid-2col" },
         h("label", { class: "field" }, h("span", { text: "Prénom" }), name),
         h("label", { class: "field" }, h("span", { text: "Date de naissance" }), born)),
+      h("div", { class: "field" }, h("span", { text: "Fille ou garçon, pour les courbes de l'OMS" }), sexes),
       h("div", { class: "field" }, h("span", { text: "Couleur" }), colors),
       save,
       divSetting(c)));
@@ -2559,7 +2566,7 @@
         h("button", { class: "bigbtn neutral", onclick: sheetNote, text: "Note" })),
       h("div", { class: "big3" },
         h("button", { class: "bigbtn sante", onclick: sheetTemp, text: "Température" }),
-        h("button", { class: "bigbtn sante", onclick: sheetWeight, text: "Poids" }),
+        h("button", { class: "bigbtn sante", onclick: function () { sheetGrowth(); }, text: "Poids, taille" }),
         h("button", { class: "bigbtn repas", onclick: sheetPump, text: "Tire-lait" }))));
   }
   // Modifier une saisie déjà notée (appui long sur la ligne) : mêmes réglages que la saisie, déjà remplis
@@ -2752,18 +2759,23 @@
     var ta = h("textarea", { class: "input", maxlength: 500, placeholder: "Ce qui s'est passé, une question pour le pédiatre..." });
     openSheet("Note", h("div", { class: "stack" }, entryPicker(), ta, h("button", { class: "btn primary full", onclick: function () { if (ta.value.trim()) logEvent("note", { text: ta.value.trim() }); }, text: "Enregistrer la note" })));
   }
-  async function saveMeasure(kind, value, method) {
-    var done = sendLock("mesure:" + kind + ":" + S.child.id + ":" + value), ok = false;
+  // list : [[type, valeur], …] envoyées ensemble ; at : moment de la mesure (maintenant si absent)
+  async function saveMeasure(list, method, at) {
+    var done = sendLock("mesure:" + S.child.id + ":" + JSON.stringify(list)), ok = false;
     if (!done) return false;
-    try { ok = await sendMeasure(kind, value, method); } finally { done(ok); }
+    try { ok = await sendMeasure(list, method, at); } finally { done(ok); }
     return ok;
   }
-  async function sendMeasure(kind, value, method) {
-    var row = { family_id: S.family.id, child_id: S.child.id, kind: kind, value: value, measured_at: new Date().toISOString() };
-    if (method) row.method = method;
-    var r = await health.from("measurements").insert(row).select("id, kind, value, method, measured_at, created_by").single();
+  function measSort(l) { return l.sort(function (a, b) { return new Date(b.measured_at) - new Date(a.measured_at); }); }
+  async function sendMeasure(list, method, at) {
+    var iso = (at || new Date()).toISOString();
+    var r = await health.from("measurements").insert(list.map(function (x) {
+      var row = { family_id: S.family.id, child_id: S.child.id, kind: x[0], value: x[1], measured_at: iso };
+      if (method) row.method = method;
+      return row;
+    })).select("id, kind, value, method, measured_at, created_by");
     if (r.error) { toast(errMsg(r.error), { error: true }); return false; }
-    if (r.data && MEAS) MEAS = [r.data].concat(MEAS); else MEAS = null;
+    if (r.data && MEAS) MEAS = measSort(r.data.concat(MEAS)); else MEAS = null;
     closeSheet(); route(); return true;
   }
   function sheetTemp() {
@@ -2773,20 +2785,47 @@
       h("button", { class: "btn primary full", onclick: async function () {
         var v = parseFloat(String(inp.value).replace(",", "."));
         if (!(v >= 30 && v <= 44)) { toast("Température invalide.", { error: true }); return; }
-        if (await saveMeasure("temp_dc", Math.round(v * 10), method.value())) {
+        if (await saveMeasure([["temp_dc", Math.round(v * 10)]], method.value())) {
           var young = S.child.birth_date && (Date.now() - new Date(S.child.birth_date)) < 91 * 86400000;
           if (v >= 38 && young) toast("38 °C ou plus avant 3 mois : consultez un médecin rapidement. Urgence : 15 ou 112.", { error: true });
           else toast("Température notée : " + String(v).replace(".", ",") + NB + "°C");
         }
       }, text: "Enregistrer" })));
   }
-  function sheetWeight() {
-    var inp = h("input", { class: "input", type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "3,42" });
-    openSheet("Poids", h("div", { class: "stack" }, h("label", { class: "field" }, h("span", { text: "Poids en kg" }), inp),
+  // Jour d'une mesure : aujourd'hui par défaut, ou un jour passé (carnet de santé, visite d'hier). Rend null si la date ne va pas.
+  function dayField(initial) {
+    var first = initial ? isoDate(initial) : isoDate(new Date()), born = S.child.birth_date;
+    var inp = h("input", { class: "input", type: "date", value: first, max: isoDate(new Date()), min: born || null });
+    return { el: h("label", { class: "field" }, h("span", { text: "Date de la mesure" }), inp), value: function () {
+      var v = inp.value, today = isoDate(new Date());
+      if (!v) { toast("Choisissez la date de la mesure.", { error: true }); return null; }
+      if (v > today) { toast("Cette date n'est pas encore passée.", { error: true }); return null; }
+      if (born && v < born) { toast("Cette date est avant la naissance.", { error: true }); return null; }
+      if (initial && v === first) return new Date(initial);
+      return v === today ? new Date() : atLocal(v, "12:00");
+    } };
+  }
+  function growthNum(inp) { return parseFloat(String(inp.value).trim().replace(",", ".")); }
+  function growthBad(kind, v) {
+    if (kind === "weight_g" ? v >= 0.3 && v <= 40 : v >= 20 && v <= 150) return false;
+    toast(kind === "weight_g" ? "Poids invalide : notez-le en kilos, par exemple 3,42." : "Taille invalide : notez-la en centimètres, par exemple 52,5.", { error: true });
+    return true;
+  }
+  // Poids et taille se notent ensemble ou l'un sans l'autre, comme à la visite
+  function sheetGrowth() {
+    var kg = h("input", { class: "input", type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "3,42" });
+    var cm = h("input", { class: "input", type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "52,5" });
+    var day = dayField();
+    openSheet("Poids et taille", h("div", { class: "stack growth-sheet" },
+      h("div", { class: "kid-2col" }, h("label", { class: "field" }, h("span", { text: "Poids en kg" }), kg), h("label", { class: "field" }, h("span", { text: "Taille en cm" }), cm)),
+      h("div", { class: "kid-2col one" }, day.el),
       h("button", { class: "btn primary full", onclick: async function () {
-        var v = parseFloat(String(inp.value).replace(",", "."));
-        if (!(v >= 0.3 && v <= 40)) { toast("Poids invalide.", { error: true }); return; }
-        if (await saveMeasure("weight_g", Math.round(v * 1000), "home")) toast("Poids noté : " + String(v).replace(".", ",") + NB + "kg");
+        var list = [];
+        if (!kg.value.trim() && !cm.value.trim()) { toast("Notez un poids, une taille ou les deux.", { error: true }); kg.focus(); return; }
+        if (kg.value.trim()) { var w = growthNum(kg); if (growthBad("weight_g", w)) return; list.push(["weight_g", Math.round(w * 1000)]); }
+        if (cm.value.trim()) { var l = growthNum(cm); if (growthBad("length_mm", l)) return; list.push(["length_mm", Math.round(l * 10)]); }
+        var at = day.value(); if (!at) return;
+        if (await saveMeasure(list, "home", at)) toast(list.map(function (x) { return measName({ kind: x[0] }) + " " + measVal({ kind: x[0], value: x[1] }); }).join(", ") + " : c'est noté");
       }, text: "Enregistrer" })));
   }
 
@@ -2980,12 +3019,13 @@
   function mean(vals) { var v = vals.filter(function (x) { return x > 0; }); return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : 0; }
   function dec(x) { return (Math.round(x * 10) / 10).toString().replace(".", ","); }
 
-  /* ---------- Mesures : poids et température (table health.measurements) ---------- */
+  /* ---------- Mesures : poids, taille et température (table health.measurements) ---------- */
   var MEAS = null, measWait = false, trendsWait = false, trendsEnter = false, trendsPrev = null;
   var METHOD = { rectal: "rectale", axillary: "sous le bras", ear: "auriculaire", forehead: "frontale", home: "à la maison", doctor: "chez le médecin" };
-  function measNum(m) { return m.kind === "temp_dc" ? (m.value / 10).toFixed(1).replace(".", ",") : String(Math.round(m.value) / 1000).replace(".", ","); }
-  function measVal(m) { return measNum(m) + NB + (m.kind === "temp_dc" ? "°C" : "kg"); }
-  function measName(m) { return m.kind === "temp_dc" ? "Température" : "Poids"; }
+  function measNum(m) { return m.kind === "temp_dc" ? (m.value / 10).toFixed(1).replace(".", ",") : m.kind === "length_mm" ? String(Math.round(m.value) / 10).replace(".", ",") : String(Math.round(m.value) / 1000).replace(".", ","); }
+  function measVal(m) { return measNum(m) + NB + (m.kind === "temp_dc" ? "°C" : m.kind === "length_mm" ? "cm" : "kg"); }
+  function measName(m) { return m.kind === "temp_dc" ? "Température" : m.kind === "length_mm" ? "Taille" : "Poids"; }
+  function shortDate(t) { return new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); }
   function measHot(m) { return m.kind === "temp_dc" && m.value >= 380; }
   function measIn(a, b, kind) { return (MEAS || []).filter(function (m) { var t = new Date(m.measured_at).getTime(); return t >= a && t < b && (!kind || m.kind === kind); }); }
   function afterMeas() {
@@ -3001,7 +3041,7 @@
     if (!S.child || measWait) return;
     measWait = true;
     var cid = S.child.id;
-    var r = await health.from("measurements").select("id, kind, value, method, measured_at, created_by").eq("child_id", cid).in("kind", ["weight_g", "temp_dc"])
+    var r = await health.from("measurements").select("id, kind, value, method, measured_at, created_by").eq("child_id", cid).in("kind", ["weight_g", "length_mm", "temp_dc"])
       .is("deleted_at", null).order("measured_at", { ascending: false }).limit(500);
     measWait = false; trendsWait = false;
     if (!S.child || S.child.id !== cid) return;
@@ -3019,8 +3059,8 @@
   }
   // Lire, corriger ou supprimer une mesure
   function sheetMeas(m) {
-    var canWrite = S.role === "parent" || S.role === "proche", temp = m.kind === "temp_dc", who = S.profiles[m.created_by];
-    var when = fmtDayLong(m.measured_at) + " à " + hhmm(m.measured_at) + (who ? " · notée par " + who : "");
+    var canWrite = S.role === "parent" || S.role === "proche", temp = m.kind === "temp_dc", fem = m.kind !== "weight_g", who = S.profiles[m.created_by];
+    var when = fmtDayLong(m.measured_at) + (temp ? " à " + hhmm(m.measured_at) : "") + (who ? " · not" + (fem ? "ée" : "é") + " par " + who : "");
     if (!canWrite) {
       openSheet(measName(m), h("div", { class: "stack" }, h("p", { class: "meas-big" + (measHot(m) ? " hot" : ""), text: measVal(m) }),
         m.method ? h("p", { class: "small muted", text: "Prise " + METHOD[m.method] }) : null, h("p", { class: "small muted", text: when })));
@@ -3030,18 +3070,19 @@
     var inp = h("input", { class: "input", type: "text", inputmode: "decimal", autocomplete: "off" }); inp.value = measNum(m);
     var method = temp ? selectField("Prise", { rectal: "Rectale", axillary: "Sous le bras", ear: "Auriculaire", forehead: "Frontale" }, null, m.method)
       : selectField("Où", { home: "À la maison", doctor: "Chez le médecin" }, null, m.method);
-    var t = age < 24 * 3600000 ? timeChooser(new Date(m.measured_at)) : null;
+    // Température : l'heure compte, elle se règle pendant 24 h. Poids et taille : c'est le jour qui compte, il se corrige toujours.
+    var t = temp ? (age < 24 * 3600000 ? timeChooser(new Date(m.measured_at)) : null) : dayField(m.measured_at);
     var save = h("button", { class: "btn primary", text: "Enregistrer" });
     save.onclick = async function () {
       var v = parseFloat(String(inp.value).replace(",", "."));
-      if (temp ? !(v >= 30 && v <= 44) : !(v >= 0.3 && v <= 40)) { toast(temp ? "Température invalide." : "Poids invalide.", { error: true }); return; }
-      var patch = { value: temp ? Math.round(v * 10) : Math.round(v * 1000), method: method.value() };
-      if (t) { var w = t.value(); if (Math.abs(w.getTime() - new Date(m.measured_at).getTime()) >= 60000) patch.measured_at = w.toISOString(); }
+      if (temp) { if (!(v >= 30 && v <= 44)) { toast("Température invalide.", { error: true }); return; } } else if (growthBad(m.kind, v)) return;
+      var patch = { value: Math.round(v * (m.kind === "weight_g" ? 1000 : 10)), method: method.value() };
+      if (t) { var w = t.value(); if (!w) return; if (Math.abs(w.getTime() - new Date(m.measured_at).getTime()) >= 60000) patch.measured_at = w.toISOString(); }
       save.disabled = true;
       var r = await health.from("measurements").update(patch).eq("id", m.id).select("id, kind, value, method, measured_at, created_by").single();
       save.disabled = false;
       if (r.error) { toast(errMsg(r.error), { error: true }); return; }
-      MEAS = (MEAS || []).map(function (x) { return x.id === m.id ? r.data : x; }).sort(function (a, b) { return new Date(b.measured_at) - new Date(a.measured_at); });
+      MEAS = measSort((MEAS || []).map(function (x) { return x.id === m.id ? r.data : x; }));
       track("edit", m.kind); closeSheet(); route();
       toast("Modifié : " + measName(r.data).toLowerCase() + " " + measVal(r.data));
     };
@@ -3051,14 +3092,14 @@
       if (r.error) { toast(errMsg(r.error), { error: true }); return; }
       MEAS = (MEAS || []).filter(function (x) { return x.id !== m.id; });
       track("delete", m.kind); closeSheet(); route();
-      toast(measName(m) + " supprimé" + (temp ? "e" : ""), { action: { label: "Annuler", fn: async function () {
+      toast(measName(m) + " supprimé" + (fem ? "e" : ""), { action: { label: "Annuler", fn: async function () {
         var u = await health.from("measurements").update({ deleted_at: null }).eq("id", m.id);
         if (!u.error) { MEAS = null; await loadMeasures(true); route(); }
       } } });
     };
-    openSheet(measName(m) + " · " + hhmm(m.measured_at), h("div", { class: "stack edit-sheet" },
-      h("label", { class: "field" }, h("span", { text: temp ? "Température en °C" : "Poids en kg" }), inp), method.el,
-      t ? t.el : h("p", { class: "small muted", text: "Notée " + dayLabel(m.measured_at).toLowerCase() + " à " + hhmm(m.measured_at) + ". L'heure se modifie jusqu'à 24 h après la saisie." }),
+    openSheet(measName(m) + " · " + (temp ? hhmm(m.measured_at) : shortDate(m.measured_at)), h("div", { class: "stack edit-sheet" },
+      h("label", { class: "field" }, h("span", { text: temp ? "Température en °C" : m.kind === "length_mm" ? "Taille en cm" : "Poids en kg" }), inp), method.el,
+      t ? (temp ? t.el : h("div", { class: "kid-2col one" }, t.el)) : h("p", { class: "small muted", text: "Notée " + dayLabel(m.measured_at).toLowerCase() + " à " + hhmm(m.measured_at) + ". L'heure se modifie jusqu'à 24 h après la saisie." }),
       h("div", { class: "edit-acts" }, del, save)));
   }
 
@@ -3161,12 +3202,12 @@
   function sheetMeasList(kind) {
     var list = (MEAS || []).filter(function (m) { return m.kind === kind; });
     var temp = kind === "temp_dc", hot = list.filter(measHot).length;
-    openSheet(temp ? "Températures" : "Poids", h("div", { class: "stack det-sheet" },
+    openSheet(temp ? "Températures" : kind === "length_mm" ? "Tailles" : "Poids", h("div", { class: "stack det-sheet" },
       h("p", { class: "small muted det-sub", text: list.length ? list.length + " mesure" + (list.length > 1 ? "s" : "") + (temp && hot ? " · " + hot + " à 38 °C ou plus" : "") : "Aucune mesure notée." }),
       list.length ? h("div", { class: "list" }, list.slice(0, 60).map(function (m) {
         var r = measRow(m), t = new Date(m.measured_at);
-        r.classList.add("dated"); r.querySelector(".when").textContent = t >= startOfDay(new Date()) ? hhmm(t) : t.getDate() + " " + MONTHS[t.getMonth()];
-        r.querySelector(".what span").textContent = [hhmm(m.measured_at), METHOD[m.method]].filter(Boolean).join(" · ");
+        r.classList.add("dated"); r.querySelector(".when").textContent = temp && t >= startOfDay(new Date()) ? hhmm(t) : t.getDate() + " " + MONTHS[t.getMonth()];
+        r.querySelector(".what span").textContent = [temp ? hhmm(m.measured_at) : null, METHOD[m.method]].filter(Boolean).join(" · ");
         return r;
       })) : null,
       temp ? h("p", { class: "small muted", text: "38 °C ou plus avant 3 mois : consultez un médecin rapidement. Urgence : 15 ou 112." }) : null));
@@ -3264,6 +3305,134 @@
       h("p", { class: "small muted rh-note", text: "Chaque pavé est un sommeil, le plus foncé est le plus long de la journée. Touchez un jour pour la liste." })];
   }
 
+  /* ---------- Poids et taille : une ligne de temps depuis la naissance, et les percentiles de l'OMS en pointillés (maquette 84) ---------- */
+  var OMS_URL = "https://www.who.int/tools/child-growth-standards/standards";
+  // Les cinq percentiles à un âge donné (en jours), dans l'unité de la base ; null hors des tables (0 à 5 ans)
+  function omsAt(kind, sex, day) {
+    var T = window.GLOUPS_OMS, V = T && T[kind] && T[kind][sex], A = T && T.ages;
+    if (!V || !(day >= 0) || day > A[A.length - 1]) return null;
+    var i = 0; while (i < A.length - 2 && A[i + 1] <= day) i++;
+    var k = (day - A[i]) / (A[i + 1] - A[i]);
+    return T.pct.map(function (_, j) { return V[i * 5 + j] + (V[(i + 1) * 5 + j] - V[i * 5 + j]) * k; });
+  }
+  function growthCard(kind, canWrite) {
+    var tall = kind === "length_mm", unit = tall ? 10 : 1000, sex = S.child.sex, born = S.child.birth_date;
+    var list = (MEAS || []).filter(function (m) { return m.kind === kind; }), last = list[0];
+    // Les tables de l'OMS s'arrêtent à 5 ans
+    var young = born && window.GLOUPS_OMS && (Date.now() - atLocal(born, "00:00").getTime()) / DAY_MS < window.GLOUPS_OMS.ages[window.GLOUPS_OMS.ages.length - 1];
+    var oms = !!(young && sex);
+    var ask = !tall && young && !sex && S.role === "parent";
+    var card = h("section", { class: "card chart growth", "data-kind": kind },
+      h("div", { class: "row between" }, h("h2", { class: "title-m", text: tall ? "Taille" : "Poids" }),
+        h("button", { type: "button", class: "avg tap sante", onclick: function () { sheetMeasList(kind); }, text: (last ? measVal(last) + " le " + shortDate(last.measured_at) : "aucune donnée") + " ›" })),
+      growthChart(list, kind, unit, oms ? sex : null, canWrite),
+      oms ? h("p", { class: "small muted oms" }, "Pointillés : ", h("a", { href: OMS_URL, target: "_blank", rel: "noopener", "aria-label": "percentiles selon l'OMS, ouvrir la page de l'OMS" }, "percentiles selon l'OMS"), sex === "f" ? ", pour les filles." : ", pour les garçons.") : null,
+      ask ? h("div", { class: "oms-ask" }, h("span", { class: "small muted", text: "Fille ou garçon ? Pour les courbes de l'OMS." }), segPick([["f", "Fille"], ["m", "Garçon"]], null, setSex)) : null);
+    return card;
+  }
+  var sexWait = false;
+  async function setSex(v) {
+    if (sexWait) return;
+    sexWait = true;
+    var r = await sb.from("children").update({ sex: v }).eq("id", S.child.id).select().single();
+    sexWait = false;
+    if (r.error) { toast(errMsg(r.error), { error: true }); return; }
+    applyChild(r.data); track("action", "sexe_enfant");
+    if (location.hash === "#/tendances") screenTrends();
+  }
+  function growthChart(list, kind, unit, sex, canWrite) {
+    var tall = kind === "length_mm", name = tall ? "taille" : "poids", H = 237, Y0 = 8, Y1 = 210, HALO = sex ? "#EDF2F8" : "#FFFDF8";
+    var dayNo = function (t) { return Math.round(startOfDay(new Date(t)).getTime() / DAY_MS - ref / DAY_MS); };
+    var pts = list.slice().reverse();
+    var ref = S.child.birth_date ? atLocal(S.child.birth_date, "00:00").getTime() : pts.length ? startOfDay(new Date(pts[0].measured_at)).getTime() : startOfDay(new Date()).getTime();
+    // De la naissance à aujourd'hui : l'écart entre deux points est le temps passé entre deux mesures
+    var N = Math.max(4, dayNo(Date.now()));
+    var P = pts.map(function (m) { return { d: Math.max(0, Math.min(N, dayNo(m.measured_at))), v: m.value / unit, m: m }; });
+    var NO = N;   // dernier jour des percentiles : aujourd'hui
+    var at = function (d) { return omsAt(kind, sex, d).map(function (v) { return v / unit; }); };
+    var vals = P.map(function (p) { return p.v; });
+    if (sex) vals = vals.concat(at(0), at(NO));
+    if (!vals.length) vals = tall ? [48, 54] : [3, 4.5];
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad2 = Math.max((hi - lo) * 0.06, tall ? 0.8 : 0.12); lo -= pad2; hi += pad2;
+    var step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].filter(function (x) { return (hi - lo) / x <= 4.6; })[0] || 50;
+    var wrap = h("div", { class: "gchart" + (ENTER ? " rise" : ""), role: "group", "aria-label": "Courbe de " + name + (P.length ? "" : " vide") + " depuis la naissance" });
+    var fix = function (n) { return n.toFixed(1); };
+    var short = function (m) { return (Math.round(m.value * (tall ? 1 : 0.1)) / (tall ? 10 : 100)).toFixed(tall ? 1 : 2).replace(".", ","); };
+
+    function draw(W) {
+      var x0 = 26, xe = W - (sex ? 30 : 8), X = function (d) { return x0 + 8 + d / N * (xe - x0 - 8); }, Y = function (v) { return Y1 - (v - lo) / (hi - lo) * (Y1 - Y0); };
+      var svg = document.createElementNS(SVGNS, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("class", "wsvg"); svg.setAttribute("aria-hidden", "true");
+      var add = function (tag, at2, txt) { var e = document.createElementNS(SVGNS, tag); Object.keys(at2).forEach(function (k) { e.setAttribute(k, at2[k]); }); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; };
+      var boxes = [], curves = [];
+      if (sex) {
+        var days = [], ds = Math.max(1, Math.ceil(NO / 120)); for (var d = 0; d < NO; d += ds) days.push(d); days.push(NO);
+        var Q = days.map(at), line = function (j) { return days.map(function (d2, i) { return fix(X(d2)) + " " + fix(Y(Q[i][j])); }); };
+        add("path", { d: "M" + line(4).join("L") + "L" + line(0).reverse().join("L") + "Z", fill: "#EDF2F8" });
+      }
+      for (var g = Math.ceil(lo / step) * step; g <= hi; g += step) {
+        if (Y(g) > Y1 - 8) continue;
+        add("path", { d: "M" + x0 + " " + fix(Y(g)) + "H" + fix(xe + 5), stroke: "#E9E2D4" });
+        add("text", { x: x0 - 6, y: fix(Y(g) + 4), "text-anchor": "end", fill: "#5B655D" }, String(Math.round(g * 10) / 10).replace(".", ","));
+      }
+      if (sex) window.GLOUPS_OMS.pct.forEach(function (n, j) {
+        var big = j === 0 || j === 4, y = Y(at(NO)[j]);
+        add("path", { d: "M" + line(j).join("L"), fill: "none", stroke: big ? "#54749C" : "#8FA5C0", "stroke-width": big ? 2.4 : 1.5, "stroke-dasharray": big ? "0.1 6.5" : "0.1 4", "stroke-linecap": "round", class: "g-pct" });
+        var t = add("text", { x: fix(X(NO) + 11), y: fix(y + 4), "font-weight": 600, fill: big ? "#3F5F87" : "#5F7795" }, String(n));
+        var e = document.createElementNS(SVGNS, "tspan"); e.setAttribute("font-size", 8); e.setAttribute("dy", -3.5); e.textContent = "e"; t.appendChild(e);
+        boxes.push([X(NO) + 10, y - 6, X(NO) + 30, y + 6]);
+        if (big) curves.push(days.map(function (d2, i) { return [X(d2), Y(Q[i][j])]; }));
+      });
+      // Ligne de temps : quatre ou cinq dates régulières, et un petit repère par jour, par semaine ou par mois
+      add("path", { d: "M" + x0 + " " + Y1 + "H" + fix(xe + 5), stroke: "#D9D0BE", "stroke-width": 1.5 });
+      var small = N <= 45 ? 1 : N <= 200 ? 7 : 30.4375, big5 = [], cuts = Math.min(4, Math.floor((xe - x0) / (N > 330 ? 84 : 60)));
+      for (var f = 0; f <= cuts; f++) { var bd = Math.round(N * f / cuts); if (big5.indexOf(bd) < 0) big5.push(bd); }
+      for (var s = 0; s <= N; s += small) if (N / small <= 70) add("path", { d: "M" + fix(X(s)) + " " + Y1 + "v4", stroke: "#CFC6B4", "stroke-width": 1.5, "stroke-linecap": "round" });
+      big5.forEach(function (b, i) {
+        var t2 = new Date(ref); t2.setDate(t2.getDate() + b);
+        add("path", { d: "M" + fix(X(b)) + " " + Y1 + "v7", stroke: "#8B948C", "stroke-width": 1.5, "stroke-linecap": "round" });
+        add("text", { x: fix(i === 0 ? X(b) - 10 : i === big5.length - 1 ? (sex ? X(b) + 14 : X(b) + 6) : X(b)), y: Y1 + 22, "text-anchor": i === 0 ? "start" : i === big5.length - 1 ? "end" : "middle", fill: "#4C564F" }, N > 330 ? t2.toLocaleDateString("fr-FR", { month: "short", year: "numeric" }) : shortDate(t2));
+      });
+      var xy = P.map(function (p) { return [X(p.d), Y(p.v)]; });
+      add("path", { d: "M" + xy.map(function (q) { return fix(q[0]) + " " + fix(q[1]); }).join("L"), fill: "none", stroke: "#2E5D94", "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round", class: "g-line" });
+      if (!P.length) svg.lastChild.remove();
+      // Chaque valeur choisit sa place : au-dessus, en dessous ou à côté du point, sans couvrir un point, la courbe ni une autre valeur.
+      // La plus récente d'abord, puis la première, puis en remontant le temps. Sans place libre, le toucher donne la valeur.
+      var hits = function (b, line2) {
+        for (var i = 0; i < line2.length; i++) {
+          var a = line2[i], c = line2[i + 1] || a, n = Math.max(1, Math.ceil(Math.max(Math.abs(c[0] - a[0]), Math.abs(c[1] - a[1])) / 2));
+          for (var k = 0; k <= n; k++) { var px = a[0] + (c[0] - a[0]) * k / n, py = a[1] + (c[1] - a[1]) * k / n; if (px > b[0] && px < b[2] && py > b[1] && py < b[3]) return true; }
+        }
+        return false;
+      };
+      var over = function (b, c) { return b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]; };
+      var many = P.length > 1 && P.length > (xe - x0) / 11;
+      var order = P.map(function (_, i) { return i; }).reverse(); if (order.length > 2) order.splice(1, 0, order.pop());
+      order.forEach(function (i) {
+        var txt = short(P[i].m), w = txt.length * 6.1 + 1, q = xy[i], rd = i === P.length - 1 ? 8 : 6.5, found = null;
+        var spots = []; [0, w * 0.3, -w * 0.3, w * 0.5, -w * 0.5].forEach(function (dx) { [-1, 1].forEach(function (side) { spots.push([dx, side]); }); }); spots.push([-rd - w / 2 - 2, 0], [rd + w / 2 + 2, 0]);
+        for (var pass = 0; pass < 2 && !found; pass++) for (var k = 0; k < spots.length && !found; k++) {
+          var cx = Math.max(x0 + w / 2 + 1, Math.min(W - w / 2, q[0] + spots[k][0])), top = spots[k][1] < 0 ? q[1] - rd - 11.5 : spots[k][1] ? q[1] + rd + 2 : q[1] - 9, b = [cx - w / 2, top, cx + w / 2, top + 9.5];
+          if (b[1] < 0 || b[3] > Y1 - 3) continue;
+          if (boxes.some(function (c) { return over(b, c); }) || hits([b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1], xy)) continue;
+          if (xy.some(function (z, n) { return over(b, [z[0] - 5, z[1] - 5, z[0] + 5, z[1] + 5]); })) continue;
+          if (!pass && curves.some(function (c) { return hits([b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1], c); })) continue;
+          found = [cx, b];
+        }
+        if (!found) return;
+        boxes.push([found[1][0] - 2, found[1][1] - 1, found[1][2] + 2, found[1][3] + 1]);
+        add("text", { x: fix(found[0]), y: fix(found[1][3] - 0.5), "text-anchor": "middle", "font-weight": 700, fill: "#264F80", stroke: HALO, "stroke-width": 3, "stroke-linejoin": "round", "paint-order": "stroke", class: "g-val" }, txt);
+      });
+      fill(wrap, svg, P.map(function (p, i) {
+        return h("button", { type: "button", class: "wdot" + (i === P.length - 1 ? " last" : many ? " many" : ""), "aria-label": measName(p.m) + " " + measVal(p.m) + " le " + fmtDayLong(p.m.measured_at), vars: { left: fix(xy[i][0]) + "px", top: fix(xy[i][1]) + "px" }, onclick: function () { sheetMeas(p.m); } });
+      }), P.length ? null : h("div", { class: "wempty" }, h("span", { text: canWrite ? "Notez " + (tall ? "une taille" : "un poids") + " avec Plus" : tall ? "Aucune taille notée" : "Aucun poids noté" })));
+    }
+    // Les écritures gardent leur taille sur tous les écrans : le dessin suit la largeur de la carte
+    var W0 = Math.max(240, Math.min(window.innerWidth, 560) - 68); draw(W0); var seen = false;
+    var fit = function () { var w = wrap.clientWidth; if (w && Math.abs(w - W0) > 0.5) { W0 = w; if (wrap.isConnected && seen) wrap.classList.remove("rise"); draw(w); } seen = true; };
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(wrap); else requestAnimationFrame(fit);
+    return wrap;
+  }
+
   /* ---------- Écran : tendances ---------- */
   function screenTrends() {
     var canWrite = S.role === "parent" || S.role === "proche";
@@ -3301,7 +3470,7 @@
       return card;
     }
 
-    // Courbe (poids ou température) : points touchables
+    // Courbe de température : points touchables
     function curve(list, o) {
       var svg = document.createElementNS(SVGNS, "svg");
       svg.setAttribute("viewBox", "0 0 320 130"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "wsvg"); svg.setAttribute("aria-hidden", "true");
@@ -3338,7 +3507,7 @@
         var dots = P.map(function (p) { return { x: X(p.t) / 320 * 100, y: Y(p.v) / 130 * 100 }; });
         var free = function (x, y, self) {
           return !boxes.some(function (b) { return Math.abs(b.x - x) < 13 && Math.abs(b.y - y) < 11; }) &&
-            !dots.some(function (d) { return d !== self && Math.abs(d.x - x) < 8.5 && Math.abs(d.y - y) < 9; }) && y > 3 && y < (o.dates ? 86 : 97);
+            !dots.some(function (d) { return d !== self && Math.abs(d.x - x) < 8.5 && Math.abs(d.y - y) < 9; }) && y > 3 && y < 97;
         };
         order.forEach(function (p) {
           var i = P.indexOf(p), px = dots[i].x, py = dots[i].y, up = py - 11.5, dn = py + 12.3;
@@ -3349,23 +3518,11 @@
         });
       }
       if (o.axis) wrap.append(h("div", { class: "wax" }, h("span", { text: o.axis[0] }), h("span", { text: o.axis[1] })));
-      // Dates en abscisse (poids, Axel 21/12) : 2 à 4 repères répartis sur la période, alignés sur les points
-      if (o.dates) {
-        var span = t1 - t0, n = span < 2 * DAY_MS ? 2 : span < 6 * DAY_MS ? 3 : 4, seen = {};
-        var ax = h("div", { class: "wax wax-dates", "aria-hidden": "true" });
-        for (var k = 0; k < n; k++) {
-          var tk = t0 + span * k / (n - 1), lb = shortDate(tk); if (seen[lb]) continue; seen[lb] = 1;
-          ax.append(h("span", { class: k === 0 ? "first" : k === n - 1 ? "last" : "", vars: { left: (X(tk) / 320 * 100) + "%" }, text: lb }));
-        }
-        wrap.append(ax);
-      }
       return wrap;
     }
-    var weightL = (MEAS || []).filter(function (m) { return m.kind === "weight_g"; });
     var tempAll = (MEAS || []).filter(function (m) { return m.kind === "temp_dc"; });
     var temp7 = tempAll.filter(function (m) { return new Date(m.measured_at).getTime() >= days[0]; });
-    var shortDate = function (t) { return new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); };
-    var lastW = weightL[0], lastT = tempAll[0];
+    var lastT = tempAll[0];
     var headBtn = function (cls, txt, fn) { return h("button", { type: "button", class: "avg tap " + cls, onclick: fn, text: txt + " ›" }); };
     var hot7 = temp7.filter(measHot).length;
 
@@ -3387,10 +3544,8 @@
         curve(temp7, { cls: "temp", aria: "Courbe de température sur 7 jours", empty: temp7.length || !tempAll.length ? (canWrite ? "Notez une température avec Plus, puis Température" : "Aucune température notée") : "Aucune température sur 7 jours",
           val: function (m) { return m.value / 10; }, lbl: function (m) { return measNum(m) + "°"; }, pad: 0.3, lo: 36.5, hi: 37.8, alert: 38, alertLabel: "38 °C", t0: days[0], t1: days[0] + 7 * DAY_MS, axis: [shortDate(days[0]), "auj."] }),
         temp7.length ? h("p", { class: "small muted", text: temp7.length + " relevé" + (temp7.length > 1 ? "s" : "") + " sur 7 jours" + (hot7 ? ", " + hot7 + " à 38 °C ou plus" : "") + ". Touchez un point pour le détail." }) : null),
-      h("section", { class: "card chart" },
-        h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Poids" }), headBtn("sante", lastW ? measVal(lastW) + " le " + shortDate(lastW.measured_at) : "aucune donnée", function () { sheetMeasList("weight_g"); })),
-        curve(weightL, { aria: weightL.length ? "Courbe de poids" : "Courbe de poids vide", empty: canWrite ? "Notez un poids avec Plus, puis Poids" : "Aucun poids noté", val: function (m) { return m.value / 1000; }, lbl: function (m) { return (m.value / 1000).toFixed(2).replace(".", ","); }, pad: 0.1, dates: true }),
-        weightL.length ? h("p", { class: "small muted", text: "En kilos. Touchez un point pour le détail." }) : null),
+      growthCard("weight_g", canWrite),
+      growthCard("length_mm", canWrite),
       signsCard(canWrite),
       foodBookCard(),
       notesCard(canWrite),
@@ -4446,7 +4601,7 @@
       dayMeas.forEach(function (m) {
         var a = (new Date(m.measured_at) - d0) / 3600000;
         var el = h("div", { class: "tl-ev tl-c3 tap " + (measHot(m) ? "pleurs" : "sante"), vars: { top: (a * PX) + "px", height: "20px" }, role: "button", tabindex: "0",
-          "aria-label": measName(m) + " " + measVal(m) + ", " + hhmm(m.measured_at) }, h("span", { text: m.kind === "temp_dc" ? measNum(m) + "°" : measNum(m) + NB + "kg" }));
+          "aria-label": measName(m) + " " + measVal(m) + ", " + hhmm(m.measured_at) }, h("span", { text: m.kind === "temp_dc" ? measNum(m) + "°" : measVal(m) }));
         el.addEventListener("click", function () { sheetMeas(m); });
         el.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); sheetMeas(m); } });
         grid.append(el);
@@ -5308,7 +5463,7 @@
       var pc = d.per_child_day_7d || {}, ret = d.retention_7d || {}, ev = d.events || {}, use = d.usage_30d || {}, inv = d.invitations_30d || {}, hl = d.health_30d || {};
       var AGE = { a_naitre: "à naître", m0_1: "0-1 mois", m1_3: "1-3 mois", m3_6: "3-6 mois", m6_12: "6-12 mois", plus_1an: "1 an et +" };
       var SCREEN = { accueil: "Aujourd'hui", journal_jour: "Journal jour", journal_semaine: "Journal semaine", journal_mois: "Journal mois", tendances: "Tendances", famille: "Famille", bienvenue: "Bienvenue d'un proche", installer: "Installation", admin: "Tableau de bord" };
-      var FAB = { repas: "Repas", sommeil: "Sommeil", couche: "Couche", pleurs: "Pleurs", plus: "Plus", g: "Sein gauche", d: "Sein droit", biberon: "Biberon", tirelait: "Tire-lait", pipi: "Pipi", selles: "Selles", deux: "Pipi + selles", bain: "Bain", temp: "Température", poids: "Poids", note: "Note" };
+      var FAB = { repas: "Repas", sommeil: "Sommeil", couche: "Couche", pleurs: "Pleurs", plus: "Plus", g: "Sein gauche", d: "Sein droit", biberon: "Biberon", tirelait: "Tire-lait", pipi: "Pipi", selles: "Selles", deux: "Pipi + selles", bain: "Bain", temp: "Température", poids: "Poids, taille", note: "Note" };
       var fbc = {}; Object.keys(d.families_by_children || {}).forEach(function (k) { fbc[k] = d.families_by_children[k]; });
       var body = [
         card("Inscrits", null, h("div", { class: "kpis" },
@@ -5346,7 +5501,7 @@
             kpi(n(inv.created), "invitations", n(inv.used) + " utilisées, 30 j"),
             kpi(n(hl.appointments_upcoming), "rendez-vous", "à venir"),
             kpi(n(d.calendar_feeds), "agendas", "synchronisés")),
-          h("div", { class: "kpis" }, kpi(n(hl.measurements), "mesures", "poids, temp., 30 j"))),
+          h("div", { class: "kpis" }, kpi(n(hl.measurements), "mesures", "poids, taille, temp., 30 j"))),
         h("p", { class: "small muted", text: "Uniquement des comptes agrégés : aucun prénom, aucune saisie, aucune donnée de santé n'est lisible ici. Mis à jour " + new Date(d.generated_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + "." })
       ];
     return body.slice(0, -1);
@@ -5476,12 +5631,12 @@
     var canWrite = S.role !== "lecture";
     var all = [
       { title: "Bienvenue dans Gloups", body: c + " est prêt. On vous montre l'essentiel en 30 secondes.", cta: "C'est parti", first: true },
-      canWrite ? { sel: ".fab", round: true, title: "Notez en un tap", body: "Touchez +, puis une bulle : Repas, Sommeil ou Couche. Le minuteur démarre automatiquement. « Plus » donne le bain, la température, le poids, une note et les berceuses." } : null,
+      canWrite ? { sel: ".fab", round: true, title: "Notez en un tap", body: "Touchez +, puis une bulle : Repas, Sommeil ou Couche. Le minuteur démarre automatiquement. « Plus » donne le bain, la température, le poids, la taille, une note et les berceuses." } : null,
       canWrite ? { sel: ".fab", round: true, demo: true, title: "C'était plus tôt ?", body: "Ouvrez le +, puis restez appuyé sur une bulle : glissez sur l'arc pour placer le début et la fin." } : null,
       { sel: "main.screen .nap", title: "Sa prochaine sieste", body: "Gloups apprend son rythme à chaque sommeil et repas notés, et estime la prochaine sieste." },
       { sel: function () { var s = document.querySelector("main.screen section.card .strip"); if (!s) return null; var c = s.closest("section.card"); return [c.firstElementChild, c.querySelector(".counts") || s]; }, title: "Toute la journée d'un coup d'œil", body: "Chaque saisie apparaît sur la frise et dans la liste. Restez appuyé sur une saisie pour la modifier, glissez-la vers la gauche pour la supprimer." },
       { sel: '.dock [data-tab="journal"]', title: "Journal", body: "Toutes les saisies jour par jour ou en vue semaine, avec vos rendez-vous." },
-      { sel: '.dock [data-tab="tendances"]', title: "Tendances", body: "Son rythme sur 7 jours, le sommeil par 24 heures, les couches et la courbe de poids." },
+      { sel: '.dock [data-tab="tendances"]', title: "Tendances", body: "Son rythme sur 7 jours, le sommeil par 24 heures, les couches, le poids et la taille." },
       { sel: '.dock [data-tab="famille"]', title: "Famille", body: "Invitez l'autre parent avec un code : tout arrive chez lui en direct. Ajoutez un enfant, notez les rendez-vous, installez l'app. Vous pourrez aussi y revoir cette visite." },
       { title: "À vous de jouer", body: "Bonne route avec " + c + " !", cta: "Terminer", last: true }
     ];

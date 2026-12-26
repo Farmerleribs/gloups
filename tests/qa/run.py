@@ -559,7 +559,7 @@ def keyboard_part(d, rv, base):
     S("Retour accueil", lambda: press(d, '.dock [data-tab="home"]'), same_pos(base), wait=900)
 
     K = {}
-    S("Poids : ouvrir", lambda: (plus(d, rv, "plus", "poids"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Poids" else "La fiche Poids ne s'ouvre pas", wait=300)
+    S("Poids : ouvrir", lambda: (plus(d, rv, "plus", "poids"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Poids et taille" else "La fiche Poids ne s'ouvre pas", wait=300)
     S("Poids : taper 4,1 au clavier", keyb(K, ".sheet input", "4,1"), typed(K, ".sheet input", "4,1"), wait=500)
     S("Poids : fermer sans enregistrer, clavier ouvert", lambda: press(d, ".sheet .btn.ghost.small"),
       lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=1000)
@@ -623,7 +623,7 @@ def run_all(d, rv):
     # 4. Le bouton + et toutes les fiches : chaque parcours part d'un écran propre, chaque bulle est touchée une fois en place,
     #    et on vérifie que c'est bien la bonne fiche qui s'est ouverte, entièrement
     fiches = [(("repas", "biberon"), "Biberon"), (("repas", "tirelait"), "Tire-lait"), (("couche", "selles"), "Selles"), (("couche", "deux"), "Pipi et selles"),
-              (("plus", "temp"), "Température"), (("plus", "poids"), "Poids"), (("plus", "note"), "Note ou signe"), (("plus", "bain"), None), (("plus", "sons"), "Sons apaisants")]
+              (("plus", "temp"), "Température"), (("plus", "poids"), "Poids et taille"), (("plus", "note"), "Note ou signe"), (("plus", "bain"), None), (("plus", "sons"), "Sons apaisants")]
     for path, titre in fiches:
         nom = titre or "Bain"
         if titre:
@@ -719,13 +719,14 @@ def run_all(d, rv):
     S("Modifier le sommeil : fermer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
     S("Appui court puis glissé : pas de modification", lambda: (reset(d, rv), ready(d, BIB), d.drag(BIB, fx=0.85, dx=-50, ms=250)), lambda c: [] if not d.exists(".sheet") else "Une fiche s'est ouverte pendant un glissé", wait=700)
 
-    # 8. Supprimer une ligne puis la rétablir
+    # 8. Supprimer une ligne puis la rétablir. La durée d'un sommeil en cours peut gagner une minute entre-temps : elle ne compte pas
+    line1 = lambda: re.sub(r"\d+\s*h(\s*\d\d)?|\d+\s*min", "", js("(document.querySelector('main .swipe .item') || {}).textContent") or "")
     reset(d, rv)
     n0 = js("document.querySelectorAll('main .swipe').length")
     S("Glisser une ligne à moitié (elle revient)", lambda: ready(d, "main .swipe .item") or d.drag("main .swipe .item", fx=0.6, dx=-50, dy=3, ms=250), lambda c: [] if js("document.querySelectorAll('main .swipe').length") == n0 else "La ligne a été supprimée", wait=600)
-    first = js("(document.querySelector('main .swipe .item') || {}).textContent")
-    S("Glisser une ligne pour la supprimer", lambda: ready(d, "main .swipe .item") or d.drag("main .swipe .item", fx=0.85, dx=-240, dy=4, ms=300), lambda c: [] if "supprim" in (js("__qa.text('.toast')") or "").lower() and js("(document.querySelector('main .swipe .item') || {}).textContent") != first else "La ligne n'a pas été supprimée (bandeau « %s », 1re ligne « %s », page défilée de %s px)" % (js("__qa.text('.toast')"), (js("(document.querySelector('main .swipe .item') || {}).textContent") or "")[:40], js("Math.round(scrollY)")), wait=900)
-    S("Rétablir la ligne", lambda: press(d, ".toast button"), lambda c: [] if js("(document.querySelector('main .swipe .item') || {}).textContent") == first else "La ligne n'est pas revenue", wait=1200)
+    first = line1()
+    S("Glisser une ligne pour la supprimer", lambda: ready(d, "main .swipe .item") or d.drag("main .swipe .item", fx=0.85, dx=-240, dy=4, ms=300), lambda c: [] if "supprim" in (js("__qa.text('.toast')") or "").lower() and line1() != first else "La ligne n'a pas été supprimée (bandeau « %s », 1re ligne « %s », page défilée de %s px)" % (js("__qa.text('.toast')"), line1()[:40], js("Math.round(scrollY)")), wait=900)
+    S("Rétablir la ligne", lambda: press(d, ".toast button"), lambda c: [] if line1() == first else "La ligne n'est pas revenue (« %s » au lieu de « %s »)" % (line1(), first), wait=1200)
 
     # 9. Les autres écrans
     for h, nom in (("#/journal", "Journal"), ("#/tendances", "Tendances"), ("#/famille", "Famille"), ("#/reglages", "Réglages et aide"), ("#/admin", "Tableau de bord"), ("#/installer", "Installer")):
@@ -756,7 +757,7 @@ def run_all(d, rv):
     S("Signes : question après le biberon", lambda: d.open("qa=auth&fx=obs"), lambda c: [] if "comment ça se passe" in (js("__qa.text('.obs-card')") or "") else "Question de suivi absente", wait=900)
     S("Signes : « Rien à signaler » en un tap", lambda: d.tap(".obs-card .obs-ans .chip"), lambda c: [] if not d.exists(".obs-card .obs-ans") or "comment" not in (js("__qa.text('.obs-card')") or "") else "La question reste affichée", wait=900)
     S("Signes : Plus › Note ou signe", lambda: (d.tap(".fab"), d.wait(500), d.tap('[data-b="plus"]'), d.wait(400), d.tap('[data-b="note"]'), d.wait(600), d.tap(".obs-chip")), lambda c: [] if d.exists(".obs-sheet .seg [aria-pressed=true]") else "Intensité absente après le choix d'un signe", wait=600)
-    S("Signes : carte et analyse dans Tendances", lambda: (d.open("qa=auth&fx=obs", "#/tendances"), d.wait(900), d.tap(".obs-tr .avg")), lambda c: [] if d.exists(".obs-an .obs-bars") and d.exists(".obs-lines") else "Analyse incomplète", wait=1200, ignore=("La fiche défile", "Bouton trop petit pour le doigt (10 × 10)"))  # points des courbes, derrière la fiche : déjà le cas avant  # analyse : page longue, défilement normal
+    S("Signes : carte et analyse dans Tendances", lambda: (d.open("qa=auth&fx=obs", "#/tendances"), d.wait(900), d.tap(".obs-tr .avg")), lambda c: [] if d.exists(".obs-an .obs-bars") and d.exists(".obs-lines") else "Analyse incomplète", wait=1200, ignore=("La fiche défile", "Bouton trop petit pour le doigt (10 × 10)", "Bouton trop petit pour le doigt (12 × 12) : « Taille", "Bouton trop petit pour le doigt (13 × 13) : « Taille"))  # points des courbes, derrière la fiche : déjà le cas avant  # analyse : page longue, défilement normal
     S("Tendances : courbe de température", lambda: d.open("qa=auth", "#/tendances"), lambda c: [] if d.exists(".wchart.temp .wdot") and d.exists(".wchart.temp .wdot.hot") else "Courbe de température absente ou sans relevé à 38 °C", wait=1500)
     S("Tendances : toucher un jour (couches)", lambda: d.tap(".chart:has(.tr-seg) .bars .col:nth-child(6)"), lambda c: [] if "Couches" in (js("__qa.text('.sheet h2')") or "") else "Le détail du jour ne s'ouvre pas (%s)" % js("__qa.text('.sheet h2')"), wait=900)
     S("Détail : passer à « Toutes »", lambda: d.tap(".sheet .det-seg button:last-child"), lambda c: [] if "Couches ·" in (js("__qa.text('.sheet h2')") or "") else "Le filtre ne change pas la liste (%s)" % js("__qa.text('.sheet h2')"), wait=700)

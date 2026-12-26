@@ -5,6 +5,11 @@ on:
     branches: [main, recette, beta]
     paths-ignore: ["README.md", "marketing/**", "db/**", "functions/**"]
   workflow_dispatch:
+    inputs:
+      mac:
+        description: "Lancer aussi les essais sur Mac (non : moteur de Safari sous Linux seulement)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -45,12 +50,18 @@ jobs:
         run: |
           python3 tests/qa/serve.py 8766 & sleep 2
           python3 tests/qa/journal.py --engine webkit --base http://localhost:8766
+      - name: Poids et taille, courbes de l'OMS et saisie
+        if: always()
+        run: |
+          python3 tests/qa/serve.py 8767 & sleep 2
+          python3 tests/qa/croissance.py --engine webkit --base http://localhost:8767
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ouverture, path: tests/qa/out, retention-days: 7 }
 
   safari:
     name: Moteur Safari, 4 tailles d'iPhone
+    if: github.event_name != 'workflow_dispatch' || inputs.mac
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -72,6 +83,7 @@ jobs:
 
   iphone:
     name: Safari iOS dans le simulateur d'iPhone
+    if: github.event_name != 'workflow_dispatch' || inputs.mac
     runs-on: macos-15
     timeout-minutes: 80
     steps:
@@ -107,6 +119,7 @@ jobs:
 
   clavier:
     name: Clavier de l'iPhone (Appium, vrais touchers)
+    if: github.event_name != 'workflow_dispatch' || inputs.mac
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -145,7 +158,7 @@ jobs:
   rapport:
     name: Rapport
     needs: [ouverture, safari, iphone, clavier]
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.mac) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

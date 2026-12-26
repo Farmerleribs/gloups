@@ -88,12 +88,18 @@
     mz("w1", "weight_g", 3420, 30000, "doctor"), mz("w2", "weight_g", 3610, 15000, "home"), mz("w3", "weight_g", 3900, 1000, "home", C2), mz("w4", "weight_g", 4120, 80, "home"),
     mz("t1", "temp_dc", 371, 60 * 24 * 4, "axillary"), mz("t2", "temp_dc", 382, 60 * 24 * 2 + 30, "rectal", C2), mz("t3", "temp_dc", 379, 60 * 24 * 2 - 120, "rectal"), mz("t4", "temp_dc", 374, 40, "rectal", C2)
   ];
+  // Tailles (cm) à deux dates, et sexe de l'enfant quand l'essai le demande (fx=garcon ou fx=fille)
+  if (has("sansmesure")) MEAS = [];
+  else if (!has("empty")) MEAS.push(mz("l1", "length_mm", 505, 30000, "doctor"), mz("l2", "length_mm", 531, 8000, "home"));
+  // Trente pesées rapprochées : les valeurs ne doivent jamais se chevaucher
+  if (has("pesees")) for (var pw = 0; pw < 26; pw++) MEAS.push(mz("pw" + pw, "weight_g", 3400 + pw * 27 + (pw % 3) * 40, 40000 - pw * 1440, "home"));
+  var SEX = has("garcon") ? "m" : has("fille") ? "f" : null;
   var APPTS = [
     { id: "ap1", family_id: F, child_id: CH, title: "Pédiatre", kind: "pediatre", starts_at: fut(60 * 26), ends_at: fut(60 * 26 + 30), location: "Cabinet du Dr Martin", notes: "Carnet de santé", reminders: ["veille", "1h"] },
     { id: "ap3", family_id: F, child_id: null, title: "Vaccins 2 mois", kind: "vaccin", starts_at: fut(60 * 24 * 12), ends_at: null, location: "PMI", notes: null, reminders: [] }
   ];
   var CHILDREN = has("empty") ? [] : [
-    { id: CH, family_id: F, first_name: "Auguste", color: "#2B7262", birth_date: new Date(NOW - (has("div5") ? 150 : has("div14") ? 112 : 30) * 864e5).toISOString().slice(0, 10), due_date: null },
+    { id: CH, family_id: F, first_name: "Auguste", color: "#2B7262", birth_date: new Date(NOW - (has("dixans") ? 3650 : has("pesees") ? 28 : has("div5") ? 150 : has("div14") ? 112 : 30) * 864e5).toISOString().slice(0, 10), due_date: null, sex: SEX },
     { id: CH2, family_id: F, first_name: "Jules", color: "#5A50A0", birth_date: new Date(NOW - 30 * 864e5).toISOString().slice(0, 10), due_date: null }
   ];
   var USER = { id: U, aud: "authenticated", role: "authenticated", email: "test@example.com", app_metadata: { provider: "google" }, user_metadata: { full_name: "Axel Test" }, created_at: "2026-11-16T00:00:00Z" };
@@ -203,14 +209,14 @@
     }
     if (has_("/rest/v1/calendar_feeds")) return ok([]);
     if (has_("/rest/v1/measurements")) {
-      if (method === "POST") { var mr = Object.assign({ id: "m-" + (++nid), created_by: U }, Array.isArray(body) ? body[0] : body); MEAS.unshift(mr); return ok([mr]); }
+      if (method === "POST") { var mr = (Array.isArray(body) ? body : [body]).map(function (x) { return Object.assign({ id: "m-" + (++nid), created_by: U }, x); }); MEAS = mr.concat(MEAS); return ok(mr); }
       if (method === "PATCH") { var mid = eqParam(path, "id"); var mh = MEAS.filter(function (x) { return x.id === mid; }); mh.forEach(function (x) { Object.assign(x, body); }); return ok(mh); }
       var ml = MEAS.filter(function (x) { return !x.deleted_at; });
       if (has_("kind=eq.weight_g")) ml = ml.filter(function (x) { return x.kind === "weight_g"; });
       return ok(ml.slice().sort(function (a, b) { return a.measured_at < b.measured_at ? 1 : -1; }));
     }
     if (has_("/rest/v1/profiles")) return ok([{ id: U, first_name: "Axel" }]);
-    if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: (window.GLOUPS_QA || {}).role || "parent", status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: has("noconsent") ? { twins: true } : Object.assign({ twins: true, health_consent: { at: "2026-12-01T10:00:00Z", by: "u1" } }, has("obs") ? { suivi: (function () { var o = {}; o[CH] = { reflux: { from: iso(60 * 24 * 8), days: 14, stop7: true } }; return o; })(), milks: ["Infantile AR"] } : {}) } }]);
+    if (has_("/rest/v1/family_members") && has_("families")) return ok(has("empty") ? [] : [{ family_id: F, role: (window.GLOUPS_QA || {}).role || (has("role-proche") ? "proche" : has("role-lecteur") ? "lecteur" : "parent"), status: "active", families: { id: F, name: "Famille Test", timezone: "Europe/Paris", settings: has("noconsent") ? { twins: true } : Object.assign({ twins: true, health_consent: { at: "2026-12-01T10:00:00Z", by: "u1" } }, has("obs") ? { suivi: (function () { var o = {}; o[CH] = { reflux: { from: iso(60 * 24 * 8), days: 14, stop7: true } }; return o; })(), milks: ["Infantile AR"] } : {}) } }]);
     if (has_("/rest/v1/family_members")) return ok([{ user_id: U, role: "parent", status: "active", profiles: { first_name: "Axel" } }, { user_id: C2, role: "parent", status: "active", profiles: { first_name: "Capucine" } }]);
     if (has_("/rest/v1/event_photos")) {
       window.__qaPhotos = window.__qaPhotos || {};
