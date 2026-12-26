@@ -1351,7 +1351,8 @@
     if (live && e.type !== "sleep") { r.under = r.more.concat(r.under); r.more = ["en cours"]; }
     return r;
   }
-  function homeRow(e, canWrite) {
+  // inside : nombre de saisies faites pendant ce sommeil, rangées dans sa bande (homeJournal)
+  function homeRow(e, canWrite, inside) {
     var r = rowText(e), o = rowOpen(e), age = freshAge(e.id), live = !e.ended_at, sleep = e.type === "sleep", done = sleep && !live, vars = {};
     if (age != null) vars["--age"] = -age + "ms";
     if (sleep) vars["--w"] = Math.max(0, Math.min(1, ((live ? Date.now() : new Date(e.ended_at).getTime()) - new Date(e.started_at).getTime()) / SLEEP_FULL)).toFixed(4);
@@ -1366,6 +1367,8 @@
       done ? h("span", { class: "jl-hs", "aria-hidden": "true" }, h("span", { class: "when", text: hhmm(e.ended_at) }), h("span", { class: "when", text: hhmm(e.started_at) }))
         : h("span", { class: "when", text: hhmm(e.started_at) }),
       done ? h("span", { class: "sr-only", text: "de " + hhmm(e.started_at) + " à " + hhmm(e.ended_at) }) : null,
+      // Le nom du sommeil est alors en bas, à côté de l'endormissement : l'heure du haut dit elle aussi ce qu'elle est
+      inside ? h("span", { class: "jl-w", "aria-hidden": "true", text: "Réveil" }) : null,
       pic,
       h("span", { class: "what" },
         h("span", { class: "jl-1" },
@@ -1403,8 +1406,8 @@
     shown.forEach(function (e) {
       if (e.type === "sleep") {
         last = null;
-        var zone = homeRow(e, canWrite), rows = (inside[e.id] || []).sort(down);
-        list.append(rows.length ? h("div", { class: "jl-g", vars: { "--n": rows.length } }, zone, rows.map(function (x, i) { var r = homeRow(x, canWrite); r.style.gridRow = String(i + 2); return r; })) : zone);
+        var rows = (inside[e.id] || []).sort(down), zone = homeRow(e, canWrite, rows.length);
+        list.append(rows.length ? h("div", { class: "jl-g", vars: { "--n": rows.length, "--w": zone.querySelector(".item").style.getPropertyValue("--w") } }, zone, rows.map(function (x, i) { var r = homeRow(x, canWrite); r.style.gridRow = String(i + 2); return r; })) : zone);
         return;
       }
       var t = minute(e.started_at), s = sleepAt(t);
@@ -1415,7 +1418,9 @@
           last = key;
           // Réveil précédent (le même que la tuile « éveillé depuis » pour l'éveil en cours) ; inconnu : on part de la première saisie affichée
           var wake = before.length ? (next ? Math.max.apply(null, before.map(function (x) { return ms(x.ended_at); })) : ms(before[0].ended_at)) : null;
-          var len = (next ? ms(next.started_at) : Date.now()) - (wake != null ? wake : ms(shown[shown.length - 1].started_at));
+          var from = wake != null ? wake : ms(shown[shown.length - 1].started_at);
+          // Éveil terminé : l'écart entre les deux heures qu'on lit ; en cours : la même durée que la tuile « éveillé depuis »
+          var len = next ? (minute(next.started_at) - minute(from)) * 60000 : Date.now() - from;
           if (sleeps.length && len > 0 && len <= AWAKE_MAX) list.append(h("div", { class: "jl-h" }, h("b", { text: next ? "Éveil" : "Éveil en cours" }), wake != null ? h("span", { text: dur(len / 60000) }) : null));
         }
       }
