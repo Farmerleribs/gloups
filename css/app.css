@@ -556,8 +556,9 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .jl-o { --bord: 14px; grid-area: 2 / 2 / 3 / -1; margin-right: -12px; }
 .jl-o.full { --bord: 9px; }
 .jl-o::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--r, calc(100% - 3px)); border-radius: 0 14px 14px; background: var(--lune); }
-/* L'angle déborde d'un demi-pixel sous la capsule et l'ouverture : pas de filet entre les trois */
-.jl-o::after { content: ""; position: absolute; left: 27.5px; top: -12px; width: 12.5px; height: 12.5px; background: radial-gradient(circle at 100% 0, transparent 11.6px, var(--lune) 12px); transform-origin: 0 100%; }
+/* L'angle déborde d'un pixel sous la capsule et l'ouverture : pas de filet entre les trois. Un côté entier, sans répétition : sinon Safari
+   recommence le dégradé sur son dernier pixel et trace une ligne claire dans le texte */
+.jl-o::after { content: ""; position: absolute; left: 27px; top: -12px; width: 13px; height: 13px; background: radial-gradient(circle at 100% 0, transparent 11.8px, var(--lune) 12.2px) no-repeat; transform-origin: 0 100%; }
 .jl-o.full::before { border-radius: 0 11px 11px 14px; }
 .jl-o > .jl-r { z-index: 1; margin: 0; border-radius: 0; touch-action: pan-y; }
 .jl-c { position: relative; width: var(--r, calc(100% - 3px)); overflow: hidden; }
