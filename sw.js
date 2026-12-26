@@ -1,5 +1,5 @@
 /* Gloups · service worker : l'app s'ouvre même hors connexion. Les données passent toujours par le réseau. */
-var VERSION = "gloups-0.23.2-beta.25";
+var VERSION = "gloups-0.23.2-beta.26";
 importScripts("js/carte.js"); // carte de l'écran verrouillé Android
 var SHELL = ["./", "index.html", "css/app.css", "js/ouverture.js", "js/config.js", "js/native.js", "js/supabase.js", "js/app.js", "js/carte.js", "js/sleep-prior.js", "js/alarme.js", "manifest.webmanifest",
   "fonts/google-sans-flex.woff2", "icons/icon.svg", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/badge-96.png", "icons/app-store-fr.svg"];
