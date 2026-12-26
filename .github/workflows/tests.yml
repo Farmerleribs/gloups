@@ -45,6 +45,11 @@ jobs:
         run: |
           python3 tests/qa/serve.py 8766 & sleep 2
           python3 tests/qa/journal.py --engine webkit --base http://localhost:8766
+      - name: Poids et taille, courbes de l'OMS et saisie
+        if: always()
+        run: |
+          python3 tests/qa/serve.py 8767 & sleep 2
+          python3 tests/qa/croissance.py --engine webkit --base http://localhost:8767
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ouverture, path: tests/qa/out, retention-days: 7 }
