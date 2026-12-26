@@ -3414,7 +3414,7 @@
       var xy = P.map(function (p) { return [X(p.d), Y(p.v)]; });
       add("path", { d: "M" + xy.map(function (q) { return fix(q[0]) + " " + fix(q[1]); }).join("L"), fill: "none", stroke: "#2E5D94", "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round", class: "g-line" });
       if (!P.length) svg.lastChild.remove();
-      // Chaque valeur choisit sa place : au-dessus ou en dessous du point, sans couvrir un point, la courbe ni une autre valeur.
+      // Chaque valeur choisit sa place : au-dessus, en dessous ou à côté du point, sans couvrir un point, la courbe ni une autre valeur.
       // La plus récente d'abord, puis la première, puis en remontant le temps. Sans place libre, le toucher donne la valeur.
       var hits = function (b, line2) {
         for (var i = 0; i < line2.length; i++) {
@@ -3428,9 +3428,9 @@
       var order = P.map(function (_, i) { return i; }).reverse(); if (order.length > 2) order.splice(1, 0, order.pop());
       order.forEach(function (i) {
         var txt = short(P[i].m), w = txt.length * 6.1 + 1, q = xy[i], rd = i === P.length - 1 ? 8 : 6.5, found = null;
-        var spots = []; [0, w * 0.3, -w * 0.3, w * 0.5, -w * 0.5].forEach(function (dx) { [-1, 1].forEach(function (side) { spots.push([dx, side]); }); });
+        var spots = []; [0, w * 0.3, -w * 0.3, w * 0.5, -w * 0.5].forEach(function (dx) { [-1, 1].forEach(function (side) { spots.push([dx, side]); }); }); spots.push([-rd - w / 2 - 2, 0], [rd + w / 2 + 2, 0]);
         for (var pass = 0; pass < 2 && !found; pass++) for (var k = 0; k < spots.length && !found; k++) {
-          var cx = Math.max(x0 + w / 2 + 1, Math.min(W - w / 2, q[0] + spots[k][0])), top = spots[k][1] < 0 ? q[1] - rd - 11.5 : q[1] + rd + 2, b = [cx - w / 2, top, cx + w / 2, top + 9.5];
+          var cx = Math.max(x0 + w / 2 + 1, Math.min(W - w / 2, q[0] + spots[k][0])), top = spots[k][1] < 0 ? q[1] - rd - 11.5 : spots[k][1] ? q[1] + rd + 2 : q[1] - 9, b = [cx - w / 2, top, cx + w / 2, top + 9.5];
           if (b[1] < 0 || b[3] > Y1 - 3) continue;
           if (boxes.some(function (c) { return over(b, c); }) || hits([b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1], xy)) continue;
           if (xy.some(function (z, n) { return over(b, [z[0] - 5, z[1] - 5, z[0] + 5, z[1] + 5]); })) continue;
