@@ -16,8 +16,14 @@ LAYOUT = """() => [...document.querySelectorAll('#app main > *, #app .tile, #app
   return [e.className, Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), e.matches('.now') ? '1' : s.opacity, s.visibility].join(' ') })"""
 LEFT = """() => [...document.querySelectorAll('#app *, .fab, .fab *, .pills, #toast-root')].filter(e => ['opacity', 'transform', 'scale', 'visibility'].some(p => e.style[p]) && !e.closest('.dock')).map(e => e.className).slice(0, 5)"""
 GONE = "() => !document.getElementById('ouverture')"
+# Un élément encore en mouvement (la photo rebondit à chaque rafraîchissement) n'est pas à sa place : on attend la fin des animations qui en ont une
+STILL = """() => document.getAnimations().every(a => a.playState !== 'running' || a.effect.getComputedTiming().endTime === Infinity)"""
 CASES = [(n, "ouv=%d" % i, "") for i, n in enumerate(NAMES)]
 CASES += [("%s-%s" % (n, k), "ouv=%d&%s" % (i, q), h) for i, n in enumerate(NAMES) for k, q, h in (("journal", "", "#/journal"), ("vide", "fx=empty", ""), ("deconnecte", "qa=anon", ""))]
+
+
+def layout(page):
+    return page.wait_for_function("() => (%s)() && (%s)()" % (STILL, LAYOUT), timeout=5000).json_value()
 
 
 def same(a, b):
@@ -45,7 +51,7 @@ def main():
                 page.on("console", lambda m: errs.append(m.text) if m.type == "error" and "ouverture" in m.text else None)
                 key = qs.split("&", 1)[1] + hashp if "&" in qs else hashp
                 if key not in ref:
-                    page.goto(a.base + "/?" + key.split("#")[0] + hashp); page.wait_for_selector("main"); page.wait_for_timeout(2600); ref[key] = page.evaluate(LAYOUT)
+                    page.goto(a.base + "/?" + key.split("#")[0] + hashp); page.wait_for_selector("main"); page.wait_for_timeout(2600); ref[key] = layout(page)
                     page.goto("about:blank")
                 try:
                     page.goto(a.base + "/?" + qs + hashp, wait_until="domcontentloaded")
@@ -57,7 +63,7 @@ def main():
                     left = page.evaluate(LEFT)
                     if left: errs.append("styles oubliés : %s" % left)
                     page.wait_for_timeout(700)
-                    got = page.evaluate(LAYOUT)
+                    got = layout(page)
                     diff = [x for x in zip(ref[key], got) if not same(*x)]
                     if diff or len(got) != len(ref[key]): errs.append("accueil différent : %s" % diff[:3])
                     page.screenshot(path=os.path.join(out, "%s-%s-fin.png" % (size, name)))

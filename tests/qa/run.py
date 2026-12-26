@@ -719,13 +719,14 @@ def run_all(d, rv):
     S("Modifier le sommeil : fermer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
     S("Appui court puis glissé : pas de modification", lambda: (reset(d, rv), ready(d, BIB), d.drag(BIB, fx=0.85, dx=-50, ms=250)), lambda c: [] if not d.exists(".sheet") else "Une fiche s'est ouverte pendant un glissé", wait=700)
 
-    # 8. Supprimer une ligne puis la rétablir
+    # 8. Supprimer une ligne puis la rétablir. La durée d'un sommeil en cours peut gagner une minute entre-temps : elle ne compte pas
+    line1 = lambda: re.sub(r"\d+\s*h(\s*\d\d)?|\d+\s*min", "", js("(document.querySelector('main .swipe .item') || {}).textContent") or "")
     reset(d, rv)
     n0 = js("document.querySelectorAll('main .swipe').length")
     S("Glisser une ligne à moitié (elle revient)", lambda: ready(d, "main .swipe .item") or d.drag("main .swipe .item", fx=0.6, dx=-50, dy=3, ms=250), lambda c: [] if js("document.querySelectorAll('main .swipe').length") == n0 else "La ligne a été supprimée", wait=600)
-    first = js("(document.querySelector('main .swipe .item') || {}).textContent")
-    S("Glisser une ligne pour la supprimer", lambda: ready(d, "main .swipe .item") or d.drag("main .swipe .item", fx=0.85, dx=-240, dy=4, ms=300), lambda c: [] if "supprim" in (js("__qa.text('.toast')") or "").lower() and js("(document.querySelector('main .swipe .item') || {}).textContent") != first else "La ligne n'a pas été supprimée (bandeau « %s », 1re ligne « %s », page défilée de %s px)" % (js("__qa.text('.toast')"), (js("(document.querySelector('main .swipe .item') || {}).textContent") or "")[:40], js("Math.round(scrollY)")), wait=900)
-    S("Rétablir la ligne", lambda: press(d, ".toast button"), lambda c: [] if js("(document.querySelector('main .swipe .item') || {}).textContent") == first else "La ligne n'est pas revenue", wait=1200)
+    first = line1()
+    S("Glisser une ligne pour la supprimer", lambda: ready(d, "main .swipe .item") or d.drag("main .swipe .item", fx=0.85, dx=-240, dy=4, ms=300), lambda c: [] if "supprim" in (js("__qa.text('.toast')") or "").lower() and line1() != first else "La ligne n'a pas été supprimée (bandeau « %s », 1re ligne « %s », page défilée de %s px)" % (js("__qa.text('.toast')"), line1()[:40], js("Math.round(scrollY)")), wait=900)
+    S("Rétablir la ligne", lambda: press(d, ".toast button"), lambda c: [] if line1() == first else "La ligne n'est pas revenue (« %s » au lieu de « %s »)" % (line1(), first), wait=1200)
 
     # 9. Les autres écrans
     for h, nom in (("#/journal", "Journal"), ("#/tendances", "Tendances"), ("#/famille", "Famille"), ("#/reglages", "Réglages et aide"), ("#/admin", "Tableau de bord"), ("#/installer", "Installer")):
