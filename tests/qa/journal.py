@@ -17,11 +17,15 @@ DAY = dt.datetime(2026, 12, 25, tzinfo=dt.timezone(dt.timedelta(hours=1)))
 MEAL = {"id": "x", "type": "feed.bottle", "what": "le biberon de 13:40", "gap": 35}
 
 
+def sign(name, level=None, **more):
+    return {"kind": "obs", "sign": name, "level": level, "text": "s", **more}
+
+
 def at(s):
-    """« 14:35 » le jour même, « -1 22:10 » la veille."""
+    """« 14:35 » le jour même, « -1 22:10 » la veille, « 14:35:20 » avec des secondes."""
     d, h = ([0] + s.split(" "))[-2:]
-    h, m = h.split(":")
-    return DAY + dt.timedelta(days=int(d), hours=int(h), minutes=int(m))
+    h, m, sec = (h.split(":") + [0])[:3]
+    return DAY + dt.timedelta(days=int(d), hours=int(h), minutes=int(m), seconds=int(sec))
 
 
 # Une saisie : type, début, fin (None = en cours, "" = pas de durée), données, auteur, ce qu'on doit lire (séparé par |).
@@ -70,21 +74,52 @@ DAYS = {
         ("feed.bottle", "14:00", "", {"ml": 30, "milk": "formula"}, AXEL, "Biberon|lait infantile|30 ml|par Axel"),
         ("sleep", "9:00", "13:40", {}, CAPU, "13:40|Sommeil|4 h 40|par Capucine"),
     ], ["Éveil en cours 1 h 26", "Éveil 55 min"]),
-    # Saisies faites pendant un sommeil : rangées dans sa zone ; sommeil en cours : une ligne
+    # Saisies faites pendant un sommeil : écrites sur sa bande, dont l'heure du haut porte alors le mot « Réveil » ; sommeil en cours : une ligne
     "pendant": ("23:10", [
         ("diaper", "22:30", "", {"pee": True}, AXEL, "Pipi|par Axel"),
         ("sleep", "21:40", None, {"place": "stroller"}, CAPU, "Sommeil|en cours|poussette|1 h 30|par Capucine"),
         ("feed.breast", "21:10", "21:35", {"side": "right"}, CAPU, "Sein droit|25 min|par Capucine"),
         ("diaper", "18:05", "", {"pee": True, "poo": True, "color": "green", "texture": "soft"}, AXEL, "Pipi et selles|vert|molle|par Axel"),
         ("feed.breast", "17:10", "17:22", {"side": "left"}, CAPU, "Sein gauche|12 min|par Capucine"),
-        ("sleep", "16:30", "19:20", {"place": "arms"}, CAPU, "19:20|Sommeil|dans les bras|2 h 50|par Capucine"),
+        ("sleep", "16:30", "19:20", {"place": "arms"}, CAPU, "19:20|Réveil|Sommeil|dans les bras|2 h 50|par Capucine"),
         ("note", "15:15", "", {"text": "A bougé."}, AXEL, "A bougé.|par Axel"),
-        ("sleep", "14:35", "15:50", {}, AXEL, "15:50|Sommeil|1 h 15|par Axel"),
+        ("sleep", "14:35", "15:50", {}, AXEL, "15:50|Réveil|Sommeil|1 h 15|par Axel"),
         ("feed.bottle", "13:40", "", {"ml": 120, "milk": "formula"}, CAPU, "Biberon|lait infantile|120 ml|par Capucine"),
         ("sleep", "11:20", "13:30", {}, AXEL, "13:30|Sommeil|2 h 10|par Axel"),
         ("diaper", "9:20", "", {"pee": True}, AXEL, "Pipi|par Axel"),
-        ("sleep", "8:35", "9:50", {}, AXEL, "09:50|Sommeil|1 h 15|par Axel"),
+        ("sleep", "8:35", "9:50", {}, AXEL, "09:50|Réveil|Sommeil|1 h 15|par Axel"),
     ], ["Éveil 2 h 20", "Éveil 1 h 05"]),
+    # Un signe noté pendant un sommeil, d'autres pendant les éveils. Heures avec des secondes, comme en vrai : la durée d'un éveil terminé est
+    # l'écart entre les deux heures qu'on lit (23:22 à 23:54 : 32 min)
+    "signes": ("4:26", [
+        ("sleep", "-1 23:54:50", None, {}, AXEL, "Sommeil|en cours|4 h 31|par Axel"),
+        ("feed.bottle", "-1 23:44:12", "", {"ml": 120, "milk": "formula"}, AXEL, "Biberon|lait infantile|120 ml|par Axel"),
+        ("diaper", "-1 23:36:30", "", {"pee": True, "poo": True, "color": "green", "texture": "seedy"}, CAPU, "Pipi et selles|vert|grumeleuse|par Capucine"),
+        ("note", "-1 21:04:20", "", sign("none", of="reflux", meal={**MEAL, "gap": 59}), AXEL, "Rien à signaler|(reflux)|59 min après le biberon|par Axel"),
+        ("sleep", "-1 20:59:05", "-1 23:22:05", {}, CAPU, "23:22|Réveil|Sommeil|2 h 23|par Capucine"),
+        ("feed.bottle", "-1 20:05:40", "", {"ml": 120, "milk": "breastmilk"}, CAPU, "Biberon|lait maternel|120 ml|par Capucine"),
+        ("note", "-1 19:35:20", "", sign("none", of="peau"), AXEL, "Rien à signaler|(rougeurs)|par Axel"),
+        ("note", "-1 19:35:10", "", sign("none", of="reflux", meal={**MEAL, "what": "la tétée de 18:58", "gap": 37}), AXEL, "Rien à signaler|(reflux)|37 min après la tétée|par Axel"),
+        ("diaper", "-1 18:20", "", {"pee": True}, AXEL, "Pipi|par Axel"),
+        ("note", "-1 17:55:30", "", sign("reflux", 2, meal={**MEAL, "gap": 56}), AXEL, "Reflux|moyen|56 min après le biberon|par Axel"),
+        ("sleep", "-1 17:09:50", "-1 17:55:10", {}, AXEL, "17:55|Sommeil|45 min|par Axel"),
+        ("feed.breast", "-1 16:40", "-1 16:58", {"side": "left"}, CAPU, "Sein gauche|18 min|par Capucine"),
+    ], ["Éveil 32 min", "Éveil 3 h 04", "Éveil"]),
+    # Toutes les sortes de signes, pendant une même nuit
+    "signes nuit": ("6:30", [
+        ("note", "5:40", "", sign("reflux", 3, meal=MEAL), AXEL, "Reflux|fort|35 min après le biberon|par Axel"),
+        ("note", "5:10", "", sign("regurg", 1, meal={**MEAL, "what": "la tétée de 04:50", "gap": 5}), CAPU, "Régurgitation|léger|5 min après la tétée|par Capucine"),
+        ("note", "4:20", "", sign("rot", 2), AXEL, "Rot difficile|moyen|par Axel"),
+        ("note", "3:30", "", sign("gaz", 3, night=True), AXEL, "Ventre dur, gaz|cette nuit|plusieurs|par Axel"),
+        ("note", "2:45", "", sign("hoquet", 1), CAPU, "Hoquet|léger|par Capucine"),
+        ("note", "1:50", "", sign("toux", 2), AXEL, "Toux|moyen|par Axel"),
+        ("note", "0:40", "", sign("peau", 3), AXEL, "Rougeurs|fort|par Axel"),
+        ("note", "-1 23:20", "", sign("selles", 2), CAPU, "Selles inhabituelles|moyen|par Capucine"),
+        ("note", "-1 22:15", "", sign("autre", 1, label="Yeux qui coulent"), AXEL, "Yeux qui coulent|léger|par Axel"),
+        ("note", "-1 21:05", "", sign("none", of="hoquet"), AXEL, "Rien à signaler|(hoquet)|par Axel"),
+        ("sleep", "-1 19:30", "6:05", {"place": "crib"}, CAPU, "06:05|Réveil|Sommeil|berceau ou lit|10 h 35|par Capucine"),
+        ("feed.bottle", "-1 19:00", "", {"ml": 150, "milk": "formula"}, AXEL, "Biberon|lait infantile|150 ml|par Axel"),
+    ], ["Éveil"]),
     # Nuit à cheval sur minuit, saisie faite à la minute du réveil
     "minuit": ("6:20", [
         ("feed.bottle", "6:10", "", {"ml": 150, "milk": "formula"}, AXEL, "Biberon|lait infantile|150 ml|par Axel"),
@@ -108,14 +143,20 @@ DAYS = {
 
 READ = """() => {
   const list = document.querySelector('main .list'), L = list.getBoundingClientRect(), seen = (n) => [...n.childNodes].map((c) => c.nodeType === 3 ? c.data : c.nodeType !== 1 || c.matches('.del, .sr-only, svg') || getComputedStyle(c).display === 'none' ? '' : ' ' + seen(c)).join('');
+  // Saisie dont le texte prend trois lignes : la moitié de ce qu'elle a en plus des 38 px, au-dessus et en dessous de son heure
+  const more = (e) => e.matches('.jl-h, .jl-hs *') ? 0 : (e.closest('.item').offsetHeight - 38) / 2;
   const mid = (e) => { const r = e.getBoundingClientRect(); return [Math.round((r.left - L.left) * 10) / 10, Math.round((r.top + r.height / 2 - L.top) * 10) / 10]; };
   return {
     rows: [...list.querySelectorAll('.item')].map((e) => ({ type: e.dataset.type, text: seen(e).replace(/\\s+/g, ' ').trim(), when: [...e.querySelectorAll('.when')].map((w) => [w.textContent, ...mid(w)]), photo: !!e.querySelector('.has-pic'),
       cut: [...e.querySelectorAll('.what b, .what span, .jl-v')].filter((x) => getComputedStyle(x).display !== 'inline' && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
-      out: [...e.querySelectorAll('.when, .jl-pic, .what, .jl-v, .has-pic')].some((x) => { const r = x.getBoundingClientRect(), b = e.getBoundingClientRect(); return r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.right > b.right + 1; }) })),
+      out: [...e.querySelectorAll('.when, .jl-pic, .fi, .what, .jl-v, .has-pic')].some((x) => { const r = x.getBoundingClientRect(), b = e.getBoundingClientRect(); return r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.right > b.right + 1; }) })),
     titles: [...list.querySelectorAll('.jl-h')].map((e) => [...e.children].map((x) => x.textContent.replace(/\\s+/g, ' ')).join(' ')),
     // De haut en bas : heures et titres, pour vérifier l'écart entre deux lignes qui se suivent (sauf sous un sommeil dont le texte prend trois lignes)
-    flow: [...list.querySelectorAll('.when, .jl-h')].map((e) => [e.matches('.jl-h') ? '' : e.textContent, ...mid(e), e.matches('.tall > .jl-s .when:last-child')]).sort((a, b) => a[2] - b[2]),
+    flow: [...list.querySelectorAll('.when, .jl-h')].map((e) => [e.matches('.jl-h') ? '' : e.textContent, ...mid(e), e.matches('.tall > .jl-s .when:last-child'), more(e)]).sort((a, b) => a[2] - b[2]),
+    // Sommeils qui contiennent des saisies : leurs heures de haut en bas, et les saisies qui font un trou dans la bande (fond à elles) ou en débordent
+    bands: [...list.querySelectorAll('.jl-g')].map((g) => { const z = g.querySelector('.jl-s .item').getBoundingClientRect(); return {
+      hours: [...g.querySelectorAll('.when')].map((w) => [w.textContent, mid(w)[1], more(w)]).sort((a, b) => a[1] - b[1]),
+      holes: [...g.children].filter((c) => !c.matches('.jl-s')).filter((c) => { const r = c.getBoundingClientRect(), s = getComputedStyle(c.querySelector('.item')); return s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none' || r.left < z.left - .5 || r.right > z.right + .5 || r.top < z.top + 30 || r.bottom > z.bottom - 30; }).map((c) => c.querySelector('.when').textContent) }; }),
     wide: document.documentElement.scrollWidth > innerWidth }; }"""
 
 
@@ -172,6 +213,7 @@ def check_day(got, day, size):
         cut = [c for c in r["cut"] if not free]
         if cut: bad.append("%s : texte coupé %s" % (start, cut))
         if r["out"]: bad.append("%s : un élément sort de la ligne" % start)
+        if kind == "sleep" and ("réveil" in text) != ("Réveil" in words): bad.append("%s : « Réveil » %s" % (start, "en trop" if "réveil" in text else "manque"))
     if left: bad.append("en trop : %s" % [x["text"] for x in left])
     if got["titles"] != titles: bad.append("titres %s au lieu de %s" % (got["titles"], titles))
     if got["wide"]: bad.append("la page défile en largeur")
@@ -180,10 +222,16 @@ def check_day(got, day, size):
     xs = {round(f[1]) for f in flow if f[0]}
     if max(xs) - min(xs) > 1: bad.append("heures mal alignées : %s" % sorted(xs))
     if size != "320":
-        gaps = [(p[0], n[0], round(n[2] - p[2], 1)) for p, n in zip(flow, flow[1:]) if p[0] and n[0] and not p[3]]
+        gaps = [(p[0], n[0], round(n[2] - p[2] - p[4] - n[4], 1)) for p, n in zip(flow, flow[1:]) if p[0] and n[0] and not p[3]]
         # Entre deux blocs (avant ou après une zone de sommeil), 3 à 6 px d'air en plus
         odd = [g for g in gaps if not 37.4 <= g[2] <= 44.6]
         if odd: bad.append("écart irrégulier entre deux heures : %s" % odd)
+        # Dans la bande d'un sommeil, il n'y a pas de bloc : 38 px partout
+        for b in got["bands"]:
+            odd = [(p[0], n[0], round(n[1] - p[1], 1)) for p, n in zip(b["hours"], b["hours"][1:]) if not 37.4 <= n[1] - p[1] - p[2] - n[2] <= 38.6]
+            if odd: bad.append("écart irrégulier pendant un sommeil : %s" % odd)
+    for b in got["bands"]:
+        if b["holes"]: bad.append("bande du sommeil coupée par %s" % b["holes"])
     return bad
 
 
@@ -247,6 +295,31 @@ def part_gestures(bench, out, say):
     say("lecteur d'écran : supprimer sans glisser", [] if hours() == [t for t in first if t != "11:10"] else [hours()])
     row("15:40").click(button="right", position={"x": 150, "y": 16}); page.wait_for_timeout(400)
     say("clic droit : modifier", [] if title() == "Modifier la note" else [title()])
+    say("aucune erreur", errors(page))
+    page.context.close()
+
+    # Un signe noté pendant un sommeil : mêmes gestes, sur la bande lilas
+    page = bench.open("signes", "14", height=1500, motion="no-preference")
+    first = hours()
+    look = lambda: page.evaluate("() => { const i = document.querySelector('.jl-g > :not(.jl-s) .item'), s = getComputedStyle(i); return [s.backgroundColor, getComputedStyle(i, '::before').opacity]; }")
+    inside = lambda: page.evaluate("() => [...document.querySelectorAll('.jl-g > :not(.jl-s) .when')].map((e) => e.textContent)")
+    rest = look()
+    x, y = grab("21:04")
+    for i in range(1, 11): page.mouse.move(x - 6 * i, y)
+    page.wait_for_timeout(60); held = look()
+    page.mouse.up(); page.wait_for_timeout(700)
+    say("signe pendant un sommeil, glissé : il emporte son morceau de bande, puis revient", [] if rest == ["rgba(0, 0, 0, 0)", "0"] and held == ["rgb(239, 236, 250)", "1"] and look() == rest and hours() == first else [rest, held, look(), hours()])
+    for t, stay in (("21:04", []), ("20:59", ["21:04"])):
+        slide(t, -240)
+        say("glisser %s, pendant un sommeil : supprimé, le reste ne bouge pas" % t, [] if hours() == [x for x in first if x != t] and inside() == [] else [hours(), inside()])
+        page.locator(".toast button").click(); page.wait_for_timeout(500)
+        say("Rétablir %s : à la même place" % t, [] if hours() == first and inside() == ["21:04"] else [hours(), inside()])
+    for t, want in (("21:04", "Modifier le signe"), ("20:59", "Modifier le sommeil")):
+        grab(t); page.wait_for_timeout(650); page.mouse.up(); page.wait_for_timeout(350)
+        say("appui long %s : « %s »" % (t, want), [] if title() == want else [title()]); shut()
+    b = page.locator(".jl-w").bounding_box()
+    page.mouse.move(b["x"] + 20, b["y"] + 12); page.mouse.down(); page.wait_for_timeout(650); page.mouse.up(); page.wait_for_timeout(350)
+    say("appui long sur « Réveil » : « Modifier le sommeil »", [] if title() == "Modifier le sommeil" else [title()]); shut()
     say("aucune erreur", errors(page))
     page.context.close()
 
