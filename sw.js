@@ -1,5 +1,5 @@
 /* Gloups · service worker : l'app s'ouvre même hors connexion. Les données passent toujours par le réseau. */
-var VERSION = "gloups-0.23.1-app.1";
+var VERSION = "gloups-0.23.2-app.1";
 var SHELL = ["./", "index.html", "css/app.css", "js/ouverture.js", "js/config.js", "js/native.js", "js/supabase.js", "js/app.js", "js/sleep-prior.js", "js/alarme.js", "manifest.webmanifest",
   "fonts/google-sans-flex.woff2", "icons/icon.svg", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/app-store-fr.svg"];
 
