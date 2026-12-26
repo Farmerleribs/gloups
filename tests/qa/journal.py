@@ -89,22 +89,22 @@ DAYS = {
         ("diaper", "9:20", "", {"pee": True}, AXEL, "Pipi|par Axel"),
         ("sleep", "8:35", "9:50", {}, AXEL, "09:50|Réveil|Sommeil|1 h 15|par Axel"),
     ], ["Éveil 2 h 20", "Éveil 1 h 05"]),
-    # Un signe noté pendant un sommeil, d'autres pendant les éveils. Heures avec des secondes, comme en vrai : la durée d'un éveil terminé est
-    # l'écart entre les deux heures qu'on lit (23:22 à 23:54 : 32 min)
-    "signes": ("4:26", [
-        ("sleep", "-1 23:54:50", None, {}, AXEL, "Sommeil|en cours|4 h 31|par Axel"),
-        ("feed.bottle", "-1 23:44:12", "", {"ml": 120, "milk": "formula"}, AXEL, "Biberon|lait infantile|120 ml|par Axel"),
-        ("diaper", "-1 23:36:30", "", {"pee": True, "poo": True, "color": "green", "texture": "seedy"}, CAPU, "Pipi et selles|vert|grumeleuse|par Capucine"),
-        ("note", "-1 21:04:20", "", sign("none", of="reflux", meal={**MEAL, "gap": 59}), AXEL, "Rien à signaler|(reflux)|59 min après le biberon|par Axel"),
-        ("sleep", "-1 20:59:05", "-1 23:22:05", {}, CAPU, "23:22|Réveil|Sommeil|2 h 23|par Capucine"),
-        ("feed.bottle", "-1 20:05:40", "", {"ml": 120, "milk": "breastmilk"}, CAPU, "Biberon|lait maternel|120 ml|par Capucine"),
-        ("note", "-1 19:35:20", "", sign("none", of="peau"), AXEL, "Rien à signaler|(rougeurs)|par Axel"),
-        ("note", "-1 19:35:10", "", sign("none", of="reflux", meal={**MEAL, "what": "la tétée de 18:58", "gap": 37}), AXEL, "Rien à signaler|(reflux)|37 min après la tétée|par Axel"),
-        ("diaper", "-1 18:20", "", {"pee": True}, AXEL, "Pipi|par Axel"),
-        ("note", "-1 17:55:30", "", sign("reflux", 2, meal={**MEAL, "gap": 56}), AXEL, "Reflux|moyen|56 min après le biberon|par Axel"),
-        ("sleep", "-1 17:09:50", "-1 17:55:10", {}, AXEL, "17:55|Sommeil|45 min|par Axel"),
-        ("feed.breast", "-1 16:40", "-1 16:58", {"side": "left"}, CAPU, "Sein gauche|18 min|par Capucine"),
-    ], ["Éveil 32 min", "Éveil 3 h 04", "Éveil"]),
+    # Un signe noté pendant un sommeil, d'autres pendant les éveils (heures inventées, avec des secondes) : la durée d'un éveil terminé est
+    # l'écart entre les deux heures qu'on lit (22:30 à 23:08 : 38 min)
+    "signes": ("3:40", [
+        ("sleep", "-1 23:08:50", None, {}, AXEL, "Sommeil|en cours|4 h 31|par Axel"),
+        ("feed.bottle", "-1 22:55:12", "", {"ml": 150, "milk": "formula"}, AXEL, "Biberon|lait infantile|150 ml|par Axel"),
+        ("diaper", "-1 22:47:30", "", {"pee": True, "poo": True, "color": "mustard", "texture": "liquid"}, CAPU, "Pipi et selles|moutarde|liquide|par Capucine"),
+        ("note", "-1 20:50:20", "", sign("none", of="reflux", meal={**MEAL, "gap": 45}), AXEL, "Rien à signaler|(reflux)|45 min après le biberon|par Axel"),
+        ("sleep", "-1 20:20:05", "-1 22:30:05", {}, CAPU, "22:30|Réveil|Sommeil|2 h 10|par Capucine"),
+        ("feed.bottle", "-1 19:50:40", "", {"ml": 90, "milk": "breastmilk"}, CAPU, "Biberon|lait maternel|90 ml|par Capucine"),
+        ("note", "-1 19:10:20", "", sign("none", of="peau"), AXEL, "Rien à signaler|(rougeurs)|par Axel"),
+        ("note", "-1 19:10:10", "", sign("none", of="reflux", meal={**MEAL, "what": "la tétée de 18:30", "gap": 25}), AXEL, "Rien à signaler|(reflux)|25 min après la tétée|par Axel"),
+        ("diaper", "-1 18:00", "", {"pee": True}, AXEL, "Pipi|par Axel"),
+        ("note", "-1 17:15:30", "", sign("reflux", 2, meal={**MEAL, "gap": 50}), AXEL, "Reflux|moyen|50 min après le biberon|par Axel"),
+        ("sleep", "-1 16:05:50", "-1 17:15:10", {}, AXEL, "17:15|Sommeil|1 h 09|par Axel"),
+        ("feed.breast", "-1 15:30", "-1 15:45", {"side": "left"}, CAPU, "Sein gauche|15 min|par Capucine"),
+    ], ["Éveil 38 min", "Éveil 3 h 05", "Éveil"]),
     # Toutes les sortes de signes, pendant une même nuit
     "signes nuit": ("6:30", [
         ("note", "5:40", "", sign("reflux", 3, meal=MEAL), AXEL, "Reflux|fort|35 min après le biberon|par Axel"),
@@ -304,17 +304,17 @@ def part_gestures(bench, out, say):
     look = lambda: page.evaluate("() => { const i = document.querySelector('.jl-g > :not(.jl-s) .item'), s = getComputedStyle(i); return [s.backgroundColor, getComputedStyle(i, '::before').opacity]; }")
     inside = lambda: page.evaluate("() => [...document.querySelectorAll('.jl-g > :not(.jl-s) .when')].map((e) => e.textContent)")
     rest = look()
-    x, y = grab("21:04")
+    x, y = grab("20:50")
     for i in range(1, 11): page.mouse.move(x - 6 * i, y)
     page.wait_for_timeout(60); held = look()
     page.mouse.up(); page.wait_for_timeout(700)
     say("signe pendant un sommeil, glissé : il emporte son morceau de bande, puis revient", [] if rest == ["rgba(0, 0, 0, 0)", "0"] and held == ["rgb(239, 236, 250)", "1"] and look() == rest and hours() == first else [rest, held, look(), hours()])
-    for t, stay in (("21:04", []), ("20:59", ["21:04"])):
+    for t, stay in (("20:50", []), ("20:20", ["20:50"])):
         slide(t, -240)
         say("glisser %s, pendant un sommeil : supprimé, le reste ne bouge pas" % t, [] if hours() == [x for x in first if x != t] and inside() == [] else [hours(), inside()])
         page.locator(".toast button").click(); page.wait_for_timeout(500)
-        say("Rétablir %s : à la même place" % t, [] if hours() == first and inside() == ["21:04"] else [hours(), inside()])
-    for t, want in (("21:04", "Modifier le signe"), ("20:59", "Modifier le sommeil")):
+        say("Rétablir %s : à la même place" % t, [] if hours() == first and inside() == ["20:50"] else [hours(), inside()])
+    for t, want in (("20:50", "Modifier le signe"), ("20:20", "Modifier le sommeil")):
         grab(t); page.wait_for_timeout(650); page.mouse.up(); page.wait_for_timeout(350)
         say("appui long %s : « %s »" % (t, want), [] if title() == want else [title()]); shut()
     b = page.locator(".jl-w").bounding_box()
