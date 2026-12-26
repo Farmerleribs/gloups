@@ -532,31 +532,48 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .jl-on .what b span { font: inherit; color: inherit; }
 .jl .what .short { display: none; }
 .jl-on .what b i { display: inline-block; width: 8px; height: 8px; margin-left: 7px; border-radius: 50%; background: #5A50A0; vertical-align: 1.5px; animation: gl-live 1.8s ease-in-out infinite; }
-.jl-s + .jl-h, .jl-g + .jl-h { margin-top: 12.5px; }
-.jl-s + .jl-r, .jl-on + .jl-r, .jl-g + .jl-r { margin-top: 5px; }
-.jl-s + .jl-s, .jl-g + .jl-s, .jl-s + .jl-g, .jl-g + .jl-g { margin-top: 6px; }
+.jl-s + .jl-h { margin-top: 12.5px; }
+.jl-s + .jl-r, .jl-on + .jl-r { margin-top: 5px; }
+.jl-s + .jl-s, .jl-s + .jl-g { margin-top: 6px; }
+/* Après un sommeil qui contient des saisies, plus haut de 3 px en bas : 3 px de moins, l'écart entre les heures ne change pas */
+.jl-g + .jl-h { margin-top: 9.5px; }
+.jl-g + .jl-r { margin-top: 2px; }
+.jl-g + .jl-s, .jl-g + .jl-g { margin-top: 3px; }
 .jl > .jl-h:first-child { margin-top: 0; }
 /* On supprime un sommeil (les deux éveils n'en font plus qu'un) ou la seule saisie d'un éveil : le titre se referme avec la ligne */
 .jl-r:not(.jl-s):not(.jl-on) + .jl-s.gone + .jl-h { max-height: 0; margin-top: 0; padding-bottom: 0; opacity: 0; }
 .jl-h:has(+ .jl-r.gone + .jl-s), .jl-h:has(+ .jl-r.gone + .jl-g) { max-height: 0; margin-top: 0; padding-bottom: 0; opacity: 0; }
 
-/* Saisies faites pendant un sommeil : à leur place dans la zone, entre le réveil et l'endormissement */
-.jl-g { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 35px repeat(var(--n), auto) 35px; margin: 3px -8px 0; }
+/* Saisies faites pendant un sommeil : à leur place dans la bande, entre le réveil et l'endormissement. La bande reste d'un seul tenant */
+.jl-g { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 35px repeat(var(--n), auto) 38px; margin: 3px -8px 0; }
 .jl-g > .jl-s { grid-area: 1 / 1 / -1 / 1; display: grid; margin: 0; }
 .jl-g > .jl-s .item { align-items: end; }
-.jl-g > .jl-s .jl-hs { align-self: stretch; align-content: space-between; }
-.jl-g > .jl-s .jl-pic { margin-bottom: 2px; }
-.jl-g > .jl-s .what { padding-bottom: 1px; }
-.jl-g > .jl-s .jl-v { line-height: 32px; }
-.jl-g > .jl-s .swipe-bg { align-items: flex-end; padding-bottom: 6px; }
+.jl-g > .jl-s .jl-hs { align-self: stretch; align-content: space-between; margin-bottom: 0; }
+.jl-g > .jl-s .jl-pic { margin-bottom: 5px; }
+.jl-g > .jl-s .jl-w, .jl-g > .jl-s .what { grid-area: 1 / 3; }
+.jl-g > .jl-s .what { padding-bottom: 3.5px; }
+.jl-w { align-self: start; font-size: 13px; line-height: 32px; color: var(--sommeil); }
+.jl-g > .jl-s .jl-v { line-height: 38px; }
+.jl-g > .jl-s .swipe-bg { align-items: flex-end; padding-bottom: 8px; }
 /* Texte sur trois lignes : la zone s'agrandit vers le bas, l'heure d'endormissement garde son écart avec la précédente */
-.jl-g.tall { grid-template-rows: 35px repeat(var(--n), auto) 48px; }
+.jl-g.tall { grid-template-rows: 35px repeat(var(--n), auto) 51px; }
 .jl-g.tall > .jl-s .jl-hs, .jl-g.tall > .jl-s .jl-v { padding-bottom: 13px; }
-.jl-g.tall > .jl-s .jl-pic { margin-bottom: 15px; }
-.jl-g > :not(.jl-s) { grid-column: 1; position: relative; z-index: 1; margin: 2px 4px; border-radius: 10px; overflow: hidden; }
-.jl-g > :not(.jl-s) .item { min-height: 34px; padding: 0 8px 0 4px; }
+.jl-g.tall > .jl-s .jl-pic { margin-bottom: 18px; }
+.jl-g > :not(.jl-s) { --repas: #834E11; grid-column: 1; position: relative; z-index: 1; margin: 0; border-radius: 0; }
+.jl-g > :not(.jl-s) .item { padding: 0 12px 0 8px; background-color: transparent; }
+.jl-g > :not(.jl-s) .item > * { position: relative; }
+.jl-g > :not(.jl-s) .what .jl-d, .jl-g > :not(.jl-s) .what .jl-2 span { color: #46504A; }
+/* Glissée, la saisie emporte son morceau de bande (même remplissage, au même endroit) jusqu'à son retour en place */
+.jl-g > .swipe:not(.jl-s) .item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: max(10px, calc(var(--w, 0) * 100%)); background: #D6CFF4; opacity: 0; transition: opacity 0s .3s; }
+.jl-g > .swipe:not(.jl-s) .item:not(.press) { transition: transform .3s cubic-bezier(.2,.8,.2,1), background-color 0s .3s; }
+.jl-g > .moving:not(.jl-s) .item:not(.press), .jl-g > .gone:not(.jl-s) .item:not(.press) { background-color: #EFECFA; }
+.jl-g > .moving:not(.jl-s) .item:not(.press) { transition: none; }
+.jl-g > .moving:not(.jl-s) .item::before, .jl-g > .gone:not(.jl-s) .item::before { opacity: 1; transition: none; }
+/* On supprime le sommeil : ses saisies restent, elles redeviennent des lignes ordinaires dès que la bande va partir */
+.jl-g:has(> .jl-s.moving) > :not(.jl-s) .item:not(.press), .jl-g:has(> .jl-s.gone) > :not(.jl-s) .item:not(.press) { transition: background-color .15s ease; }
+.jl-g:has(> .jl-s.armed) > :not(.jl-s) .item:not(.press) { background-color: var(--card); }
 .jl-g > .jl-s.gone { align-self: start; }
-.jl .jl-g:has(> .jl-s.gone) { grid-template-rows: 0 repeat(var(--n), auto) 0; transition: grid-template-rows .28s cubic-bezier(.2,.8,.2,1); }
+.jl .jl-g:has(> .jl-s.gone) { grid-template-rows: 0 repeat(var(--n), auto) 0; margin-top: 0; transition: grid-template-rows .28s cubic-bezier(.2,.8,.2,1), margin .28s cubic-bezier(.2,.8,.2,1); }
 
 /* La bande se remplit en arrivant sur l'accueil, et pour un sommeil qu'on vient de noter ; une saisie qu'on vient de faire se déplie à sa place */
 .jl.enter .item::before { animation: gl-grow-x .8s cubic-bezier(.2,.8,.2,1) .15s both; }
@@ -565,7 +582,6 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .jl-s .item.fresh { --rh: 70px; --flash: #D6CFF4; }
 .jl-on .item.fresh { --flash: #D6CFF4; }
 .jl-g > .jl-s .item.fresh { animation-name: gl-fresh-zone; }
-.jl-g > :not(.jl-s) .item.fresh { --rh: 34px; }
 .jl .item.fresh[data-type="diaper"] { --flash: var(--couche-bg); }
 @keyframes gl-fresh-row {
   0% { min-height: 0; max-height: 0; opacity: 0; background: var(--flash, var(--repas-bg)); }
