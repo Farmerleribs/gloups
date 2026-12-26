@@ -267,7 +267,9 @@ SEAM = """async (png) => {
   document.querySelectorAll('.jl-o').forEach((o, i) => {
     const O = o.getBoundingClientRect(), W = 40 * k, H = 21 * k, x0 = Math.round((O.left - L.left + 20) * k), y0 = Math.round((O.top - L.top - 11) * k), d = g.getImageData(x0, y0, W, H).data;
     const at = (x, y) => { const n = (y * W + x) * 4; return d[n + 2] - d[n]; };
-    if (at(0, 0) > 0 || at(W - 1, 0) < 25 || at(W - 1, H - 1) > 0) bad.push('ouverture ' + (i + 1) + ' : couleurs inattendues ' + [at(0, 0), at(W - 1, 0), at(W - 1, H - 1)]);
+    // La lune, le lilas à droite de l'angle, l'ouverture dessous, et l'angle lui-même (à 2 px de chacun des deux bords qu'il relie)
+    const four = [at(0, 0), at(W - 1, 0), at(W - 1, H - 1), at(10 * k, 9 * k)];
+    if (four[0] > 0 || four[1] < 25 || four[2] > 0 || four[3] > 0) bad.push('ouverture ' + (i + 1) + ' : couleurs inattendues ' + four);
     let n = 0, first = '';
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((x && at(x, y) < at(x - 1, y) - 4) || (y && at(x, y) > at(x, y - 1) + 4)) { n++; first = first || (20 + x / k).toFixed(1) + ', ' + (y / k - 11).toFixed(1); }
     if (n) bad.push('ouverture ' + (i + 1) + ' : ' + n + ' pixel(s) de filet, le premier à ' + first);
