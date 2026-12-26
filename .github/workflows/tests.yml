@@ -37,5 +37,4 @@ jobs:
       - run: pip install playwright pillow && python -m playwright install --with-deps webkit
       - run: |
           python3 tests/qa/serve.py 8766 & sleep 2
-          python3 tests/qa/journal.py --engine webkit --base http://localhost:8766 --part 1 --device 14,360 || true
           python3 essai.py

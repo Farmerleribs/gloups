@@ -1155,7 +1155,8 @@
     };
     var since = function (d) { return dur((Date.now() - new Date(d).getTime()) / 60000); };
 
-    var recent = S.events.filter(function (e) { return new Date(e.started_at).getTime() >= today - 86400000; }).slice(0, 12);
+    // « Rien à signaler » se lit dans l'onglet Journal ; l'accueil ne montre que ce qui s'est passé (Axel, 26/12)
+    var recent = S.events.filter(function (e) { return new Date(e.started_at).getTime() >= today - 86400000 && !(e.type === "obs" && e.data.sign === "none"); }).slice(0, 12);
     var mems = S.members.slice().sort(function (a, b) { return (b.user_id === S.user.id) - (a.user_id === S.user.id); });
     var membersInit = mems.slice(0, 3).map(function (m) { return memberAvatar(m, "34px"); });
     if (mems.length > 3) membersInit.push(h("span", { class: "avatar mav more", text: "+" + (mems.length - 3) }));
@@ -1232,20 +1233,22 @@
   // Supprimer au clavier ou avec un lecteur d'écran (le glissé ne leur est pas accessible)
   function rowDel(e) { return h("button", { class: "del sr-only", "aria-label": "Supprimer " + label(e), onclick: function () { removeEvent(e); } }, icon("trash", 18)); }
   // Gestes d'une saisie (accueil et onglet Journal) : toucher pour lire, glisser pour supprimer, appui long pour modifier.
-  // wrap : la bande qui porte le fond rouge ; absente en lecture seule, où l'on peut seulement lire
-  function rowGestures(e, item, wrap, openIt) {
-    // Une note se lit en entier en la touchant (lecture seule : le toucher ne modifie rien)
-    var moved = false;
+  // wrap : la bande qui porte le fond rouge ; absente en lecture seule, où l'on peut seulement lire.
+  // hit : ce qui reçoit le doigt, quand c'est plus large que ce qui bouge (saisie logée dans un sommeil)
+  function rowGestures(e, item, wrap, openIt, hit) {
+    hit = hit || item;
+    // Une note se lit en entier en la touchant (lecture seule : le toucher ne modifie rien) ; le bouton masqué « Supprimer » garde son effet
+    var moved = false, isDel = function (ev) { return !!ev.target.closest(".del"); };
     if (openIt) {
-      item.addEventListener("click", function () { if (!moved) openIt(); });
-      item.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openIt(); } });
+      hit.addEventListener("click", function (ev) { if (!moved && !isDel(ev)) openIt(); });
+      hit.addEventListener("keydown", function (ev) { if ((ev.key === "Enter" || ev.key === " ") && !isDel(ev)) { ev.preventDefault(); openIt(); } });
     }
     if (!wrap) return;
     var x0 = null, y0 = 0, dx = 0, mode = null;
     // Appui long (sans bouger) : modifier la saisie ; le toucher simple et le glissé gardent leur effet
     var lp = null, lpDone = false;
     var lpCancel = function () { clearTimeout(lp); lp = null; item.classList.remove("press"); };
-    item.addEventListener("pointerdown", function (ev) {
+    hit.addEventListener("pointerdown", function (ev) {
       if (ev.button) return; x0 = ev.clientX; y0 = ev.clientY; dx = 0; mode = null; moved = false; lpDone = false;
       lpCancel(); item.classList.add("press");
       lp = setTimeout(function () {
@@ -1254,9 +1257,9 @@
         track("edit_open", e.type); sheetEdit(e);
       }, 500);
     });
-    item.addEventListener("contextmenu", function (ev) { ev.preventDefault(); if (!lpDone && ev.pointerType !== "touch") { lpCancel(); lpDone = true; sheetEdit(e); } });
-    item.addEventListener("click", function (ev) { if (lpDone) { ev.stopImmediatePropagation(); lpDone = false; } }, true);
-    item.addEventListener("pointermove", function (ev) {
+    hit.addEventListener("contextmenu", function (ev) { ev.preventDefault(); if (!lpDone && ev.pointerType !== "touch") { lpCancel(); lpDone = true; sheetEdit(e); } });
+    hit.addEventListener("click", function (ev) { if (lpDone) { lpDone = false; if (!isDel(ev)) ev.stopImmediatePropagation(); } }, true);
+    hit.addEventListener("pointermove", function (ev) {
       if (x0 == null) return;
       // Ordinateur : bouton relâché sur la fiche ouverte par l'appui long, la ligne ne doit pas suivre la souris ensuite
       if (ev.pointerType === "mouse" && !ev.buttons) { end(); return; }
@@ -1284,7 +1287,7 @@
       }
       x0 = null; mode = null; lpCancel();
     };
-    item.addEventListener("pointerup", end); item.addEventListener("pointercancel", end);
+    hit.addEventListener("pointerup", end); hit.addEventListener("pointercancel", end);
   }
 
   /* ---------- Accueil : le journal du jour, par périodes d'éveil et de sommeil (maquette 63, retenue par Axel le 25/12) ----------
@@ -1303,7 +1306,6 @@
     solid: ["#F5E4C8", '<path d="M10.5 24.5c0-6 6-10 13.5-10s13.5 4 13.5 10z" fill="#FFFDF8"/><path d="M6.5 23.5h35c.8 0 1.5.7 1.5 1.5 0 8.7-8 15.5-19 15.5S5 33.7 5 25c0-.8.7-1.5 1.5-1.5z" fill="#C98A3E"/><path d="M31 20l8-12.5" fill="none" stroke="#A8661A" stroke-width="3" stroke-linecap="round"/>'],
     bath: ["#DAE5F2", '<path d="M12.5 24V12.5a4.5 4.5 0 0 1 9 0" fill="none" stroke="#6E97C6" stroke-width="3" stroke-linecap="round"/><path d="M5 24.5A1.5 1.5 0 0 1 6.5 23h35a1.5 1.5 0 0 1 1.5 1.5V27c0 7.5-5.5 13-13 13H18C10.5 40 5 34.5 5 27z" fill="#FFFDF8" stroke="#6E97C6" stroke-width="2"/><circle cx="30" cy="16" r="3" fill="#8FB0D6"/><circle cx="36.5" cy="12" r="2" fill="#8FB0D6"/><path d="M11 29.5c.6 2.8 2.2 4.6 4.5 5.5" fill="none" stroke="#8FB0D6" stroke-width="2.2" stroke-linecap="round"/>'],
     note: ["#ECE6DA", '<path d="M13.5 7H28a3 3 0 0 1 2.1.9l5 5A3 3 0 0 1 36 15v23a3 3 0 0 1-3 3H13.5a3 3 0 0 1-3-3V10a3 3 0 0 1 3-3z" fill="#FFFDF8" stroke="#8E948C" stroke-width="2"/><path d="M17 20h12M17 27h12M17 34h7" fill="none" stroke="#9AA39C" stroke-width="2.5" stroke-linecap="round"/>'],
-    fine: ["#F4DEE9", '<path d="M13 25l8 8 14-17" fill="none" stroke="#8F3B66" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'],
     cry: ["#F4DDD6", '<path d="M9.5 21.5v5M17 14.5v19M24 9.5v29M31 16.5v15M38.5 21.5v5" fill="none" stroke="#B04A3A" stroke-width="5" stroke-linecap="round"/>'],
     other: ["#ECE6DA", '<path d="M11 24h.01M24 24h.01M37 24h.01" fill="none" stroke="#5E6B63" stroke-width="8" stroke-linecap="round"/>']
   };
@@ -1342,17 +1344,17 @@
       case "bath": r.name = "Bain"; r.pic = ROW_SVG.bath; break;
       case "note": r.name = d.text || "Note"; r.pic = ROW_SVG.note; break;
       case "cry": r.name = "Pleurs"; r.pic = ROW_SVG.cry; break;
-      case "obs": r.name = signName(d); r.pic = d.sign === "none" ? ROW_SVG.fine : null;
-        if (d.sign === "none") r.more.push(SIGNS[d.of] ? "(" + SIGNS[d.of][0].toLowerCase() + ")" : null);
-        else r.more.push(d.night ? "cette nuit" : null, d.level ? (d.night ? (d.level >= 3 ? "plusieurs" : "1 ou 2") : LEVELS3[d.level]) : null);
+      case "obs": r.name = signName(d); r.pic = null;
+        r.more.push(d.night ? "cette nuit" : null, d.level ? (d.night ? (d.level >= 3 ? "plusieurs" : "1 ou 2") : LEVELS3[d.level]) : null);
         if (d.meal) r.under.push(d.meal.gap + NB + "min après " + d.meal.what.replace(/ de \d\d:\d\d$/, "")); break;
     }
     // En cours : c'est la précision qui compte, les autres (sein du tire-lait) passent sur la seconde ligne
     if (live && e.type !== "sleep") { r.under = r.more.concat(r.under); r.more = ["en cours"]; }
     return r;
   }
-  function homeRow(e, canWrite) {
-    var r = rowText(e), o = rowOpen(e), age = freshAge(e.id), live = !e.ended_at, sleep = e.type === "sleep", done = sleep && !live, vars = {};
+  // inside : saisies faites pendant ce sommeil ; sa lune s'ouvre pour les accueillir (maquette 74). lodged : cette saisie est l'une d'elles
+  function homeRow(e, canWrite, inside, lodged) {
+    var r = rowText(e), o = rowOpen(e), age = freshAge(e.id), live = !e.ended_at, sleep = e.type === "sleep", block = sleep && (!live || inside), vars = {};
     if (age != null) vars["--age"] = -age + "ms";
     if (sleep) vars["--w"] = Math.max(0, Math.min(1, ((live ? Date.now() : new Date(e.ended_at).getTime()) - new Date(e.started_at).getTime()) / SLEEP_FULL)).toFixed(4);
     // La durée va à droite ; si la place est déjà prise (quantité, photo), elle passe devant l'auteur
@@ -1362,26 +1364,34 @@
     if (live && !sleep) pic.classList.add("jl-live");
     var item = h("div", { class: "item" + (age != null ? " fresh" : ""), "data-type": e.type, vars: vars,
       role: o ? "button" : null, tabindex: o ? "0" : null, "aria-label": o ? o.label : null },
-      // Sommeil fini : le réveil en haut, l'endormissement en bas, comme le reste de la journée
-      done ? h("span", { class: "jl-hs", "aria-hidden": "true" }, h("span", { class: "when", text: hhmm(e.ended_at) }), h("span", { class: "when", text: hhmm(e.started_at) }))
-        : h("span", { class: "when", text: hhmm(e.started_at) }),
-      done ? h("span", { class: "sr-only", text: "de " + hhmm(e.started_at) + " à " + hhmm(e.ended_at) }) : null,
+      // Sommeil : le réveil en haut (un point qui clignote s'il est en cours), l'endormissement en bas, comme le reste de la journée.
+      // Une saisie logée lui laisse la colonne des heures et écrit la sienne à côté de son nom
+      block ? h("span", { class: "jl-hs", "aria-hidden": "true" }, live ? h("i") : h("span", { class: "when", text: hhmm(e.ended_at) }), h("span", { class: "when", text: hhmm(e.started_at) }))
+        : lodged ? null : h("span", { class: "when", text: hhmm(e.started_at) }),
+      block ? h("span", { class: "sr-only", text: live ? "depuis " + hhmm(e.started_at) : "de " + hhmm(e.started_at) + " à " + hhmm(e.ended_at) }) : null,
       pic,
       h("span", { class: "what" },
         h("span", { class: "jl-1" },
-          live && sleep ? h("b", null, r.name, h("span", { class: "long", text: " en cours" }), h("i", { "aria-hidden": "true" })) : h("b", { text: r.name }),
+          live && sleep ? h("b", null, r.name, h("span", { class: "long", text: " en cours" }), inside ? null : h("i", { "aria-hidden": "true" })) : h("b", { text: r.name }),
           // « lait » s'efface sur un très petit écran : « maternel » suffit
-          more ? h("span", { class: "jl-d", "data-k": e.type + (live ? " en cours" : "") }, /^lait /.test(more) ? [h("i", { text: "lait " }), more.slice(5)] : more) : null),
+          more ? h("span", { class: "jl-d", "data-k": e.type + (live ? " en cours" : "") + (lodged ? " logé" : "") }, /^lait /.test(more) ? [h("i", { text: "lait " }), more.slice(5)] : more) : null,
+          lodged ? h("span", { class: "jl-t", text: "à " + hhmm(e.started_at) }) : null),
         h("span", { class: "jl-2" }, live && sleep ? h("span", { class: "short", text: "en cours" }) : null, under ? h("span", { text: under }) : null, by ? h("span", { text: by }) : null)),
       o && o.pic ? h("span", { class: "has-pic", "aria-hidden": "true" }, icon("camera", 18))
         : r.ml != null ? h("span", { class: "jl-v" }, String(r.ml), h("small", { text: NB + "ml" }))
           : r.time ? h("span", { class: "jl-v", text: r.time }) : null,
+      inside ? h("div", { class: "jl-o", "data-id": e.id }, inside.map(function (x, i) { var row = homeRow(x, canWrite, null, true); row.style.setProperty("--i", i); return row; })) : null,
       canWrite ? rowDel(e) : null);
-    var box = h("div", { class: "jl-r" + (done ? " jl-s" : sleep ? " jl-on" : "") + (canWrite ? " swipe" : "") },
-      canWrite ? h("div", { class: "swipe-bg", "aria-hidden": "true" }, icon("trash", 22)) : null, item);
-    rowGestures(e, item, canWrite ? box : null, o && o.fn);
+    var red = canWrite ? h("div", { class: "swipe-bg", "aria-hidden": "true" }, icon("trash", 22)) : null;
+    var box = h("div", { class: "jl-r" + (block ? " jl-s" : sleep ? " jl-on" : "") + (inside ? " jl-g" + (live ? " cur" : "") : "") + (canWrite ? " swipe" : "") }, lodged ? h("div", { class: "jl-c" }, red, item) : [red, item]);
+    rowGestures(e, item, canWrite ? box : null, o && o.fn, lodged ? box : null);
+    // Le geste fait sur une saisie logée est pour elle, pas pour le sommeil qui la porte
+    if (lodged) ["pointerdown", "contextmenu", "click", "keydown"].forEach(function (n) { box.addEventListener(n, function (ev) { ev.stopPropagation(); }); });
     return box;
   }
+  // Dernier affichage de l'accueil, pour animer ce qui a changé : par sommeil, le nombre de saisies logées, l'ouverture de sa lune (depuis quand,
+  // sur quelle largeur) ; et ces saisies : si leur sommeil disparaît, elles redeviennent des lignes, en fondu
+  var MOONS = {}, LODGED = {};
   function homeJournal(recent, canWrite) {
     var list = h("div", { class: "list jl" + (ENTER ? " enter" : "") });
     var ms = function (d) { return new Date(d).getTime(); }, minute = function (d) { return Math.floor(ms(d) / 60000); };
@@ -1390,52 +1400,79 @@
     // Les durées d'éveil se calculent sur toutes les saisies chargées, pas seulement sur celles qu'on affiche
     var sleeps = S.events.filter(function (e) { return e.type === "sleep"; }).sort(down);
     var sleepAt = function (t) { return sleeps.find(function (s) { return minute(s.started_at) < t && (!s.ended_at || t < minute(s.ended_at)); }); };
-    // Une saisie faite pendant un sommeil fini se range dans sa zone, entre le réveil et l'endormissement
-    var shown = recent.slice(), inside = {};
+    // Une saisie faite pendant un sommeil, fini ou en cours, se loge dans son bloc
+    var shown = [], inside = {}, now = Date.now(), moons = MOONS, lodged = LODGED;
+    MOONS = {}; LODGED = {};
     recent.forEach(function (e) {
-      var s = e.type === "sleep" ? null : sleepAt(minute(e.started_at));
-      if (!s || !s.ended_at) return;
-      (inside[s.id] = inside[s.id] || []).push(e);
-      if (shown.indexOf(s) < 0) shown.push(s);
+      var s = e.type === "sleep" ? e : sleepAt(minute(e.started_at));
+      if (s && s !== e) { (inside[s.id] = inside[s.id] || []).push(e); LODGED[e.id] = true; }
+      if (shown.indexOf(s || e) < 0) shown.push(s || e);
     });
     shown.sort(down);
     var last = null;
     shown.forEach(function (e) {
       if (e.type === "sleep") {
         last = null;
-        var zone = homeRow(e, canWrite), rows = (inside[e.id] || []).sort(down);
-        list.append(rows.length ? h("div", { class: "jl-g", vars: { "--n": rows.length } }, zone, rows.map(function (x, i) { var r = homeRow(x, canWrite); r.style.gridRow = String(i + 2); return r; })) : zone);
-        return;
+        var rows = inside[e.id], box = homeRow(e, canWrite, rows && rows.sort(down)), was = moons[e.id];
+        var m = MOONS[e.id] = { n: rows ? rows.length : 0, t: 0 };
+        if (rows) box.style.setProperty("--n", m.n);
+        // La lune s'ouvre si ce sommeil était affiché sans saisie ; redessinée en plein mouvement, elle le reprend où il en était
+        if (rows && was) { m.t = was.n ? was.t : now; if (was.n) { m.r = was.r; m.r0 = was.r0; m.rt = was.rt; } }
+        if (!ENTER && now - m.t < 1000) { box.classList.add("open"); box.style.setProperty("--open", m.t - now + "ms"); }
+        list.append(box); return;
       }
-      var t = minute(e.started_at), s = sleepAt(t);
-      if (s && s.ended_at) return;
-      if (!s) {
-        var before = sleeps.filter(function (x) { return minute(x.started_at) < t; }), next = sleeps[sleeps.length - before.length - 1], key = (before[0] || {}).id + " " + (next || {}).id;
-        if (key !== last) {
-          last = key;
-          // Réveil précédent (le même que la tuile « éveillé depuis » pour l'éveil en cours) ; inconnu : on part de la première saisie affichée
-          var wake = before.length ? (next ? Math.max.apply(null, before.map(function (x) { return ms(x.ended_at); })) : ms(before[0].ended_at)) : null;
-          var len = (next ? ms(next.started_at) : Date.now()) - (wake != null ? wake : ms(shown[shown.length - 1].started_at));
-          if (sleeps.length && len > 0 && len <= AWAKE_MAX) list.append(h("div", { class: "jl-h" }, h("b", { text: next ? "Éveil" : "Éveil en cours" }), wake != null ? h("span", { text: dur(len / 60000) }) : null));
-        }
+      var t = minute(e.started_at), before = sleeps.filter(function (x) { return minute(x.started_at) < t; }), next = sleeps[sleeps.length - before.length - 1], key = (before[0] || {}).id + " " + (next || {}).id;
+      if (key !== last) {
+        last = key;
+        // Réveil précédent (le même que la tuile « éveillé depuis » pour l'éveil en cours) ; inconnu : on part de la première saisie affichée
+        var wake = before.length ? (next ? Math.max.apply(null, before.map(function (x) { return ms(x.ended_at); })) : ms(before[0].ended_at)) : null;
+        var from = wake != null ? wake : ms(shown[shown.length - 1].started_at);
+        // Éveil terminé : l'écart entre les deux heures qu'on lit ; en cours : la même durée que la tuile « éveillé depuis »
+        var len = next ? (minute(next.started_at) - minute(from)) * 60000 : Date.now() - from;
+        if (sleeps.length && len > 0 && len <= AWAKE_MAX) list.append(h("div", { class: "jl-h" }, h("b", { text: next ? "Éveil" : "Éveil en cours" }), wake != null ? h("span", { text: dur(len / 60000) }) : null));
       }
-      list.append(homeRow(e, canWrite));
+      var row = homeRow(e, canWrite); if (lodged[e.id]) row.classList.add("jl-in");
+      list.append(row);
     });
     // Au premier affichage (avant que l'écran ne se dessine), puis quand la police arrive ; ensuite, à chaque changement de taille
-    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { ro.disconnect(); homeFit(list); }); ro.observe(list); }
-    if (document.fonts && document.fonts.status === "loading") document.fonts.ready.then(function () { homeFit(list); });
+    var fit = function () { homeFit(list); if (document.fonts && document.fonts.status === "loading") document.fonts.ready.then(function () { homeFit(list); }); };
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { ro.disconnect(); fit(); }); ro.observe(list); } else requestAnimationFrame(fit);
     return list;
   }
   window.addEventListener("resize", function () { document.querySelectorAll(".jl").forEach(homeFit); });
   // Une précision qui ne tient pas à côté du nom (petit écran, marque de lait longue) descend sur la seconde ligne au lieu d'être coupée.
   // Les saisies d'une même sorte bougent ensemble : leurs précisions restent alignées d'une ligne à l'autre
   function homeFit(list) {
-    var low = {}, all = Array.prototype.map.call(list.querySelectorAll(".jl-d"), function (d) { var w = d.closest(".what"); return { d: d, one: w.firstChild, two: w.lastChild, k: d.getAttribute("data-k") }; });
-    all.forEach(function (x) { if (x.d.parentNode !== x.one) x.one.append(x.d); });
-    all.forEach(function (x) { if (x.d.getBoundingClientRect().right > x.one.getBoundingClientRect().right + 0.5) low[x.k] = true; });
-    all.forEach(function (x) { if (low[x.k]) x.two.prepend(x.d); });
-    // Sommeil qui contient des saisies : son nom est en bas de la zone, qui s'agrandit s'il lui faut trois lignes
-    list.querySelectorAll(".jl-g").forEach(function (g) { g.classList.toggle("tall", g.querySelector(".jl-s .jl-2").offsetHeight > 20); });
+    if (!list.offsetWidth) return;   // plus à l'écran
+    var low = {}, each = function (sel, fn) { return Array.prototype.map.call(list.querySelectorAll(sel), fn); }, right = function (el) { return el.getBoundingClientRect().right; };
+    var line = function (el) { var w = el.closest(".what"); return { el: el, one: w.firstChild, two: w.lastChild, hour: w.querySelector(".jl-t"), k: el.getAttribute("data-k") }; };
+    var over = function (x) { return right(x.one.lastChild) > right(x.one) + 0.5; }, all = each(".jl-d", line), hours = each(".jl-t", line), opens = each(".jl-o", function (o) { return o; });
+    opens.forEach(function (o) { o.style.removeProperty("--r"); });
+    hours.forEach(function (x) { if (x.el.parentNode !== x.one) x.one.append(x.el); });
+    all.forEach(function (x) { if (x.el.parentNode !== x.one) x.one.insertBefore(x.el, x.hour); });
+    all.forEach(function (x) { if (over(x)) low[x.k] = true; });
+    all.forEach(function (x) { if (low[x.k]) x.two.prepend(x.el); });
+    // Saisie logée dans un sommeil : si son nom prend toute la ligne, son heure ouvre la seconde
+    hours.filter(over).forEach(function (x) { x.two.prepend(x.el); });
+    // Ouverture de la lune : la largeur de la plus longue saisie logée, ou tout le bloc si l'une d'elles a une quantité ou une durée à droite.
+    // Mesures ramenées à la taille réelle du bloc, qui peut être en train d'arriver à l'écran
+    opens.map(function (o) {
+      var b = o.getBoundingClientRect(), full = o.offsetWidth - 3, w = 0;
+      Array.prototype.forEach.call(o.querySelectorAll(".jl-1 > *, .jl-2 > *"), function (el) { w = Math.max(w, right(el) - b.left); });
+      w = Math.ceil(w * o.offsetWidth / b.width) + 14;
+      return o.querySelector(".jl-v, .has-pic") || w > full - 8 ? full : w;
+    }).forEach(function (w, i) {
+      var o = opens[i], m = MOONS[o.getAttribute("data-id")] || {}, now = Date.now(), top = Math.max(35, o.parentNode.querySelector(".what").offsetHeight + 3);
+      // D'un affichage à l'autre, elle glisse vers sa nouvelle largeur
+      if (m.r && m.r !== w) { m.r0 = m.r; m.rt = now; }
+      m.r = w;
+      if (now - m.rt < 400 && !o.classList.contains("slide")) { o.classList.add("slide"); o.style.setProperty("--r0", m.r0 + "px"); o.style.setProperty("--slide", m.rt - now + "ms"); }
+      o.classList.toggle("full", w === o.offsetWidth - 3);
+      o.style.setProperty("--r", w + "px");
+      // Nom du sommeil sur trois lignes (petit écran) : la première ligne du bloc grandit d'autant. --h : la hauteur du bloc, pour le déplier et le replier
+      o.parentNode.style.setProperty("--top", top + "px");
+      o.parentNode.parentNode.style.setProperty("--h", top + o.offsetHeight + 3 + "px");
+    });
   }
 
   /* ---------- Barre du bas : onglets et bouton central qui éclot ---------- */
