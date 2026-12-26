@@ -545,7 +545,8 @@ def keyboard_part(d, rv, base):
       lambda c, w=want: [] if (js("__qa.sheet()") or {}).get("title") == "Note" and js("__qa.text('.sheet .note-read')") == w else "La note ne s'ouvre pas en entier (fiche « %s », texte « %s »)" % ((js("__qa.sheet()") or {}).get("title"), js("__qa.text('.sheet .note-read')")), wait=300)
     S("Note : fermer la lecture", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
     t0 = js("Date.now()")
-    S("Toucher une autre ligne ne modifie rien", lambda: press(d, "main .item:not([data-type=note])"), lambda c, t0=t0: ([] if not js("__qa.writes(arguments_[0])", t0) else ["Un toucher a modifié une saisie"]) + ([] if not d.exists(".sheet") else ["Une fiche s'est ouverte"]), wait=500)
+    # Par leur nom : le milieu d'un sommeil peut appartenir à une saisie qu'il porte
+    S("Toucher une autre ligne ne modifie rien", lambda: press(d, "main .item:not([data-type=note]) > .what"), lambda c, t0=t0: ([] if not js("__qa.writes(arguments_[0])", t0) else ["Un toucher a modifié une saisie"]) + ([] if not d.exists(".sheet") else ["Une fiche s'est ouverte"]), wait=500)
 
     K = {}
     S("Température : ouvrir", lambda: (plus(d, rv, "plus", "temp"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Température" else "La fiche Température ne s'ouvre pas", wait=300)
@@ -711,7 +712,7 @@ def run_all(d, rv):
       lambda c: ([] if (E.get("st") or {}).get("title") == "Modifier la note" else ["Pas de fiche « Modifier la note »"])
       + ([] if (js("__qa.value('.sheet textarea')") or "") and (js("__qa.value('.sheet textarea')") or "") in (js("__qa.text(arguments_[0])", NOTE + " .what b") or "") else ["Texte de la note non repris"]), wait=400)
     S("Modifier la note : fermer sans enregistrer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: [] if sheet_gone(d) else "La fiche ne se ferme pas", wait=300)
-    SLP = 'main .item[data-type="sleep"]'
+    SLP = 'main .item[data-type="sleep"] > .what'
     S("Appui long sur un sommeil : début et fin sur l'arc", lambda: hold_open(SLP),
       lambda c: ([] if (E.get("st") or {}).get("title") == "Modifier le sommeil" else ["Pas de fiche « Modifier le sommeil »"]) + ([] if d.exists(".sheet .arc") or d.exists(".sheet .small.muted") else ["Ni arc ni heure dans la fiche"])
       + ([] if not js("!!(document.querySelector('.sheet .btn.primary') || {}).disabled") else ["« Enregistrer » grisé alors que l'heure n'a pas été touchée"]), wait=400)
