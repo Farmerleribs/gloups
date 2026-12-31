@@ -80,7 +80,11 @@
     events.push(ob("orr", 60 * 24 * 2 + 300, { sign: "regurg", level: 1 }));
     events.push(ev("ob1", "feed.bottle", 45, 45, { ml: 150, milk: "formula", brand: "Infantile AR" }));
   }
-  if (has("empty")) events = [];
+  if (has("empty") || has("rien")) events = [];
+  // Tendances : biberons des deux laits seulement, tétées seulement, ou un seul jour de saisies
+  if (has("bib")) events.forEach(function (e, i) { if (e.type === "feed.breast") { e.type = "feed.bottle"; e.ended_at = e.started_at; e.data = { ml: 90 + i % 4 * 10, milk: "breastmilk" }; } });
+  if (has("sein")) events = events.filter(function (e) { return e.type !== "feed.bottle"; });
+  if (has("unjour")) events = events.filter(function (e) { return Date.parse(e.started_at) >= new Date(NOW).setHours(0, 0, 0, 0); });
   if (window.GLOUPS_QA) events = window.GLOUPS_QA.events;   // saisies, mesures, rendez-vous et rôle choisis par un essai (journal.py)
   // Mesures : poids et températures (une à 38,2 °C il y a 2 jours, une ce matin)
   var mz = function (id, kind, value, m, method, by) { return { id: id, family_id: F, child_id: CH, kind: kind, value: value, method: method, measured_at: iso(m), created_by: by || U }; };
