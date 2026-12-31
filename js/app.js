@@ -3235,7 +3235,7 @@
         return [[per.length ? dec(mean(per)) : "-", "repas / jour"], [all.length > 1 ? dur(avgGap(all)) : "-", "écart moyen"], [String(all.length), "sur 7 jours"]];
       } });
   }
-  var TR = { diaper: lsGet("gloups.trDiaper") || "wet", rythme: lsGet("gloups.trRythme") || "frise" };
+  var TR = { diaper: lsGet("gloups.trDiaper") || "wet" };
   function sheetDiaperDetail(day, mode) {
     mode = mode || TR.diaper;
     var all7 = function () { var l = []; last7().forEach(function (d) { l = l.concat(diapersIn(d, d + DAY_MS, mode)); }); return l; };
@@ -3269,96 +3269,341 @@
       temp ? h("p", { class: "small muted", text: "38 °C ou plus avant 3 mois : consultez un médecin rapidement. Urgence : 15 ou 112." }) : null));
   }
 
-  /* ---------- Rythme : quatre façons de regarder la semaine ---------- */
-  function goDay(d) { J.view = "jour"; J.list = false; J.day = d; journalSave(); location.hash = "#/journal"; }
-  function rhythmCard(days) {
-    var body = h("div", { class: "rh-body" });
-    var card = h("section", { class: "card chart rh" },
-      h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Rythme" }), h("span", { class: "small muted", text: "7 derniers jours" })),
-      h("div", { class: "rh-seg-w" }), body);
-    function draw(view) {
-      TR.rythme = view; lsSet("gloups.trRythme", view);
-      card.querySelector(".rh-seg-w").replaceChildren(segPick([["frise", "Frise"], ["horloge", "Horloge"], ["heures", "Heures"], ["siestes", "Siestes"]], view, function (v) { track("action", "rythme_" + v); draw(v); }, "rh-seg"));
-      fill(body, (view === "horloge" ? rhClock(days) : view === "heures" ? rhHours(days) : view === "siestes" ? rhNaps(days) : rhStrip(days)).filter(Boolean));
+  /* ---------- Rythme, sommeil et repas des 7 derniers jours (maquettes 94, 85 et 91) ----------
+     Un jour se touche : le bas de la carte montre ce jour-là, sans quitter l'écran. WK retient ce choix quand l'écran se redessine. */
+  var WK = { child: null, sleep: null, feed: null, rhythm: null, t0: null };
+  var WK_MILK = [["w", "Lait maternel", "#EDBE7E"], ["k", "Lait infantile", "#B87527"], ["u", "Lait non précisé", "#CDBB98"]];
+  function sum(l) { return l.reduce(function (a, b) { return a + b; }, 0); }
+  function median(l) { l = l.slice().sort(function (a, b) { return a - b; }); return l.length ? l[l.length >> 1] : 0; }
+  function clockMin(m) { m = ((Math.round(m) % 1440) + 1440) % 1440; return Math.floor(m / 60) + ":" + pad(m % 60); }
+  function clockOf(t) { return clockMin(todMin(t)); }
+  function shortDur(m) { m = Math.round(m); return Math.floor(m / 60) + "h" + pad(m % 60); }
+  function dayWord(d, today) { return today ? "Aujourd'hui" : new Date(d).toLocaleDateString("fr-FR", { weekday: "long" }).replace(/^./, function (c) { return c.toUpperCase(); }); }
+  function dayTab(d, i) { return i === 6 ? "auj." : DAYS_SHORT[new Date(d).getDay()]; }
+  function plural(n, w) { return n + " " + w + (n > 1 && !/s$/.test(w) ? "s" : ""); }
+  function canEdit() { return S.role === "parent" || S.role === "proche"; }
+  // Sommeils entiers (sans les couper à minuit), du plus ancien au plus récent. Avant les saisies chargées, l'historique de 3 semaines.
+  function weekSleeps() {
+    var out = [], known = {};
+    var add = function (e) { if (known[e.id]) return; known[e.id] = 1; var a = new Date(e.started_at).getTime(), b = evEnd(e); if (b - a >= 60000) out.push({ a: a, b: b, e: e }); };
+    S.events.filter(isSleep).forEach(add);
+    if (sleepHist.child === (S.child && S.child.id) && S.evFrom != null) sleepHist.rows.forEach(function (e) { if (e.type === "sleep" && e.ended_at && new Date(e.started_at).getTime() < S.evFrom) add(e); });
+    return out.sort(function (x, y) { return x.a - y.a; });
+  }
+  // Repas de la semaine : deux prises à moins de 45 min comptent pour un seul repas
+  function weekMeals(from) {
+    var out = [];
+    S.events.filter(isFeed).map(function (e) { return { t: new Date(e.started_at).getTime(), e: e }; }).sort(function (a, b) { return a.t - b.t; }).forEach(function (x) {
+      var l = out[out.length - 1], d = x.e.data || {};
+      if (!l || x.t - l.last >= 45 * 60000) { l = { a: x.t, w: 0, k: 0, u: 0, breast: 0, nb: 0, evs: [] }; out.push(l); }
+      l.last = x.t; l.evs.push(x.e);
+      if (x.e.type === "feed.breast") { l.nb++; if (x.e.ended_at) l.breast += Math.max(0, (new Date(x.e.ended_at) - x.t) / 60000); }
+      else l[d.milk === "breastmilk" ? "w" : d.milk === "formula" || d.brand ? "k" : "u"] += Math.max(0, Number(d.ml) || 0);
+    });
+    out.forEach(function (m) { m.ml = m.w + m.k + m.u; });
+    return out.filter(function (m) { return m.a >= from; });
+  }
+  // Minutes de nuit (20 h à 8 h) dans un sommeil
+  function nightMin(a, b) {
+    var n = 0;
+    for (var d = new Date(startOfDay(a)); ; ) {
+      var x = new Date(d); x.setDate(x.getDate() - 1); x.setHours(20);
+      if (x.getTime() >= b) break;
+      var y = new Date(d); y.setHours(8);
+      n += Math.max(0, Math.min(b, y.getTime()) - Math.max(a, x.getTime()));
+      d.setDate(d.getDate() + 1);
     }
-    draw(TR.rythme);
-    return card;
+    return n / 60000;
   }
-  function rhStrip(days) {
-    return [h("div", { class: "rhythm" }, days.map(function (d, i) {
-      return h("button", { type: "button", class: "rrow", "aria-label": "Ouvrir la journée du " + fmtDayLong(d), onclick: function () { goDay(d); } },
-        h("span", { class: "d", text: i === 6 ? "auj." : DAYS_SHORT[new Date(d).getDay()] }), dayStrip(d, { compact: true, label: dayLabel(d) }));
-    })), h("div", { class: "rhythm-x" }, hourAxis()), legend([["l-sleep", "Sommeil"], ["l-feed", "Repas"]]),
-      h("p", { class: "small muted", text: "Touchez une ligne pour ouvrir la journée." })];
+  // Les jours complets où quelque chose est noté ; à défaut, aujourd'hui
+  function fullDays(l, has) { var f = l.slice(0, 6).filter(has); return f.length ? f : l.slice(6).filter(has); }
+  function wkTile(v, l, c) { return h("div", { class: c || null }, h("b", { text: v }), h("span", { text: l })); }
+
+  function weekCard(o) {
+    var low = h("div", { class: "tw-low" }), names = [], cols = [], sel = null, now = o.days[6];
+    var head = h("button", { type: "button", class: "avg tap " + o.cls, onclick: function () { if (sel == null) o.onAll(); else pick(null); } });
+    function pick(i) {
+      sel = i; WK[o.kind] = i == null ? null : o.days[i];
+      cols.concat(names).forEach(function (c, n) { c.classList.toggle("off", i != null && n % 7 !== i); c.classList.toggle("on", i == null ? n % 7 === 6 : n % 7 === i); });
+      cols.forEach(function (c, n) { c.setAttribute("aria-pressed", n === i ? "true" : "false"); });
+      head.textContent = i == null ? (o.avg || "aucune donnée") + " ›" : "‹ La semaine";
+      head.setAttribute("aria-label", i == null ? "Détail des 7 jours" : "Revenir à la semaine");
+      fill(low, i == null ? o.week() : [h("div", { class: "row between tw-dh" }, h("b", { text: dayWord(o.days[i], i === 6) }), h("span", { class: "small muted", text: o.sub(i) })), o.day(i)]);
+      low.classList.remove("tw-in");
+    }
+    function touch(i) { track("action", o.kind + "_jour"); pick(sel === i ? null : i); void low.offsetWidth; low.classList.add("tw-in"); }
+    var bars = h("div", { class: "tw-bars" + (o.dots ? " dots" : "") + (ENTER ? " rise" : "") }, o.band || null);
+    o.days.forEach(function (d, i) {
+      var c = o.col(i), p = c.h;
+      cols.push(h("button", { type: "button", class: "col", "aria-label": (i === 6 ? "Aujourd'hui" : fmtDayLong(d)) + " : " + c.aria + ", voir le détail", onclick: function () { touch(i); } },
+        c.label ? h("b", { text: c.label, vars: { "margin-bottom": (c.lift || 4) + "px" } }) : null,
+        h("div", { class: "stk", vars: { height: p.toFixed(2) + "%", "--i": i } }, c.segs.filter(function (s) { return s[0] > 0; }).map(function (s) { return h("i", { vars: { flex: s[0] + " 0 0", background: s[1] } }); })),
+        o.dots && c.n !== "" ? h("span", { class: "dot", vars: { bottom: (c.dot * 100).toFixed(2) + "%" }, text: c.n }) : null));
+      names.push(h("span", { "aria-hidden": "true", onclick: function () { touch(i); }, text: dayTab(d, i) }));
+    });
+    bars.append.apply(bars, cols);
+    if (o.dots) bars.append(o.dots);
+    var at = WK[o.kind] == null ? -1 : o.days.indexOf(WK[o.kind]);
+    pick(at < 0 ? null : at);
+    return h("section", { class: "card chart tw tw-" + o.kind }, h("div", { class: "row between" }, h("h2", { class: "title-m", text: o.title }), head),
+      h("div", { class: "tw-lg" }, o.legend.map(function (l) { return h("span", null, h("i", { class: l[2] || null, vars: { background: l[0] } }), l[1]); })), bars, h("div", { class: "tw-x" + (o.dots ? " dots" : "") }, names), low);
   }
-  // Horloge 24 h : un anneau par jour, aujourd'hui à l'extérieur
-  function rhClock(days) {
-    var NS = SVGNS, svg = document.createElementNS(NS, "svg"), cx = 150, cy = 150;
-    svg.setAttribute("viewBox", "0 0 300 300"); svg.setAttribute("class", "rh-clock"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Sommeil sur 24 heures, un anneau par jour");
-    var el = function (tag, at) { var x = document.createElementNS(NS, tag); Object.keys(at).forEach(function (k) { x.setAttribute(k, at[k]); }); svg.appendChild(x); return x; };
-    var A = function (t) { return t / 24 * 2 * Math.PI - Math.PI / 2; };
-    var tot = [];
-    days.forEach(function (d, k) {
-      var r = 56 + k * 12, segs = inDay(d, isSleep);
-      el("circle", { cx: cx, cy: cy, r: r, fill: "none", stroke: "#EFE8DA", "stroke-width": 9 });
-      tot.push(segs.reduce(function (s, x) { return s + x.min; }, 0));
-      segs.forEach(function (x) {
-        var a = x.a, b = Math.max(a + 0.05, x.b - 0.001);
-        if (b - a >= 23.99) { el("circle", { cx: cx, cy: cy, r: r, fill: "none", stroke: "#5A50A0", "stroke-width": 9, "stroke-opacity": (0.35 + k * 0.1).toFixed(2) }); return; }
-        var x1 = cx + r * Math.cos(A(a)), y1 = cy + r * Math.sin(A(a)), x2 = cx + r * Math.cos(A(b)), y2 = cy + r * Math.sin(A(b));
-        el("path", { d: "M" + x1.toFixed(1) + " " + y1.toFixed(1) + "A" + r + " " + r + " 0 " + (b - a > 12 ? 1 : 0) + " 1 " + x2.toFixed(1) + " " + y2.toFixed(1), fill: "none", stroke: "#5A50A0", "stroke-width": 9, "stroke-opacity": (0.35 + k * 0.1).toFixed(2) });
+  // Une ligne du détail d'un jour : heure, barre, valeur ; toucher ouvre la saisie
+  function wkRow(when, parts, val, open) {
+    return h(open ? "button" : "div", { type: open ? "button" : null, class: "tw-row", onclick: open || null, "aria-label": open ? when + ", " + val + ", ouvrir" : null },
+      h("span", { class: "t", text: when }), h("span", { class: "z", "aria-hidden": "true" }, parts.filter(function (p) { return p[0] > 0; }).map(function (p) { return h("i", { vars: { width: Math.min(100, p[0] * 100).toFixed(1) + "%", background: p[1] } }); })), h("span", { class: "v", text: val }));
+  }
+
+  function sleepCard(days) {
+    var NIGHT = "#6A5FB4", DAY = "#B8AFE6", all = weekSleeps(), now = Date.now();
+    var stat = function (d) {
+      var e = Math.min(d + DAY_MS, now), l = all.filter(function (z) { return z.b > d && z.a < d + DAY_MS; }), T = 0, N = 0;
+      l.forEach(function (z) { var a = Math.max(z.a, d), b = Math.min(z.b, e); if (b > a) { T += (b - a) / 60000; N += nightMin(a, b); } });
+      return { T: T, N: N, J: Math.max(0, T - N), n: l.filter(function (z) { return z.a >= d; }).length, l: l };
+    };
+    var D = days.map(stat), P = days.map(function (d) { return stat(addDays(d, -7)); }).filter(function (x) { return x.T > 0; });
+    var full = fullDays(D, function (x) { return x.T > 0; }), av = function (l, k) { return l.length ? sum(l.map(function (x) { return x[k]; })) / l.length : 0; };
+    var T = av(full, "T"), max = Math.max(17.5 * 60, Math.max.apply(null, D.map(function (x) { return x.T; })) * 1.1);
+    var week = all.filter(function (z) { return z.b > days[0]; }), gaps = [], long = null;
+    week.forEach(function (z, i) { if (i) { var g = (z.a - week[i - 1].b) / 60000; if (g > 5 && g < 480) gaps.push(g); } if (!long || z.b - z.a > long.b - long.a) long = z; });
+    var diff = full.length >= 3 && P.length >= 4 ? Math.round((T - av(P, "T")) / 5) * 5 : null;
+    var isNight = function (z) { return nightMin(z.a, z.b) > (z.b - z.a) / 120000; };
+    var longDay = long ? long.b >= days[6] ? isNight(long) ? "cette nuit" : "aujourd'hui" : DAYS[new Date(long.b).getDay()] : "";
+    return weekCard({ kind: "sleep", title: "Sommeil / 24 h", cls: "sommeil", days: days, avg: T ? "moy. " + dur(T) : null, onAll: function () { sheetSleepDetail(null); },
+      legend: [[NIGHT, "Nuit, 20 h à 8 h"], [DAY, "Journée"], ["#DEDAF0", "Repère 14 à 17 h", "sq"]],
+      band: h("div", { class: "band", vars: { bottom: (840 / max * 100).toFixed(2) + "%", height: (180 / max * 100).toFixed(2) + "%" } }),
+      col: function (i) { var x = D[i]; return { h: x.T / max * 100, label: x.T ? shortDur(x.T) : "", aria: x.T ? dur(x.T) : "aucune donnée", segs: [[x.N, NIGHT], [x.J, DAY]] }; },
+      week: function () {
+        return !T ? h("p", { class: "small muted", text: "Le détail arrive avec le premier sommeil noté." }) : [h("div", { class: "tw-tiles" },
+          wkTile(dur(av(full, "N")), "la nuit"), wkTile(dur(av(full, "J")), "la journée"),
+          wkTile(diff == null ? "-" : diff ? (diff > 0 ? "+" : "−") + NB + dur(Math.abs(diff)) : "Pareil", "vs la semaine d'avant"),
+          wkTile(long ? dur((long.b - long.a) / 60000) : "-", "son plus long, " + longDay), wkTile(dec(av(full, "n")), "sommeils par jour"), wkTile(gaps.length ? dur(median(gaps)) : "-", "éveillé entre deux")),
+          h("p", { class: "small muted", text: (full[0] === D[6] ? "Aujourd'hui seulement, pour l'instant." : full.length === 1 ? "Sur 1 jour complet." : "Moyennes sur " + full.length + " jours complets.") + " Touchez un jour pour le détail." })];
+      },
+      sub: function (i) { return D[i].T ? "nuit " + dur(D[i].N) + " · journée " + dur(D[i].J) : ""; },
+      day: function (i) {
+        var l = D[i].l, mx = Math.max.apply(null, l.map(function (z) { return z.b - z.a; }));
+        return l.length ? h("div", { class: "tw-rows" }, l.map(function (z) {
+          return wkRow(clockOf(z.a) + (z.e.ended_at ? " à " + clockOf(z.b) : ", en cours"), [[(z.b - z.a) / mx, isNight(z) ? NIGHT : DAY]], dur((z.b - z.a) / 60000), canEdit() && z.e.data ? function () { track("edit_open", "sleep"); sheetEdit(z.e); } : null);
+        })) : h("p", { class: "small muted", text: "Aucun sommeil noté ce jour." });
+      } });
+  }
+
+  // Repas : les quantités par lait, et le nombre de repas sur l'échelle de droite. Sans aucun biberon chiffré : null (la carte en nombre de repas reste)
+  function feedCard(days, sides) {
+    var M = weekMeals(days[0]), BREAST = "#E3D3B4";
+    if (!M.some(function (m) { return m.ml > 0; })) return null;
+    var D = days.map(function (d) { var l = M.filter(function (m) { return m.a >= d && m.a < d + DAY_MS; }), s = function (k) { return sum(l.map(function (m) { return m[k]; })); }; return { l: l, n: l.length, w: s("w"), k: s("k"), u: s("u"), ml: s("ml"), breast: s("breast") }; });
+    var full = fullDays(D, function (x) { return x.n > 0; }), av = function (k) { return sum(full.map(function (x) { return x[k]; })) / full.length; };
+    var kinds = WK_MILK.filter(function (k) { return D.some(function (x) { return x[k[0]] > 0; }); });
+    var H = 164, max = Math.max.apply(null, D.map(function (x) { return x.ml; })) * 1.13, top = Math.max(12, Math.ceil(Math.max.apply(null, D.map(function (x) { return x.n; })) / 4) * 4);
+    var tot = av("ml"), bottles = M.filter(function (m) { return m.ml > 0; }), gaps = [];
+    M.forEach(function (m, i) { if (i) { var g = (m.a - M[i - 1].a) / 60000; if (g < 720) gaps.push(g); } });
+    var svg = document.createElementNS(SVGNS, "svg"), line = document.createElementNS(SVGNS, "path"), ticks = [];
+    svg.setAttribute("viewBox", "0 0 7 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+    line.setAttribute("d", "M" + D.map(function (x, i) { return x.n || i === 6 && D.some(function (y) { return y.n; }) ? (i + 0.5) + " " + (100 - x.n / top * 100).toFixed(2) : null; }).filter(Boolean).join("L")); line.setAttribute("vector-effect", "non-scaling-stroke"); svg.append(line);
+    for (var t = 0; t <= top; t += 4) ticks.push(h("span", { class: "tick", "aria-hidden": "true", vars: { bottom: (t / top * 100).toFixed(2) + "%" }, text: String(t) }));
+    return weekCard({ kind: "feed", title: "Repas / 24 h", cls: "repas", days: days, avg: tot ? "moy. " + Math.round(tot / 5) * 5 + NB + "ml" : null, onAll: function () { sheetFeedDetail(null); },
+      legend: kinds.map(function (k) { return [k[2], k[1] + ", ml"]; }).concat([["#FFFDF8", "Nombre de repas, échelle de droite", "ring"]]),
+      dots: h("div", { class: "tw-n", "aria-hidden": "true" }, svg, ticks),
+      col: function (i) {
+        var x = D[i], b = x.ml / max * H, c = x.n / top * H, hit = c + 13 > b && c - 13 < b + 20;   // le total passe au-dessus du nombre de repas s'ils se touchent
+        return { h: x.ml / max * 100, label: x.ml ? String(x.ml) : "", lift: hit ? c + 16 - b : 4, dot: x.n / top, n: x.n || i === 6 ? String(x.n) : "", aria: x.n ? x.ml + " ml, " + x.n + " repas" : "aucune donnée", segs: kinds.map(function (k) { return [x[k[0]], k[2]]; }) };
+      },
+      week: function () {
+        var row = function (c, n, v, p) { return h("div", { class: "tw-ty" }, h("i", { vars: { background: c } }), h("span", { text: n }), h("b", { text: v }), h("em", { text: p || "" })); };
+        var some = kinds.filter(function (k) { return av(k[0]) > 0; });
+        return [some.map(function (k) { return row(k[2], k[1], Math.round(av(k[0])) + NB + "ml par jour", some.length > 1 ? Math.round(av(k[0]) / tot * 100) + NB + "%" : ""); }),
+          av("breast") > 0 ? row(BREAST, "Au sein", dur(av("breast")) + " par jour") : null, sides ? row(BREAST, "Sein gauche / droit", sides) : null,
+          h("div", { class: "tw-tiles" }, wkTile(Math.round(sum(bottles.map(function (m) { return m.ml; })) / bottles.length) + NB + "ml", bottles.length === M.length ? "bus par repas, en moyenne" : "bus par biberon, en moyenne"),
+            wkTile(gaps.length ? dur(median(gaps)) : "-", "entre deux repas, en général"), wkTile(gaps.length ? dur(Math.max.apply(null, gaps)) : "-", "le plus long sans manger")),
+          h("p", { class: "small muted", text: "Deux prises à moins de 45 min comptent pour un repas. Touchez un jour pour le détail." })];
+      },
+      sub: function (i) { var x = D[i]; return kinds.filter(function (k) { return x[k[0]] > 0; }).map(function (k) { return k[1].replace("Lait ", "") + " " + x[k[0]] + NB + "ml"; }).join(" · "); },
+      day: function (i) {
+        var l = D[i].l, mx = Math.max(150, Math.max.apply(null, M.map(function (m) { return m.ml; })));
+        return l.length ? h("div", { class: "tw-rows feed" }, l.map(function (m) {
+          var parts = m.ml ? WK_MILK.map(function (k) { return [m[k[0]] / mx, k[2]]; }) : [[Math.max(0.06, m.breast / 40), BREAST]];
+          var val = [m.ml ? m.ml + NB + "ml" : m.nb ? null : "biberon", m.nb ? m.ml ? "sein" : "sein " + dur(m.breast) : null].filter(Boolean).join(" + ");
+          return wkRow(clockOf(m.a), parts, val, m.evs.length > 1 ? function () { sheetFeedDetail(days[i]); } : canEdit() ? function () { track("edit_open", m.evs[0].type); sheetEdit(m.evs[0]); } : null);
+        })) : h("p", { class: "small muted", text: "Aucun repas noté ce jour." });
+      } });
+  }
+
+  /* Rythme : la vague. Une couche par jour ; sa hauteur, à chaque heure, est la part des jours où l'enfant dort.
+     Les biberons (ou tétées) flottent aux heures habituelles des repas. Un jour touché devient sa propre vague. */
+  var RH_COL = ["#54489C", "#6A5FB4", "#7F74C6", "#958BD6", "#ABA2E3", "#C4BDF0", "#FFFDF8"];
+  function rhythmData(days) {
+    var MIN = 60000, now = (Date.now() - days[6]) / MIN, all = weekSleeps(), meals = weekMeals(days[0]);
+    var som = days.map(function (d) { return all.filter(function (z) { return z.b > d && z.a < d + DAY_MS; }).map(function (z) { return { s: (z.a - d) / MIN, e: (z.b - d) / MIN, l: shortDur((z.b - z.a) / MIN) }; }); });
+    var noted = som.map(function (l) { return l.length > 0; }), rep = days.map(function (d) { return meals.filter(function (m) { return m.a >= d && m.a < d + DAY_MS; }).map(function (m) { return { t: (m.a - d) / MIN, l: clockOf(m.a), br: m.nb > 0 && !m.ml && m.nb === m.evs.length }; }); });
+    var asleep = function (d, m) { return som[d].some(function (z) { return z.s <= m && m < z.e; }); };
+    var on = som.map(function (_, d) { var r = []; for (var t = 0; t < 1440; t += 5) r.push(d === 6 && t > now ? null : asleep(d, t) ? 1 : 0); return r; });
+    var smooth = function (c, sg, loop) {
+      return c.map(function (_, i) { var a = 0, b = 0; for (var k = -18; k <= 18; k++) { var v = c[loop ? (i + k + 288) % 288 : i + k]; if (v == null) continue; var w = Math.exp(-(k * 5) * (k * 5) / (2 * sg * sg)); a += w * v; b += w; } return b ? a / b : 0; });
+    };
+    var W = on.map(function (c, d) { var s = smooth(c, 38); return d < 6 ? s : s.map(function (v, i) { var x = (i * 5 - now) / 20; return x > 0 ? v * Math.exp(-x * x) : v; }); });
+    var past = function (m) { return [0, 1, 2, 3, 4, 5, 6].filter(function (d) { return noted[d] && !(d === 6 && m > now); }); };
+    var share = []; for (var i = 0; i < 288; i++) { var p = past(i * 5); share.push(p.length ? p.filter(function (d) { return on[d][i]; }).length / p.length : null); }
+    var A = smooth(share, 22, true), tops = [];
+    A.map(function (v, i) { return [v, i * 5]; }).filter(function (x, i) { return x[0] >= 0.6 && x[0] >= A[(i + 287) % 288] && x[0] > A[(i + 1) % 288]; }).sort(function (a, b) { return b[0] - a[0]; }).forEach(function (x) {
+      if (tops.length < 2 && !tops.some(function (y) { var g = Math.abs(y.t - x[1]); return Math.min(g, 1440 - g) < 150; })) { var q = past(x[1]), k = q.filter(function (d) { return asleep(d, x[1]); }).length; if (q.length > 1) tops.push({ t: x[1], l: plural(k, "jour") + " sur " + q.length }); }
+    });
+    // Heures habituelles : là où au moins un jour sur deux a un repas à une heure près
+    var nd = rep.filter(function (l) { return l.length; }).length, T = [], hab = [];
+    rep.forEach(function (l) { l.forEach(function (q) { T.push(q); }); });
+    var gap = function (a, b) { var d = a - b; return d > 720 ? d - 1440 : d < -720 ? d + 1440 : d; };
+    var den = function (t) { return sum(T.map(function (q) { var d = gap(q.t, t); return Math.exp(-d * d / (2 * 34 * 34)); })); };
+    if (nd >= 3) for (var t = 0; t < 1440; t += 5) {
+      var v = den(t); if (v < nd * 0.243 || v < den((t + 1435) % 1440) || v <= den((t + 5) % 1440)) continue;
+      var near = T.filter(function (q) { return Math.abs(gap(q.t, t)) < 65; });
+      if (near.length < Math.ceil(nd * 0.55)) continue;
+      var m = (Math.round((t + median(near.map(function (q) { return gap(q.t, t); }))) / 15) * 15 + 1440) % 1440;
+      hab.push({ t: m, l: clockMin(m), br: near.filter(function (q) { return q.br; }).length > near.length / 2 });
+    }
+    hab.sort(function (a, b) { return a.t - b.t; }).forEach(function (q, i) { q.at = 2.9 + i * 0.16; });
+    var min = som.map(function (l, d) { return sum(l.map(function (z) { return Math.max(0, Math.min(1440, z.e) - Math.max(0, z.s)); })); }), full = fullDays(min, function (x) { return x > 0; });
+    var len = function (l) { return l.length ? dur(Math.max.apply(null, l)) : "-"; }, gaps = function (l) { var g = []; l.forEach(function (x, i) { if (i && x - l[i - 1] < 720) g.push(x - l[i - 1]); }); return g.length ? dur(median(g)) : "-"; };
+    return { days: days, now: now, som: som, noted: noted, rep: rep, W: W, hab: hab, tops: tops, past: past, asleep: asleep, any: noted.some(Boolean),
+      all: [full.length ? dur(sum(full) / full.length) : "-", gaps(meals.map(function (m) { return m.a / MIN; })), len(all.filter(function (z) { return z.b > days[0]; }).map(function (z) { return (z.b - z.a) / MIN; }))],
+      one: days.map(function (_, d) { return [min[d] ? dur(min[d]) : "-", gaps(rep[d].map(function (q) { return q.t; })), len(som[d].map(function (z) { return z.e - z.s; }))]; }) };
+  }
+  var RH_PIC = null;
+  // Biberon ou tétée du journal, sans le disque : hauteur en points, inclinaison
+  function rhPic(br, x, y, size, a, o) {
+    if (!RH_PIC) RH_PIC = [bottlePic(null)[1], ROW_SVG.drop[1]];
+    return '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") rotate(" + (br ? a : a - 12).toFixed(1) + ") scale(" + (size / (br ? 36 : 41)).toFixed(3) + ') translate(-24 -23.5)" opacity="' + o.toFixed(2) + '">' + RH_PIC[br ? 1 : 0] + "</g>";
+  }
+  function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+  function easeIO(k) { k = clamp01(k); return k * k * (3 - 2 * k); }
+  function springIn(u) { return u <= 0 ? 0 : 1 - Math.exp(-5.5 * u) * (Math.cos(7 * u) + 0.78 * Math.sin(7 * u)); }
+  // Dessin complet à l'instant s.t. D ne contient que des nombres et des heures : innerHTML sans risque
+  function rhWave(D, s, WD) {
+    var B = 240, HT = 186, N = 289, f = function (n) { return n.toFixed(1); }, X = function (i) { return i / (N - 1) * WD; }, y = [], top = [], out = "", over = "", i, d;
+    var tx = function (v, x, yy, size, w, c, o, an) { return '<text x="' + f(x) + '" y="' + f(yy) + '" text-anchor="' + (an || "middle") + '" font-size="' + size + '" font-weight="' + w + '" fill="' + c + '" opacity="' + (o == null ? 1 : clamp01(o)).toFixed(2) + '">' + v + "</text>"; };
+    var past = D.noted.slice(0, 6).filter(Boolean).length, obs = function (i) { return Math.max(1, past + (D.noted[6] ? 1 / (1 + Math.exp((i * 5 - D.now) / 18)) : 0)); };
+    var hump = function (L, m) { return L.reduce(function (a, z) { var E = (z.e - z.s) / 2 + 16, q = (m - (z.s + z.e) / 2) / E; return Math.abs(q) < 1 ? Math.max(a, (10 + Math.min(300, z.e - z.s) / 300 * 42) * Math.pow(Math.cos(q * Math.PI / 2), 0.95)) : a; }, 0); };
+    var ripple = function (i) { return s.k > 0.01 ? 0 : D.hab.reduce(function (a, q) { var u = s.t - q.at - 0.42; if (u < 0 || u > 2.2) return a; var dx = Math.abs(X(i) - X(q.t / 5)); return a + 9 * Math.exp(-u * 2.6) * Math.exp(-dx * dx / 900) * Math.cos(u * 11 - dx / 6); }, 0); };
+    var rip = [], ob = []; for (i = 0; i < N; i++) { y.push(0); rip.push(ripple(i)); ob.push(obs(i)); }
+    var line = function (a, i, d) { return B - a[i] - (a[i] > 0.5 ? (Math.sin(i / 21 - s.t * 1.5 + d * 0.5) * 1.7 + Math.sin(i / 9 + s.t * 0.9) * 0.7 + rip[i]) * Math.min(1, a[i] / 14) : 0); };
+    for (d = 0; d < 7; d++) {
+      var lo = y.slice(), any = D.noted[d] && s.on[d] > 0;
+      if (any) for (i = 0; i < N; i++) y[i] += D.W[d][Math.min(i, 287)] * HT / ob[i] * s.on[d] * (1 - s.k) + (d === s.day && s.k ? hump(D.som[d], i * 5) * 3.1 * s.k : 0);
+      if (any) { var p = []; for (i = 0; i < N; i += 2) p.push(f(X(i)) + " " + f(line(y, i, d))); for (i = N - 1; i >= 0; i -= 2) p.push(f(X(i)) + " " + f(Math.max(line(lo, i, d), 0) + 0.6)); out += '<path d="M' + p.join("L") + 'Z" fill="' + RH_COL[d] + '"/>'; }
+    }
+    for (i = 0; i < N; i++) top.push(line(y, i, 6));
+    var Y = function (m, r) { var a = 999, c = Math.round(m / 5); r = r || 0; for (var i = Math.max(0, c - r); i <= Math.min(N - 1, c + r); i++) a = Math.min(a, top[i]); return a; };
+    out += '<rect x="0" y="' + B + '" width="' + WD + '" height="2" fill="#3B6A58"/>';
+    [0, 6, 12, 18, 24].forEach(function (h) { out += tx(h + " h", h === 0 ? 16 : h === 24 ? WD - 16 : h / 24 * WD, B + 20, 12.5, 400, "#B9C9BF", 1, h === 0 ? "start" : h === 24 ? "end" : "middle"); });
+    // Repas : à moitié dans l'eau (dessinés derrière la vague), penchés selon la pente ; l'heure évite la vague et les voisins
+    var under = "", float = function (L, o) {
+      var G = L.map(function (q) {
+        var x = Math.max(18, Math.min(WD - 18, X(q.t / 5))), m = x / WD * 1440, slope = (Y(Math.min(1440, m + 20)) - Y(Math.max(0, m - 20))) / 9.8, k = q.at == null || s.k > 0.01 && !q.at ? 1 : Math.pow(easeIO((s.t - q.at) / 0.42), 1.5);
+        var g = { x: x, l: q.l, k: k, o: o * (q.at == null ? 1 : clamp01((s.t - q.at) * 8)), yy: Math.min(Y(m, 3) - 6, B - 13) };
+        g.ly = Math.min(g.yy - 17, Y(m, 13) - 6);
+        under += rhPic(q.br, x, g.yy - (1 - k) * 45, 27, Math.max(-20, Math.min(20, slope * 16)) + Math.sin(s.t * 1.7 + q.t) * 2.5, g.o);
+        return g;
       });
-    });
-    [[0, "0 h"], [6, "6 h"], [12, "12 h"], [18, "18 h"]].forEach(function (p) { var t = el("text", { x: (cx + 141 * Math.cos(A(p[0]))).toFixed(0), y: (cy + 141 * Math.sin(A(p[0])) + 4).toFixed(0), "text-anchor": "middle", "font-size": 12, "font-weight": 650, fill: "#5B655D" }); t.textContent = p[1]; });
-    var full = tot.slice(0, 6), avg = mean(full.length && full.some(function (v) { return v > 0; }) ? full : tot);
-    var t1 = el("text", { x: cx, y: cy - 2, "text-anchor": "middle", "font-size": 22, "font-weight": 700, fill: "#1E2A24" }); t1.textContent = avg ? dur(avg) : "-";
-    var t2 = el("text", { x: cx, y: cy + 17, "text-anchor": "middle", "font-size": 11.5, fill: "#5B655D" }); t2.textContent = "sommeil moyen / 24 h";
-    return [svg, h("p", { class: "small muted rh-note", text: "Anneau extérieur : aujourd'hui. Les zones foncées qui reviennent chaque jour sont ses habitudes." })];
-  }
-  // Heures : chances de dormir et de manger, heure par heure (jours complets avec des saisies)
-  function rhHours(days) {
-    var full = days.slice(0, 6).filter(function (d) { return startsIn(d, function () { return true; }).length; });
-    if (!full.length) return [h("p", { class: "small muted rh-note", text: "Il faut au moins une journée complète notée pour voir ses heures habituelles." })];
-    var sleepP = [], feedN = [];
-    for (var hh = 0; hh < 24; hh++) {
-      var n = 0; full.forEach(function (d) { var t = hh + 0.5; if (inDay(d, isSleep).some(function (x) { return x.a <= t && t < x.b; })) n++; });
-      sleepP.push(n / full.length);
-      var f = 0; full.forEach(function (d) { f += startsIn(d, isFeed).filter(function (e) { return new Date(e.started_at).getHours() === hh; }).length; });
-      feedN.push(f / full.length);
+      G.forEach(function (q, i) {
+        G.forEach(function (z) { if (z !== q && Math.abs(z.x - q.x) < 29) q.ly = Math.min(q.ly, z.yy - 19); });
+        for (var j = i - 1; j >= 0; j--) if (q.x - G[j].x < 36 && Math.abs(q.ly - G[j].ly) < 14) { q.ly = G[j].ly - 14; j = i; }
+        if (q.k > 0.98) over += tx(q.l, q.x, q.ly, 12.5, 700, "#F3D6A8", q.o * (1 - s.ld));
+      });
+      return G;
+    };
+    if (s.k > 0.6 && s.day >= 0) D.som[s.day].forEach(function (z) { var a = Math.max(0, z.s), b = Math.min(1440, z.e); if ((b - a) / 1440 * WD > 30) over += tx(z.l, (a + b) / 2880 * WD, B - 14, 12.5, 750, "#1F4A3A", easeIO(s.k * 2.5 - 1.5)); });
+    if (s.k < 1) {
+      var hs = float(D.hab.filter(function (q) { return s.t > q.at; }), 1 - easeIO(s.k * 2));
+      if (s.t > 4.2) D.tops.forEach(function (q) {
+        var x = Math.max(56, Math.min(WD - 56, q.t / 1440 * WD)), yy = 999;
+        for (var j = -44; j <= 44; j += 4) yy = Math.min(yy, Y((x + j) / WD * 1440));
+        yy -= 13; hs.forEach(function (h) { if (Math.abs(h.x - x) < 62) yy = Math.min(yy, h.ly - 17); });
+        over += tx(q.l, x, Math.max(13, yy), 14, 750, "#FFFDF8", easeIO((s.t - 4.2) / 0.5) * (1 - easeIO(s.k * 2)) * (1 - s.ld));
+      });
     }
-    var fMax = Math.max(1, Math.max.apply(null, feedN));
-    var bars = function (vals, mx, cls) { return h("div", { class: "rh-hbars" + (ENTER ? " rise" : "") }, vals.map(function (v, i) { return h("span", { class: cls, title: i + " h : " + Math.round(v / mx * 100) + " %", vars: { height: Math.max(3, v / mx * 100) + "%", opacity: (0.35 + 0.65 * v / mx).toFixed(2), "--i": i } }); })); };
-    // Créneaux où il dort au moins 2 jours sur 3
-    var ranges = [], s = null;
-    for (var k = 0; k <= 24; k++) { var on = k < 24 && sleepP[k] >= 0.66; if (on && s == null) s = k; if (!on && s != null) { ranges.push([s, k]); s = null; } }
-    ranges.sort(function (a, b) { return (b[1] - b[0]) - (a[1] - a[0]); });
-    var txt = ranges.length ? "Il dort le plus souvent de " + ranges.slice(0, 3).sort(function (a, b) { return a[0] - b[0]; }).map(function (r) { return r[0] + NB + "h à " + r[1] + NB + "h"; }).join(", ") + "." : "Pas encore d'horaire régulier : c'est normal les premières semaines.";
-    return [h("div", { class: "rh-k" }, "Chances de dormir, heure par heure"), bars(sleepP, 1, "s"),
-      h("div", { class: "rh-k" }, "Repas, heure par heure"), bars(feedN, fMax, "f"),
-      h("div", { class: "axis rh-ax" }, ["0 h", "6 h", "12 h", "18 h", "24 h"].map(function (t) { return h("span", { text: t }); })),
-      h("p", { class: "small muted rh-note", text: txt + " Calcul sur " + full.length + " jour" + (full.length > 1 ? "s" : "") + " complet" + (full.length > 1 ? "s" : "") + "." })];
+    if (s.k > 0.5 && s.day >= 0) float(D.rep[s.day], easeIO(s.k * 2 - 1));
+    if (s.ld > 0) { var fx = X(s.at / 5); over += '<g opacity="' + s.ld.toFixed(2) + '"><rect x="' + f(fx - 1.25) + '" y="6" width="2.5" height="' + (B - 6) + '" rx="1.2" fill="#FFFDF8"/><circle cx="' + f(fx) + '" cy="' + f(Y(s.at)) + '" r="7" fill="#FFFDF8" stroke="#1F4A3A" stroke-width="3"/></g>'; }
+    return under + out + over;
   }
-  // Siestes : chaque pavé est un sommeil, le plus long de la journée est foncé
-  function rhNaps(days) {
-    var per = days.map(function (d) { return inDay(d, isSleep).filter(function (x) { return x.min >= 1; }); });
-    var withData = per.filter(function (p) { return p.length; });
-    var cnt = withData.length ? withData.reduce(function (s, p) { return s + p.length; }, 0) / withData.length : 0;
-    var longest = withData.map(function (p) { return Math.max.apply(null, p.map(function (x) { return x.min; })); });
-    var gaps = [], eps = sleepEpisodes().filter(function (e) { return e[1] >= days[0]; });
-    for (var i = 1; i < eps.length; i++) { var g = (eps[i][0] - eps[i - 1][1]) / 60000; if (g > 0 && g < 480) gaps.push(g); }
-    var PXH = 7, maxH = 0;
-    per.forEach(function (p) { maxH = Math.max(maxH, p.reduce(function (s, x) { return s + x.min; }, 0) / 60); });
-    var scale = Math.min(PXH, 118 / Math.max(1, maxH + per.reduce(function (m, p) { return Math.max(m, p.length); }, 0) * 0.3));
-    var cols = days.map(function (d, i) {
-      var p = per[i], mx = p.length ? Math.max.apply(null, p.map(function (x) { return x.min; })) : 0;
-      return h("button", { type: "button", class: "rh-ncol", "aria-label": fmtDayLong(d) + " : " + p.length + " sommeils, voir le détail", onclick: function () { sheetSleepDetail(d); } },
-        h("div", { class: "rh-nstack" }, p.map(function (x) { return h("span", { class: x.min === mx ? "on" : "", vars: { height: Math.max(3, x.min / 60 * scale) + "px" } }); })),
-        h("span", { class: "d", text: i === 6 ? "auj." : DAYS_SHORT[new Date(d).getDay()] }));
-    });
-    var stat = function (v, l) { return h("div", null, h("b", { text: v }), h("span", { text: l })); };
-    return [h("div", { class: "stats rh-stats" }, stat(cnt ? dec(cnt) : "-", "sommeils / jour"), stat(longest.length ? dur(mean(longest)) : "-", "plus long, en moy."), stat(gaps.length ? dur(gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length) : "-", "éveil moyen")),
-      h("div", { class: "rh-naps" }, cols),
-      h("p", { class: "small muted rh-note", text: "Chaque pavé est un sommeil, le plus foncé est le plus long de la journée. Touchez un jour pour la liste." })];
+  function rhythmCard(days) {
+    var D = rhythmData(days), svg = document.createElementNS(SVGNS, "svg"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var title = h("h2"), sub = h("p"), wave = h("div", { class: "rh-wave", "data-nodrag": "", role: "img" }, svg), W = Math.max(240, Math.min(window.innerWidth, 520) - 36);
+    var nn = D.noted.filter(Boolean).length, who = "Quand " + S.child.first_name + " dort";
+    svg.setAttribute("aria-hidden", "true");
+    wave.setAttribute("aria-label", D.any ? who + ". " + D.tops.map(function (q) { return "Vers " + clockMin(q.t) + ", " + q.l; }).join(". ") + (D.hab.length ? ". Repas vers " + D.hab.map(function (q) { return q.l; }).join(", ") : "") : "Aucun sommeil noté");
+    var key1 = document.createElementNS(SVGNS, "svg"), key2 = document.createElementNS(SVGNS, "svg"), hi = h("span"), me = h("span"), l2 = h("div", null, key2, me);
+    key1.setAttribute("viewBox", "0 0 26 16"); key1.innerHTML = '<path d="M0 16C6 16 7 1 13 1S20 16 26 16z" fill="#ABA2E3"/>'; key2.setAttribute("viewBox", "-13 -13 26 26");
+    var tiles = h("div", { class: "rh-tiles" }), chips = days.map(function (d, i) { return h("button", { type: "button", "aria-label": (i === 6 ? "Aujourd'hui" : fmtDayLong(d)) + ", voir sa vague", onclick: function () { touch(i); } }, h("i", { vars: { background: RH_COL[i] } }), dayTab(d, i)); });
+    var card = h("section", { class: "card rh" }, h("div", { class: "rh-top" }, h("div", null, h("span", { class: "eyebrow", text: "Rythme" }), title, sub), h("span", { class: "rh-moon", "aria-hidden": "true" })), wave,
+      D.any ? h("div", { class: "rh-key" }, h("div", null, key1, hi), l2) : null, D.any ? h("div", { class: "rh-days", role: "group", "aria-label": "Un jour à la fois" }, chips) : null, D.any ? tiles : null);
+    card.querySelector(".rh-moon").innerHTML = '<svg viewBox="0 0 48 48"><path d="M20 6A19 19 0 1 0 42 29 16 16 0 0 1 20 6z" fill="#E9B97A"/></svg>';
+    var day = WK.rhythm == null ? -1 : days.indexOf(WK.rhythm), want = day >= 0 ? 1 : 0, k = want, ld = 0, ldw = 0, at = 0, last = 0, raf = 0, seen = false, shown = null, io = null;
+    if (ENTER && D.any && !calm) WK.t0 = performance.now() + 250; else if (WK.t0 == null || calm) WK.t0 = performance.now() - 60000;
+    if (!D.any) {
+      title.textContent = "Sa vague"; sub.textContent = "Dès le premier sommeil noté.";
+      svg.innerHTML = '<path d="M0 60C40 20 80 20 120 60S200 100 240 60 320 20 360 60 440 100 520 60V120H0Z" fill="#54489C"/><path d="M0 84C50 54 90 54 140 84S230 110 280 84 370 54 420 84 480 100 520 84V120H0Z" fill="#7F74C6"/>';
+      svg.setAttribute("viewBox", "0 0 520 120"); svg.setAttribute("preserveAspectRatio", "xMidYMax slice"); wave.classList.add("empty");
+      return card;
+    }
+    // Textes et chiffres : écrits seulement quand le jour affiché change
+    function words(one) {
+      if (shown === one) return;
+      shown = one;
+      var meals = one < 0 ? D.hab : D.rep[one], br = meals.some(function (q) { return q.br; }), bo = meals.some(function (q) { return !q.br; });
+      hi.textContent = one < 0 ? "Vague haute : dort souvent à cette heure" : "Vague haute : sommeil plus long";
+      l2.hidden = !meals.length; key2.innerHTML = br && bo ? rhPic(false, -6, 0, 22, 0, 1) + rhPic(true, 6, 0, 20, 0, 1) : rhPic(br, 0, 0, 25, 0, 1);
+      me.textContent = (br && bo ? "Biberon, tétée" : br ? "Tétée" : "Biberon") + (one < 0 ? " : heure habituelle de repas" : " : un repas");
+      var v = one < 0 ? D.all : D.one[one];
+      fill(tiles, wkTile(v[0], one < 0 ? "de sommeil par jour" : "de sommeil ce jour-là", "s"), wkTile(v[1], "entre deux repas", "f"), wkTile(v[2], "son plus long sommeil"));
+    }
+    function chipsOn() { chips.forEach(function (c, i) { c.setAttribute("aria-pressed", want && i === day ? "true" : "false"); }); }
+    function draw(now) {
+      var t = calm ? 60 : Math.max(0, (now - WK.t0) / 1000), e = easeIO(k), one = e > 0.5 ? day : -1, mix = k > 0 && k < 1 ? Math.min(1, Math.abs(e - 0.5) * 2.6) : 1, a, b, o = mix;
+      words(one);
+      if (ld > 0.4) {
+        a = "À " + clockMin(Math.min(1435, Math.round(at / 15) * 15));
+        if (one >= 0) b = one === 6 && at > D.now ? "pas encore arrivé" : D.asleep(one, at) ? "endormi" : "éveillé";
+        else { var q = D.past(at); b = q.length ? "dort " + plural(q.filter(function (d) { return D.asleep(d, at); }).length, "jour") + " sur " + q.length : "pas encore arrivé"; }
+      } else if (one >= 0) { a = dayWord(days[one], one === 6); b = plural(D.som[one].length, "sommeil") + ", " + plural(D.rep[one].length, "repas"); }
+      else if (t < 3.6) { a = (nn > 1 ? "Ses " + nn + " derniers jours" : "Sa première vague"); b = t < 0.3 ? NB : t < 2.6 ? dayWord(days[Math.min(6, Math.floor((t - 0.3) / 0.3))], t >= 2.1) : D.hab.length ? "et ses repas habituels" : NB; }
+      else { a = who; b = nn > 6 ? "sur ses 7 derniers jours" : "sur " + plural(nn, "jour") + " noté" + (nn > 1 ? "s" : ""); o *= easeIO((t - 3.6) / 0.5); }
+      if (title.textContent !== a) title.textContent = a;
+      if (sub.textContent !== b) sub.textContent = b;
+      title.style.opacity = sub.style.opacity = o.toFixed(2); tiles.style.opacity = mix.toFixed(2);
+      chips.forEach(function (c, i) { c.style.opacity = t > 4 ? "" : (0.25 + 0.75 * clamp01(springIn((t - 0.3 - i * 0.3) * 1.1))).toFixed(2); });
+      svg.innerHTML = rhWave(D, { t: t, on: days.map(function (_, i) { return t > 8 ? 1 : springIn((t - 0.3 - i * 0.3) * 1.1); }), day: day, k: e, ld: ld, at: at }, W);
+    }
+    // La vague vit tant que la carte est à l'écran : 60 images par seconde quand elle répond, 30 au repos, aucune hors de l'écran
+    function tick(now) {
+      raf = 0;
+      if (!card.isConnected) { if (io) io.disconnect(); return; }
+      if (!seen) return;
+      var dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016, busy = k !== want || ld !== ldw || ldw || (now - WK.t0) < 7000;
+      if (!busy && !calm && now - last < 30) { raf = requestAnimationFrame(tick); return; }
+      last = now;
+      if (calm) { k = want; ld = ldw; } else { k += Math.sign(want - k) * Math.min(Math.abs(want - k), dt / 0.7); ld += (ldw - ld) * Math.min(1, dt * 14); if (Math.abs(ldw - ld) < 0.01) ld = ldw; }
+      draw(now);
+      if (!calm) raf = requestAnimationFrame(tick);
+    }
+    function wake() { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } }
+    function touch(i) {
+      track("action", "rythme_jour");
+      if (want && day === i) want = 0; else { if (want && k > 0.5) { k = 0.5; shown = null; } day = i; want = 1; }
+      if (performance.now() - WK.t0 < 6000) WK.t0 = performance.now() - 6000;
+      WK.rhythm = want ? days[day] : null; chipsOn(); wake();
+    }
+    // Glisser le doigt : lire une heure. Un défilement vertical de la page reste un défilement.
+    var x0 = 0, y0 = 0, down = null, hold = 0;
+    var read = function (e) { var r = wave.getBoundingClientRect(); at = Math.max(0, Math.min(1439, (e.clientX - r.left) / r.width * 1440)); }, start = function () { clearTimeout(hold); if (down != null) { ldw = 1; wake(); } };
+    var stop = function () { clearTimeout(hold); down = null; if (ldw) { ldw = 0; wake(); } };
+    wave.addEventListener("pointerdown", function (e) { if (e.button || down != null) return; down = e.pointerId; x0 = e.clientX; y0 = e.clientY; read(e); try { wave.setPointerCapture(e.pointerId); } catch (er) { /* pointeur déjà levé */ } if (e.pointerType === "mouse") start(); else hold = setTimeout(start, 130); });
+    wave.addEventListener("pointermove", function (e) { if (e.pointerId !== down) return; read(e); if (!ldw && Math.abs(e.clientX - x0) > 6 && Math.abs(e.clientX - x0) > Math.abs(e.clientY - y0)) start(); else if (ldw) wake(); });
+    wave.addEventListener("pointerup", stop); wave.addEventListener("pointercancel", stop);
+    var size = function (w) { W = w; svg.setAttribute("viewBox", "0 0 " + w + " 270"); };
+    size(W); chipsOn(); draw(performance.now());
+    if (window.ResizeObserver) new ResizeObserver(function () { var w = wave.clientWidth; if (w && Math.abs(w - W) > 0.5) { size(w); draw(performance.now()); } }).observe(wave);
+    if (window.IntersectionObserver) { io = new IntersectionObserver(function (l) { seen = l[l.length - 1].isIntersecting; if (seen) wake(); }); io.observe(wave); } else { seen = true; wake(); }
+    return card;
   }
 
   /* ---------- Poids et taille : une ligne de temps depuis la naissance, et les percentiles de l'OMS en pointillés (maquette 84) ---------- */
@@ -3499,13 +3744,14 @@
       if (ENTER && first && appEl.firstChild) { trendsEnter = true; return; }
     }
     var days = last7();
-    var sleepH = days.map(function (d) { return inDay(d, isSleep).reduce(function (s, x) { return s + x.min; }, 0) / 60; });
+    if (ENTER || WK.child !== S.child.id) { WK.child = S.child.id; WK.sleep = WK.feed = WK.rhythm = null; }
     var feeds = days.map(function (d) { return startsIn(d, isFeed).length; });
     var breastMin = days.map(function (d) { return inDay(d, function (e) { return e.type === "feed.breast" && e.ended_at; }).reduce(function (s, x) { return s + x.min; }, 0); });
     var allFeeds = S.events.filter(isFeed).slice().sort(function (a, b) { return new Date(a.started_at) - new Date(b.started_at); });
     var gaps = []; for (var i = 1; i < allFeeds.length; i++) { var g = (new Date(allFeeds[i].started_at) - new Date(allFeeds[i - 1].started_at)) / 60000; if (g > 0 && g < 480) gaps.push(g); }
     var left = 0, right = 0;
     S.events.forEach(function (e) { if (e.type === "feed.breast" && e.ended_at) { var m = (new Date(e.ended_at) - new Date(e.started_at)) / 60000; if (e.data.side === "left") left += m; else if (e.data.side === "right") right += m; else { left += m / 2; right += m / 2; } } });
+    var sides = left + right ? Math.round(left / (left + right) * 100) + " / " + Math.round(right / (left + right) * 100) + NB + "%" : "";
     var stat = function (v, l) { return h("div", null, h("b", { text: v }), h("span", { text: l })); };
 
     // Couches : mouillées, selles ou toutes, au choix
@@ -3586,14 +3832,13 @@
       h("span", { class: "eyebrow", text: S.child.first_name + " · 7 derniers jours" }),
       h("h1", { class: "title-l", text: "Tendances" }),
       rhythmCard(days),
-      barChart({ title: "Sommeil / 24 h", cls: "sommeil", days: days, values: sleepH, max: 20, band: [14, 17], bandLabel: "repère 14 à 17 h", avg: mean(sleepH), fmt: function (x) { return dur(x * 60); },
-        onDay: function (i) { sheetSleepDetail(days[i]); }, onAll: function () { sheetSleepDetail(null); } }),
-      barChart({ title: "Repas / 24 h", cls: "repas", days: days, values: feeds, max: 15, band: [8, 12], bandLabel: "repère 8 à 12", avg: mean(feeds), fmt: dec, fmtDay: function (x) { return x + " repas"; },
+      sleepCard(days),
+      feedCard(days, sides) || barChart({ title: "Repas / 24 h", cls: "repas", days: days, values: feeds, max: 15, band: [8, 12], bandLabel: "repère 8 à 12", avg: mean(feeds), fmt: dec, fmtDay: function (x) { return x + " repas"; },
         onDay: function (i) { sheetFeedDetail(days[i]); }, onAll: function () { sheetFeedDetail(null); },
         extra: h("div", { class: "stats" },
           stat(mean(breastMin) ? dur(mean(breastMin)) : "-", "au sein / jour"),
           stat(gaps.length ? dur(gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length) : "-", "écart moyen"),
-          stat(left + right ? Math.round(left / (left + right) * 100) + " / " + Math.round(right / (left + right) * 100) : "-", "% gauche / droit")) }),
+          stat(sides ? sides.replace(NB + "%", "") : "-", "% gauche / droit")) }),
       diaperCard(),
       h("section", { class: "card chart" },
         h("div", { class: "row between" }, h("h2", { class: "title-m", text: "Température" }), headBtn("sante", lastT ? measVal(lastT) + " le " + shortDate(lastT.measured_at) : "aucune donnée", function () { sheetMeasList("temp_dc"); })),
