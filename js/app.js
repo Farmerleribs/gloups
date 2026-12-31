@@ -4867,7 +4867,7 @@
     return el;
   }
   // Le détail d'une saisie, ouvert d'un toucher dans les frises : ce qu'on a noté, quand, par qui ; « Modifier » mène à la fiche habituelle
-  function sheetDetail(e) {
+  function sheetEvent(e) {
     if (e.type === "diaper" && e.data && e.data.photo && !photoExpired(e)) return sheetPooRead(e);
     var r = rowText(e), note = e.type === "note", live = !e.ended_at, sleep = e.type === "sleep", who = S.profiles[e.created_by], st = new Date(e.started_at);
     var lasts = r.time || live, big = r.qty ? r.qty.join(NB) : r.time || null, more = r.more.concat(r.under, r.qty && r.time && !live ? [r.time] : []).filter(function (x) { return x && !(live && x === "en cours"); }).join(", ");
@@ -4889,7 +4889,7 @@
       var t = new Date(e.started_at).getTime();
       if (t < d0 || t >= d1 || e.type === "sleep") return;
       var r = rowText(e), meal = isFeed(e) || e.type === "feed.solid", c = meal ? 1 : e.type === "diaper" ? 2 : 3, live = !e.ended_at;
-      others.push({ t: t, c: c, live: live, pic: r.pic ? rowPic(r.pic) : signIcon(e.data.sign, 26), fn: function () { sheetDetail(e); }, nm: name(e),
+      others.push({ t: t, c: c, live: live, pic: r.pic ? rowPic(r.pic) : signIcon(e.data.sign, 26), fn: function () { sheetEvent(e); }, nm: name(e),
         v: c === 2 ? "" : live ? r.time || "en cours" : r.qty ? r.qty[0] : e.type === "note" ? "Note" : e.type === "obs" ? r.name : r.time || r.name, u: !live && r.qty ? r.qty[1] : "" });
     });
     meas.forEach(function (e) { var r = rowText(e); others.push({ t: new Date(e.started_at).getTime(), c: 3, hot: measHot(e.data), pic: rowPic(r.pic), fn: function () { sheetMeas(e.data); }, nm: r.name + " " + r.qty.join(" ") + ", " + hhmm(e.started_at), v: r.qty[0], u: e.data.kind === "temp_dc" ? "°" : r.qty[1] }); });
@@ -4902,7 +4902,7 @@
     inDay(d0, function (e) { return e.type === "sleep"; }).sort(function (a, b) { return a.a - b.a; }).forEach(function (x) {
       if (x.a > p + .001) segs.push({ a: p, b: x.a }); // Un sommeil noté pendant un autre (saisi deux fois) reste visible, à part
       if (x.b > p + .001) segs.push({ a: Math.max(p, x.a), b: x.b, x: x });
-      else others.push({ t: d0 + x.a * 3600000, c: 3, pic: rowPic(ROW_SVG.sleep), fn: function () { sheetDetail(x.e); }, nm: name(x.e), v: hm(x.min), u: "" });
+      else others.push({ t: d0 + x.a * 3600000, c: 3, pic: rowPic(ROW_SVG.sleep), fn: function () { sheetEvent(x.e); }, nm: name(x.e), v: hm(x.min), u: "" });
       p = Math.max(p, x.b);
     });
     if (p < nowH) { segs.push({ a: p, b: nowH }); p = nowH; } if (p < last) segs.push({ a: p, b: last, next: true });
@@ -4911,7 +4911,7 @@
     segs.forEach(function (g) {
       var mine = others.filter(function (o) { return o.s === g; }), n = Math.max.apply(null, [1, 2, 3].map(function (c) { return mine.filter(function (o) { return o.c === c; }).length; }));
       g.low = g.x && mine.some(function (o) { return o.c < 3; }) ? 28 : 0;
-      g.y = top; g.h = Math.max((g.b - g.a) * PX, g.next && !mine.length ? 0 : g.x ? Math.max(32, g.low + n * H + 4) : g.b - g.a < .05 ? 0 : n * H + 4); top += g.h;
+      g.y = top; g.h = Math.max((g.b - g.a) * PX, g.next && !mine.length ? 0 : g.x ? Math.max(32, g.low + n * H + 4) : g.b - g.a < .05 && !mine.length ? 0 : n * H + 4); top += g.h;
       [1, 2, 3].forEach(function (c) {
         var o = mine.filter(function (x) { return x.c === c; }), k, lo = g.y + (c < 3 ? g.low : 0) + 17, hi = g.y + g.h - 17;
         o.forEach(function (x, i) { x.y = Math.max(g.y + (hr(x.t) - g.a) / (g.b - g.a) * g.h, i ? o[i - 1].y + H : lo); });
@@ -4929,7 +4929,7 @@
       }
       var x = g.x, t0 = new Date(x.e.started_at).getTime(), live = !x.e.ended_at, full = ((live ? now : new Date(x.e.ended_at).getTime()) - t0) / 60000;
       grid.append(fzTap(h("div", { class: "fz-s" + (live ? " on" : "") + (t0 < d0 ? " cut" : "") + (new Date(x.e.ended_at || now) > d1 ? " cutb" : ""), vars: { top: g.y + 1 + "px", height: g.h - 2 + "px" } }, rowPic(ROW_SVG.sleep),
-        h("span", { class: "fz-t" }, h("b", { text: hm(full) }), h("span", { text: live ? "depuis " + hhmm(x.e.started_at) : hhmm(x.e.started_at) + " à " + hhmm(x.e.ended_at) }))), function () { sheetDetail(x.e); }, name(x.e)));
+        h("span", { class: "fz-t" }, h("b", { text: hm(full) }), h("span", { text: live ? "depuis " + hhmm(x.e.started_at) : hhmm(x.e.started_at) + " à " + hhmm(x.e.ended_at) }))), function () { sheetEvent(x.e); }, name(x.e)));
     });
     others.forEach(function (x) { grid.append(fzTap(h("div", { class: "fz-e c" + x.c + (x.s.x ? " in" : "") + (x.hot ? " hot" : "") + (x.live ? " going" : "") + (/^\d/.test(x.v) ? "" : " txt"), vars: { top: x.y + "px" } }, x.pic, x.v ? h("b", null, x.v, x.u ? h("small", { text: (x.u === "°" ? "" : NB) + x.u }) : null) : null), x.fn, x.nm)); });
     ahead.forEach(function (ap) {
@@ -4979,7 +4979,7 @@
       lane.filter(function (x) { return x.e.type === "diaper"; }).forEach(function (x) { var dd = x.e.data || {}, el = h("div", { class: "wz-d" + (dd.poo ? " poo" : ""), vars: { top: x.y + "px" } }, h("i"), rowPic(dd.pee && dd.poo ? ROW_SVG.both : dd.poo ? ROW_SVG.poo : ROW_SVG.pee)); put("couche", x.e, el); });
       // La note reste un bouton, pour le clavier et VoiceOver ; au doigt, la colonne choisit la saisie la plus proche
       lane.filter(function (x) { return x.e.type === "note"; }).forEach(function (x) {
-        put("note", x.e, h("button", { type: "button", class: "wz-n", vars: { top: x.y + "px" }, "aria-label": "Note de " + hhmm(x.e.started_at) + " : " + ((x.e.data && x.e.data.text) || ""), onclick: function (ev) { if (!ev.detail) { ev.stopPropagation(); sheetDetail(x.e); } } }));
+        put("note", x.e, h("button", { type: "button", class: "wz-n", vars: { top: x.y + "px" }, "aria-label": "Note de " + hhmm(x.e.started_at) + " : " + ((x.e.data && x.e.data.text) || ""), onclick: function (ev) { if (!ev.detail) { ev.stopPropagation(); sheetEvent(x.e); } } }));
       });
       lane.filter(function (x) { return x.e.appt; }).forEach(function (x) {
         put("note", x.e, h("button", { type: "button", class: "wz-n rdv", vars: { top: x.y + "px" }, "aria-label": x.e.appt.title + ", " + hhmm(x.e.started_at), onclick: function (ev) { if (!ev.detail) { ev.stopPropagation(); sheetApptDetail(x.e.appt); } } }));
@@ -4995,7 +4995,7 @@
           var q = x.el.getBoundingClientRect(), dx = Math.max(q.left - ev.clientX, 0, ev.clientX - q.right), dy = Math.max(q.top - ev.clientY, 0, ev.clientY - q.bottom), mid = Math.abs((q.top + q.bottom) / 2 - ev.clientY) / 1000, dist = Math.sqrt(dx * dx + dy * dy) + mid;
           if (dist < near) { near = dist; best = x; }
         });
-        if (best) best.e.appt ? sheetApptDetail(best.e.appt) : sheetDetail(best.e);
+        if (best) best.e.appt ? sheetApptDetail(best.e.appt) : sheetEvent(best.e);
       });
       grid.append(col);
       var ml = feeds.reduce(function (s, e) { return s + ((e.data || {}).ml || 0); }, 0), mn = sl.reduce(function (s, x) { return s + x.min; }, 0);

@@ -12,11 +12,11 @@ import journal as J
 HERE = os.path.dirname(os.path.abspath(__file__))
 A, C = J.AXEL, J.CAPU
 J.DAYS.update({
-    # Un sommeil saisi deux fois, un somme de 4 min, trois biberons et trois couches en une heure, tétée et sommeil en cours, rendez-vous passé et à venir
+    # Un sommeil saisi deux fois, un somme de 4 min, une couche entre deux sommeils séparés de 2 min, trois biberons et trois couches en une heure, tétée et sommeil en cours, rendez-vous passé et à venir
     "limites": ("13:20", [
         ("sleep", "12:50", None, {}, A, "x"), ("feed.bottle", "12:20", "", {"ml": 60, "milk": "formula"}, C, "x"), ("feed.bottle", "12:05", "", {"ml": 180, "milk": "breastmilk"}, C, "x"),
         ("feed.bottle", "11:50", "", {"ml": 90}, A, "x"), ("diaper", "12:25", "", {"pee": True}, A, "x"), ("diaper", "12:15", "", {"poo": True}, A, "x"), ("diaper", "12:00", "", {"pee": True, "poo": True}, A, "x"),
-        ("sleep", "11:30", "11:34", {}, A, "x"), ("sleep", "8:00", "10:00", {}, A, "x"), ("sleep", "8:30", "9:40", {}, C, "x"), ("diaper", "9:00", "", {"pee": True}, A, "x"), ("feed.breast", "9:05", "9:20", {"side": "both"}, C, "x"),
+        ("sleep", "11:30", "11:34", {}, A, "x"), ("diaper", "11:35", "", {"pee": True}, C, "x"), ("sleep", "11:36", "11:48", {}, A, "x"), ("sleep", "8:00", "10:00", {}, A, "x"), ("sleep", "8:30", "9:40", {}, C, "x"), ("diaper", "9:00", "", {"pee": True}, A, "x"), ("feed.breast", "9:05", "9:20", {"side": "both"}, C, "x"),
         ("note", "10:30", "", {"text": "Une note assez longue pour tenir sur plusieurs lignes dans la fiche, avec une question à poser au pédiatre."}, C, "x"),
         ("temp_dc", "10:40", "", {"value": 385, "method": "rectal"}, A, "x"),
         ("appt", "10:45", "11:15", {"title": "Vaccins", "kind": "vaccin", "location": None}, A, "x"), ("appt", "17:00", "17:30", {"title": "Pédiatre", "kind": "pediatre", "location": "Cabinet"}, A, "x"),
@@ -74,7 +74,7 @@ def main():
         if bad: total.append(name)
 
     with sync_playwright() as p:
-        browser = getattr(p, a.engine).launch(); bench = J.Bench(browser, a.base)
+        browser = getattr(p, a.engine).launch(**({"executable_path": "/usr/bin/google-chrome"} if a.engine == "chromium" and os.path.exists("/usr/bin/google-chrome") else {})); bench = J.Bench(browser, a.base)
         for size in a.device.split(",") if a.part != 2 else ():
             for day in J.DAYS:
                 page = frise(bench, day, size, height=1800); got = page.evaluate(READ); want = shown(day)

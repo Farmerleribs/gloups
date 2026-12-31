@@ -86,7 +86,11 @@ def main():
             page.locator(".rh-days button").nth(3).click(); page.wait_for_timeout(200)
             say("un jour touché montre sa vague", [] if "sommeils" in text(".rh-top p") and "plus long" in text(".rh-key") else [text(".rh-top")])
             page.locator(".tw-sleep .col").nth(3).click(); page.wait_for_timeout(200); n = page.locator(".tw-sleep .tw-row").count()
-            say("le total du jour est celui de ses lignes", [] if n == 4 else [str(n)])
+            # Un sommeil qui passe minuit ne compte que pour sa part dans ce jour : les journées inventées suivent l'heure du test
+            mins = lambda t: int(t.split(":")[0]) * 60 + int(t.split(":")[1])
+            rows = [[mins(x) for x in t.split("\n")[0].split(" à ")] for t in page.locator(".tw-sleep .tw-row").all_inner_texts()]
+            got = sum(e - s if e > s else 1440 - s if i else e for i, (s, e) in enumerate(rows)); shown = page.locator(".tw-sleep .col").nth(3).inner_text().split("\n")[0]
+            say("le total du jour est celui de ses lignes", [] if n and abs(got - mins(shown.replace("h", ":"))) <= n else ["%s affiché, %d min dans les %d lignes" % (shown, got, n)])
             page.locator(".tw-sleep .tw-row").first.click(); page.wait_for_timeout(600)
             say("toucher un sommeil ouvre sa fiche", [] if page.locator(".sheet").count() and "ommeil" in text(".sheet h2") else ["fiche absente"])
             page.locator(".sheet .btn.ghost").first.click(); page.wait_for_timeout(500)

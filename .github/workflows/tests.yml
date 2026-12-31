@@ -41,6 +41,11 @@ jobs:
         with: { python-version: "3.12" }
       - name: Installer Playwright (WebKit)
         run: pip install playwright && python -m playwright install --with-deps webkit
+      # Deux fonctions du même nom : la seconde remplace la première sans prévenir (vu en réunissant deux branches)
+      - name: Aucune fonction définie deux fois
+        if: always()
+        run: |
+          d=$(grep -hoE '^  function [A-Za-z_$0-9]+' js/app.js | sort | uniq -d); echo "$d"; test -z "$d"
       - name: Les cinq animations, accueil et autres écrans
         run: |
           python3 tests/qa/serve.py 8765 & sleep 2
