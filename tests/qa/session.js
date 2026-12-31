@@ -1,12 +1,12 @@
 /* Gloups : une personne connectée le reste, même quand le réseau manque à l'ouverture.
-   python3 tests/qa/serve.py 8765 &  puis  node tests/qa/session.js [base] */
-const { chromium } = require("playwright");
+   python3 tests/qa/serve.py 8765 &  puis  [ENGINE=webkit] node tests/qa/session.js [base] */
+const moteur = require("playwright")[process.env.ENGINE || "chromium"];
 const BASE = process.argv[2] || "http://localhost:8765", CLE = "sb-xdyiaitqqfetcrlhtzjw-auth-token";
 let ko = 0;
 function verdict(nom, ok, vu) { if (!ok) ko++; console.log((ok ? "OK  " : "KO  ") + nom + (ok ? "" : " (vu : " + JSON.stringify(vu) + ")")); }
 
 (async () => {
-  const nav = await chromium.launch();
+  const nav = await moteur.launch();
   // panne : chemins sans réseau tant que window.__panne n'est pas vidé ; n : nombre d'échecs avant que cela passe
   async function ouvrir({ panne = "", refus = false, n = 1e9, perime = false, connu = false, hash = "" }) {
     const ctx = await nav.newContext({ viewport: { width: 393, height: 852 }, locale: "fr-FR", timezoneId: "Europe/Paris" });

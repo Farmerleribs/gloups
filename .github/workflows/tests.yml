@@ -55,6 +55,13 @@ jobs:
         run: |
           python3 tests/qa/serve.py 8767 & sleep 2
           python3 tests/qa/croissance.py --engine webkit --base http://localhost:8767
+      - name: Rester connecté, même sans réseau à l'ouverture
+        if: always()
+        run: |
+          python3 tests/qa/serve.py 8769 & sleep 2
+          mkdir -p /tmp/node && cd /tmp/node && npm init -y >/dev/null
+          npm install "playwright@$(pip show playwright | sed -n 's/^Version: //p')" >/dev/null && npx playwright install webkit
+          cd "$GITHUB_WORKSPACE" && NODE_PATH=/tmp/node/node_modules ENGINE=webkit node tests/qa/session.js http://localhost:8769
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ouverture, path: tests/qa/out, retention-days: 7 }
