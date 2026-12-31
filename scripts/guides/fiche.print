@@ -1,0 +1,9 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Fiche de suivi du nouveau-né · Gloups</title><style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;width:794px;height:1122px;padding:36px 40px;font-family:"Google Sans Flex",sans-serif;color:#1E2A24;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:25px;color:#1F4A3A}.t{display:flex;gap:18px;font-size:14px}.t span{flex:1;border-bottom:1px solid #1E2A24;padding-bottom:3px}
+table{border-collapse:collapse;width:100%;flex:1;font-size:12.5px;table-layout:fixed}th{background:#1F4A3A;color:#F7F2E8;padding:7px 4px;print-color-adjust:exact;-webkit-print-color-adjust:exact}td{border:1px solid #B9B3A4}
+.f{display:flex;align-items:center;gap:10px;font-size:12px;color:#5B655D}.f img{width:30px;height:30px;border-radius:8px}</style>
+<h1>La journée de bébé</h1><div class="t"><span>Prénom :</span><span>Date :</span><span>Poids :</span></div>
+<table><thead><tr><th>Heure<th>Sein gauche<br>(min)<th>Sein droit<br>(min)<th>Biberon<br>(ml)<th>Pipi<th>Selles<th>Dodo<br>(de … à …)<th style="width:20%">Notes</tr></thead><tbody>ROWS</tbody></table>
+<div class="t"><span>Total repas :</span><span>Couches mouillées :</span><span>Selles :</span></div>
+<div class="f"><img src="ICON" alt="">Fiche gratuite de Gloups, le carnet de bébé partagé entre parents · gloups.info/guides</div></html>
