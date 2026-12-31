@@ -618,10 +618,11 @@
       return sv("circle", { cx: s[0], cy: s[1], r: s[2], class: "wl-star", vars: { "--d": s[3] + "s", "--t": s[4] + "s" } });
     })));
   }
-  // Le bébé du logo : endormi, ou qui se réveille (yeux qui s'ouvrent, sourire)
-  function wlBaby(size, wake) {
+  // Le bébé du logo : endormi, ou qui se réveille (yeux qui s'ouvrent, sourire).
+  // Le cadre suit le visage, la mèche en dépasse ; avec round, il contient tout, aux proportions de l'icône de l'app
+  function wlBaby(size, wake, round) {
     var mouth = wake ? "M40 67.5q6 5.5 12 0" : "M42 69q4 2.5 8 0";
-    return sv("svg", { width: size, height: size, viewBox: "16 26 60 60", role: "img", "aria-label": "Gloups" },
+    return sv("svg", { width: size, height: size, viewBox: round ? "0 4 92 92" : "16 26 60 60", role: "img", "aria-label": "Gloups" },
       sv("circle", { cx: 46, cy: 57, r: 26, fill: "#F4EFE4" }),
       sv("path", { d: "M46 31c4-5 3-10-1-13", fill: "none", stroke: "#F4EFE4", "stroke-width": 3.2, "stroke-linecap": "round" }),
       sv("path", { d: "M33 56q5 4.6 10 0M49 56q5 4.6 10 0", fill: "none", stroke: "#1F4A3A", "stroke-width": 3.4, "stroke-linecap": "round", class: wake ? "wl-shut" : null }),
@@ -633,7 +634,7 @@
       sv("path", { d: mouth, fill: "none", stroke: "#1F4A3A", "stroke-width": 2.8, "stroke-linecap": "round" }));
   }
   function wlMoon() {
-    return sv("svg", { class: "wl-moon", width: 60, height: 60, viewBox: "0 0 20 20", "aria-hidden": "true" },
+    return sv("svg", { class: "wl-moon", width: 60, height: 60, viewBox: "-2.5 0 20 20", "aria-hidden": "true" },
       sv("path", { d: "M8 0a10 10 0 1 0 8 15.5a8 8 0 1 1-8-15.5z", fill: "#E9B97A" }));
   }
   function wlSlide(i) {
@@ -838,7 +839,7 @@
     if (isIOS() && wantsAppStore() && !lsGet("gloups.invite")) {
       mount(h("main", { class: "wl inapp as", "data-k": "inapp" },
         h("div", { class: "ia-body" },
-          h("span", { class: "ia-logo", "aria-hidden": "true" }, wlBaby(64)),
+          h("span", { class: "ia-logo", "aria-hidden": "true" }, wlBaby(96, false, true)),
           h("h1", { class: "ia-title", text: "Bienvenue sur Gloups" }),
           h("p", { class: "ia-text", text: "Le carnet de bébé pour toute la famille. Installez l'app iPhone, gratuite, puis connectez-vous en un tap." }),
           appStoreBadge("inapp_" + kind, true)),
@@ -852,7 +853,7 @@
     mount(h("main", { class: "wl inapp", "data-k": "inapp" },
       isIOS() ? inAppArrow() : null,
       h("div", { class: "ia-body" },
-        h("span", { class: "ia-logo", "aria-hidden": "true" }, wlBaby(64)),
+        h("span", { class: "ia-logo", "aria-hidden": "true" }, wlBaby(96, false, true)),
         h("h1", { class: "ia-title", text: "Bienvenue sur Gloups" }),
         h("p", { class: "ia-text", text: name + " ne permet ni de se connecter facilement, ni d'installer l'app. Ouvrez Gloups dans votre navigateur pour continuer" + (isIOS() ? " :" : ".") }),
         inAppGuide(kind)),
@@ -3290,7 +3291,7 @@
 
   /* ---------- Rythme, sommeil et repas des 7 derniers jours (maquettes 94, 85 et 91) ----------
      Un jour se touche : le bas de la carte montre ce jour-là, sans quitter l'écran. WK retient ce choix quand l'écran se redessine. */
-  var WK = { child: null, sleep: null, feed: null, rhythm: null, t0: null };
+  var WK = { child: null, sleep: null, feed: null, rhythm: null, t0: null, sea: 0, live: 0 };   // live : dernier moment où la vague a été touchée ou est arrivée à l'écran
   var WK_MILK = [["w", "Lait maternel", "#EDBE7E"], ["k", "Lait infantile", "#B87527"], ["u", "Lait non précisé", "#CDBB98"]];
   function sum(l) { return l.reduce(function (a, b) { return a + b; }, 0); }
   function median(l) { l = l.slice().sort(function (a, b) { return a - b; }); return l.length ? l[l.length >> 1] : 0; }
@@ -3504,7 +3505,7 @@
     var hump = function (L, m) { return L.reduce(function (a, z) { var E = (z.e - z.s) / 2 + 16, q = (m - (z.s + z.e) / 2) / E; return Math.abs(q) < 1 ? Math.max(a, (10 + Math.min(300, z.e - z.s) / 300 * 42) * Math.pow(Math.cos(q * Math.PI / 2), 0.95)) : a; }, 0); };
     var ripple = function (i) { return s.k > 0.01 ? 0 : D.hab.reduce(function (a, q) { var u = s.t - q.at - 0.42; if (u < 0 || u > 2.2) return a; var dx = Math.abs(X(i) - X(q.t / 5)); return a + 9 * Math.exp(-u * 2.6) * Math.exp(-dx * dx / 900) * Math.cos(u * 11 - dx / 6); }, 0); };
     var rip = [], ob = []; for (i = 0; i < N; i++) { y.push(0); rip.push(ripple(i)); ob.push(obs(i)); }
-    var line = function (a, i, d) { return B - a[i] - (a[i] > 0.5 ? (Math.sin(i / 21 - s.t * 1.5 + d * 0.5) * 1.7 + Math.sin(i / 9 + s.t * 0.9) * 0.7 + rip[i]) * Math.min(1, a[i] / 14) : 0); };
+    var line = function (a, i, d) { return B - a[i] - (a[i] > 0.5 ? (Math.sin(i / 21 - s.sea * 1.5 + d * 0.5) * 1.7 + Math.sin(i / 9 + s.sea * 0.9) * 0.7 + rip[i]) * Math.min(1, a[i] / 14) : 0); };
     for (d = 0; d < 7; d++) {
       var lo = y.slice(), any = D.noted[d] && s.on[d] > 0;
       if (any) for (i = 0; i < N; i++) y[i] += D.W[d][Math.min(i, 287)] * HT / ob[i] * s.on[d] * (1 - s.k) + (d === s.day && s.k ? hump(D.som[d], i * 5) * 3.1 * s.k : 0);
@@ -3520,7 +3521,7 @@
         var x = Math.max(18, Math.min(WD - 18, X(q.t / 5))), m = x / WD * 1440, slope = (Y(Math.min(1440, m + 20)) - Y(Math.max(0, m - 20))) / 9.8, k = q.at == null || s.k > 0.01 && !q.at ? 1 : Math.pow(easeIO((s.t - q.at) / 0.42), 1.5);
         var g = { x: x, l: q.l, k: k, o: o * (q.at == null ? 1 : clamp01((s.t - q.at) * 8)), yy: Math.min(Y(m, 3) - 6, B - 13) };
         g.ly = Math.min(g.yy - 17, Y(m, 13) - 6);
-        under += rhPic(q.br, x, g.yy - (1 - k) * 45, 27, Math.max(-20, Math.min(20, slope * 16)) + Math.sin(s.t * 1.7 + q.t) * 2.5, g.o);
+        under += rhPic(q.br, x, g.yy - (1 - k) * 45, 27, Math.max(-20, Math.min(20, slope * 16)) + Math.sin(s.sea * 1.7 + q.t) * 2.5, g.o);
         return g;
       });
       G.forEach(function (q, i) {
@@ -3556,7 +3557,9 @@
     var card = h("section", { class: "card rh" }, h("div", { class: "rh-top" }, h("div", null, h("span", { class: "eyebrow", text: "Rythme" }), title, sub), h("span", { class: "rh-moon", "aria-hidden": "true" })), wave,
       D.any ? h("div", { class: "rh-key" }, h("div", null, key1, hi), l2) : null, D.any ? h("div", { class: "rh-days", role: "group", "aria-label": "Un jour à la fois" }, chips) : null, D.any ? tiles : null);
     card.querySelector(".rh-moon").innerHTML = '<svg viewBox="0 0 48 48"><path d="M20 6A19 19 0 1 0 42 29 16 16 0 0 1 20 6z" fill="#E9B97A"/></svg>';
-    var day = WK.rhythm == null ? -1 : days.indexOf(WK.rhythm), want = day >= 0 ? 1 : 0, k = want, ld = 0, ldw = 0, at = 0, last = 0, raf = 0, seen = false, shown = null, io = null;
+    var day = WK.rhythm == null ? -1 : days.indexOf(WK.rhythm), want = day >= 0 ? 1 : 0, k = want, ld = 0, ldw = 0, at = 0, last = 0, raf = 0, seen = false, gone = false, shown = null, io = null;
+    // Arrivée sur l'écran : la vague se réveille. Simple rafraîchissement (chaque minute, saisie de l'autre parent) : son repos continue.
+    if (!appEl.querySelector(".rh")) WK.live = performance.now();
     if (ENTER && D.any && !calm) WK.t0 = performance.now() + 250; else if (WK.t0 == null || calm) WK.t0 = performance.now() - 60000;
     if (!D.any) {
       title.textContent = "Sa vague"; sub.textContent = "Dès le premier sommeil noté.";
@@ -3590,21 +3593,26 @@
       if (sub.textContent !== b) sub.textContent = b;
       title.style.opacity = sub.style.opacity = o.toFixed(2); tiles.style.opacity = mix.toFixed(2);
       chips.forEach(function (c, i) { c.style.opacity = t > 4 ? "" : (0.25 + 0.75 * clamp01(springIn((t - 0.3 - i * 0.3) * 1.1))).toFixed(2); });
-      svg.innerHTML = rhWave(D, { t: t, on: days.map(function (_, i) { return t > 8 ? 1 : springIn((t - 0.3 - i * 0.3) * 1.1); }), day: day, k: e, ld: ld, at: at }, W);
+      svg.innerHTML = rhWave(D, { t: t, sea: calm ? 60 : WK.sea, on: days.map(function (_, i) { return t > 8 ? 1 : springIn((t - 0.3 - i * 0.3) * 1.1); }), day: day, k: e, ld: ld, at: at }, W);
     }
-    // La vague vit tant que la carte est à l'écran : 60 images par seconde quand elle répond, 30 au repos, aucune hors de l'écran
+    // La vague vit tant que la carte est à l'écran : 60 images par seconde quand elle répond, 30 ensuite, aucune hors de l'écran.
+    // Sans toucher pendant 20 s, elle ralentit puis s'arrête (batterie) ; elle repart au toucher ou en revenant à l'écran.
+    var REST = 20000, SLOW = 3000;
     function tick(now) {
       raf = 0;
       if (!card.isConnected) { if (io) io.disconnect(); return; }
       if (!seen) return;
       var dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016, busy = k !== want || ld !== ldw || ldw || (now - WK.t0) < 7000;
+      var idle = now - WK.live - REST;
+      if (busy) idle = Math.min(idle, 0);
       if (!busy && !calm && now - last < 30) { raf = requestAnimationFrame(tick); return; }
-      last = now;
+      last = now; WK.sea += dt * (1 - easeIO(idle / SLOW));
       if (calm) { k = want; ld = ldw; } else { k += Math.sign(want - k) * Math.min(Math.abs(want - k), dt / 0.7); ld += (ldw - ld) * Math.min(1, dt * 14); if (Math.abs(ldw - ld) < 0.01) ld = ldw; }
       draw(now);
-      if (!calm) raf = requestAnimationFrame(tick);
+      if (!calm && idle < SLOW) raf = requestAnimationFrame(tick);
     }
-    function wake() { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } }
+    function wake() { WK.live = performance.now(); run(); }
+    function run() { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } }
     function touch(i) {
       track("action", "rythme_jour");
       if (want && day === i) want = 0; else { if (want && k > 0.5) { k = 0.5; shown = null; } day = i; want = 1; }
@@ -3621,7 +3629,7 @@
     var size = function (w) { W = w; svg.setAttribute("viewBox", "0 0 " + w + " 270"); };
     size(W); chipsOn(); draw(performance.now());
     if (window.ResizeObserver) new ResizeObserver(function () { var w = wave.clientWidth; if (w && Math.abs(w - W) > 0.5) { size(w); draw(performance.now()); } }).observe(wave);
-    if (window.IntersectionObserver) { io = new IntersectionObserver(function (l) { seen = l[l.length - 1].isIntersecting; if (seen) wake(); }); io.observe(wave); } else { seen = true; wake(); }
+    if (window.IntersectionObserver) { io = new IntersectionObserver(function (l) { seen = l[l.length - 1].isIntersecting; if (!seen) gone = true; else if (gone) wake(); else run(); }); io.observe(wave); } else { seen = true; wake(); }
     return card;
   }
 
@@ -6456,6 +6464,7 @@
     if (!vis) flushUsage();
     if (S.channel && S.sync === "ok") { try { vis ? S.channel.track({ at: new Date().toISOString() }) : S.channel.untrack(); } catch (e) { /* rien */ } }
     if (vis && S.bootErr) { retryBoot(); return; }
+    if (vis) WK.live = performance.now();   // de retour dans l'app : la vague du rythme, au repos, repart
     if (vis && S.user) { if (S.sync === "off" && S.family) subscribe(); refresh(); if (Date.now() - lastPing > 30 * 60000) ping(); }
   });
   window.addEventListener("offline", function () { S.sync = "off"; S.online = {}; paintPresence(); });
