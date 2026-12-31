@@ -737,10 +737,10 @@ def run_all(d, rv):
     # 9 bis. v0.19.0 : poids et température au journal, tendances touchables, Rythme au choix
     def jliste():
         d.open("qa=auth", "#/journal"); d.tap(".seg button:first-child"); ready(d, ".seg.mini button:last-child"); d.tap(".seg.mini button:last-child")
-    S("Journal : poids et température en liste", jliste, lambda c: [] if js("document.querySelectorAll('main .item.meas').length") >= 2 and "4,12" in (js("__qa.text('main .item.meas[data-kind=weight_g] .mval')") or "") else "Mesures absentes du journal (%s)" % js("__qa.text('main .list')"), wait=1500)
-    S("Journal : toucher la température", lambda: d.tap('main .item.meas[data-kind="temp_dc"]'), lambda c: [] if d.exists(".sheet input") and "Température" in (js("__qa.text('.sheet h2')") or "") else "La fiche Température ne s'ouvre pas", wait=900)
+    S("Journal : poids et température en liste", jliste, lambda c: [] if js("document.querySelectorAll('main .item[data-type=meas]').length") >= 2 and "4,12" in (js("__qa.text('main .item[data-kind=weight_g] .jl-v')") or "") else "Mesures absentes du journal (%s)" % js("__qa.text('main .list')"), wait=1500)
+    S("Journal : toucher la température", lambda: d.tap('main .item[data-kind="temp_dc"]'), lambda c: [] if d.exists(".sheet input") and "Température" in (js("__qa.text('.sheet h2')") or "") else "La fiche Température ne s'ouvre pas", wait=900)
     S("Température : corriger et enregistrer", lambda: (js("(function(){var i=document.querySelector('.sheet input'); i.value='37,8'; i.dispatchEvent(new Event('input')); return 1;})()"), press(d, ".sheet .edit-acts .btn.primary")),
-      lambda c: [] if "37,8" in (js("__qa.text('main .item.meas[data-kind=temp_dc] .mval')") or "") else "La température n'a pas été modifiée (%s)" % js("__qa.text('.toast')"), wait=1200)
+      lambda c: [] if "37,8" in (js("__qa.text('main .item[data-kind=temp_dc] .jl-v')") or "") else "La température n'a pas été modifiée (%s)" % js("__qa.text('.toast')"), wait=1200)
     S("Journal : frise avec les mesures", lambda: d.tap(".seg.mini button:first-child"), lambda c: [] if d.exists(".tl-ev.tl-c3.sante") else "Mesures absentes de la frise", wait=900)
     # Notes au journal : visibles dans la frise (non cachées par une mesure), en carte sous la frise, en semaine et en mois
     S("Journal : note lisible dans la frise", None, lambda c: [] if js("(function(){var n=Array.prototype.find.call(document.querySelectorAll('.tl-ev.tl-c3.neutre'), function(x){return /boutons/.test(x.textContent);}); if(!n) return 0; n.scrollIntoView({block:'center'}); var r=n.getBoundingClientRect(), x=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return n.contains(x) && /boutons/.test(n.textContent) ? 1 : 0;})()") else "Note absente ou cachée dans la frise", wait=300)
@@ -764,10 +764,9 @@ def run_all(d, rv):
     S("Détail : passer à « Toutes »", lambda: d.tap(".sheet .det-seg button:last-child"), lambda c: [] if "Couches ·" in (js("__qa.text('.sheet h2')") or "") else "Le filtre ne change pas la liste (%s)" % js("__qa.text('.sheet h2')"), wait=700)
     S("Tendances : total du sommeil", lambda: (press(d, ".sheet .row .btn.ghost"), ready(d, ".chart .avg.sommeil"), d.tap(".chart .avg.sommeil")), lambda c: [] if "7 jours" in (js("__qa.text('.sheet h2')") or "") and d.exists(".sheet .det-stats") else "Le détail des 7 jours ne s'ouvre pas", wait=900, ignore=("La fiche défile",))
     S("Couches : vue « Toutes »", lambda: (press(d, ".sheet .row .btn.ghost"), ready(d, ".tr-seg button:last-child"), d.tap(".tr-seg button:last-child")), lambda c: [] if d.exists(".bars .fill.deux") and d.exists(".bars .fill.couche") else "Barres empilées absentes", wait=900)
-    for v, sel, nom in (("horloge", ".rh-clock", "Horloge"), ("heures", ".rh-hbars", "Heures"), ("siestes", ".rh-naps", "Siestes"), ("frise", ".rhythm .rrow", "Frise")):
-        S("Rythme : vue %s" % nom, lambda v=v: d.tap(".rh-seg button:nth-child(%d)" % (["frise", "horloge", "heures", "siestes"].index(v) + 1)),
-          lambda c, sel=sel, nom=nom: [] if d.exists(sel) else "La vue %s ne s'affiche pas" % nom, wait=900)
-    S("Rythme : toucher un jour ouvre le journal", lambda: d.tap(".rhythm .rrow:nth-child(5)"), lambda c: [] if c.get("hash") == "#/journal" else "Le journal ne s'ouvre pas (%s)" % c.get("hash"), wait=1200)
+    S("Rythme : toucher un jour montre sa vague", lambda: d.tap(".rh-days button:nth-child(5)"), lambda c: [] if "sommeil" in (js("__qa.text('.rh-top p')") or "") and d.exists('.rh-days [aria-pressed="true"]') else "La vague du jour ne s'affiche pas (%s)" % js("__qa.text('.rh-top')"), wait=1600)
+    S("Sommeil : toucher un jour le détaille", lambda: (js("document.querySelector('.tw-sleep .col').scrollIntoView({block:'center'}) || 1"), d.wait(300), d.tap(".tw-sleep .col:nth-of-type(5)")), lambda c: [] if d.exists(".tw-sleep .tw-row") else "Le détail du sommeil ne s'affiche pas", wait=900)
+    S("Repas : toucher un jour le détaille", lambda: (js("document.querySelector('.tw-feed .col').scrollIntoView({block:'center'}) || 1"), d.wait(300), d.tap(".tw-feed .col:nth-of-type(5)")), lambda c: [] if "ml" in (js("__qa.text('.tw-feed .tw-row')") or "") + (js("__qa.text('.tw-feed .tw-rows')") or "") else "Le détail des repas ne s'affiche pas", wait=900)
 
     # Google Agenda : première connexion depuis l'app iPhone (extensions natives simulées)
     gbtn = ".gc-intro .btn.primary"

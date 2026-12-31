@@ -273,10 +273,6 @@ html.fab-open, html.fab-open body { overflow: hidden; }
 .strip .dot-feed { position: absolute; top: 1px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #A8661A; }
 .strip .dot-diaper { position: absolute; bottom: 1px; width: 8px; height: 8px; margin-left: -4px; border-radius: 2px; background: #2B7262; }
 .strip .now { position: absolute; top: 4px; bottom: 4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
-.strip.compact { height: 18px; flex: 1; min-width: 0; }
-.strip.compact .bar, .strip.compact .seg-sleep { top: 0; height: 18px; }
-.strip.compact .dot-feed { top: 6px; width: 6px; height: 6px; margin-left: -3px; }
-.strip.compact .now { top: 0; bottom: 0; }
 .axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: #3C463F; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -322,11 +318,6 @@ html.fab-open, html.fab-open body { overflow: hidden; }
 .stats b { font-size: 19px; font-weight: 650; letter-spacing: -0.02em; white-space: nowrap; }
 .stats span { font-size: 11.5px; color: var(--muted); }
 
-.rhythm { display: flex; flex-direction: column; gap: 7px; }
-.rrow { display: flex; align-items: center; gap: 8px; }
-.rrow .d { width: 30px; flex: none; font-size: 11px; font-weight: 650; color: #4C564F; }
-.rhythm-x { padding-left: 38px; }
-.rhythm-x .axis { font-size: 10.5px; }
 .wchart { position: relative; height: 130px; }
 .wsvg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .wdot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; padding: 0; border-radius: 50%; background: var(--card); border: 2px solid #2E5D94; cursor: pointer; z-index: 2; -webkit-tap-highlight-color: transparent; }
@@ -366,31 +357,81 @@ button.item:active { background: rgba(30,42,36,.04); }
 .det-stats b { font-size: 17px; }
 .det-g .list { background: var(--card); border-radius: 16px; padding: 0 12px; }
 .det-gh { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--muted); margin: 6px 4px 6px; }
-/* Rythme : quatre vues */
-.rh .rh-seg button { min-height: 36px; font-size: 13px; }
-.rh-body .rhythm { gap: 0; }
-.rh-body { display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
-.rh-note { margin: 0; }
-button.rrow { width: 100%; border: 0; padding: 6px 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-button.rrow:active { opacity: .7; }
-.rh-clock { width: 100%; max-width: 300px; margin: 0 auto; display: block; }
-.rh-k { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-top: 4px; }
-.rh-hbars { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; height: 96px; align-items: end; }
-.rh-hbars span { display: block; border-radius: 3px 3px 1px 1px; }
-.rh-hbars .s { background: #5A50A0; }
-.rh-hbars .f { background: #A8661A; }
-.rh-hbars + .rh-k + .rh-hbars { height: 44px; }
-.rh-hbars.rise span { transform-origin: bottom; animation: gl-grow-y .5s cubic-bezier(.34,1.3,.64,1) both; animation-delay: calc(var(--i, 0) * 18ms); }
-.rh-ax { font-size: 10.5px; }
-.rh-stats div { background: var(--sommeil-bg); border-radius: 14px; padding: 8px 10px; }
-.rh-stats b { font-size: 17px; color: var(--sommeil); }
-.rh-naps { display: flex; gap: 8px; height: 150px; align-items: stretch; }
-.rh-ncol { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; border: 0; padding: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.rh-ncol:active { opacity: .7; }
-.rh-nstack { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; }
-.rh-nstack span { display: block; border-radius: 3px; background: #5A50A0; opacity: .4; }
-.rh-nstack span.on { opacity: 1; }
-.rh-ncol .d { font-size: 11px; font-weight: 650; color: var(--muted); text-align: center; }
+/* Sommeil et repas : un jour se touche, le bas de la carte le détaille (js/app.js, weekCard ; maquettes 85 et 91) */
+.tw-lg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.tw-lg span { display: inline-flex; align-items: center; gap: 6px; }
+.tw-lg i, .tw-ty i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.tw-lg .sq { border-radius: 3px; }
+.tw-lg .ring { width: 12px; height: 12px; border: 2.5px solid #5E3608; }
+.tw-bars { position: relative; display: flex; height: 152px; margin: 12px 0 0; border-bottom: 1.5px solid var(--line); }
+.tw-bars.dots { height: 165.5px; margin: 18px 30px 0 0; }
+.tw-bars .col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; border: 0; padding: 0 3.5px; margin: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tw-bars .col > b { font-size: 11.5px; line-height: 1.25; font-weight: 700; text-align: center; letter-spacing: -.02em; margin: 0 -3px 4px; white-space: nowrap; font-variant-numeric: tabular-nums; transition: opacity .2s ease; }
+.tw-bars .stk { flex: none; display: flex; flex-direction: column-reverse; border-radius: 9px 9px 0 0; overflow: hidden; transform-origin: bottom; transition: opacity .2s ease, transform .12s ease; }
+.tw-bars .stk i { display: block; min-height: 0; }
+.tw-bars .col:active .stk { transform: scaleX(.92); }
+.tw-bars .col:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+.tw-bars .col.off > b, .tw-bars .col.off .stk { opacity: .38; }
+.tw-bars .band { position: absolute; left: 0; right: 0; border-radius: 6px; background: rgba(90,80,160,.12); }
+.tw-bars .dot { position: absolute; left: 50%; width: 25px; height: 25px; margin: 0 0 -12.5px -12.5px; border-radius: 50%; border: 2.5px solid #5E3608; background: var(--card); color: #5E3608; font-size: 12px; line-height: 20px; font-weight: 750; text-align: center; z-index: 2; font-variant-numeric: tabular-nums; transition: color .2s ease, border-color .2s ease; }
+.tw-bars .col.off .dot { color: #A8937C; border-color: #C3B3A0; }
+.tw-n { position: absolute; inset: 0; pointer-events: none; }
+.tw-n svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 1; }
+.tw-n path { fill: none; stroke: #5E3608; stroke-width: 2.5; stroke-linejoin: round; }
+.tw-n .tick { position: absolute; left: calc(100% + 4px); width: 26px; margin-bottom: -7px; text-align: right; font-size: 12px; line-height: 14px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tw-x { display: flex; margin-top: -4px; font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; }
+.tw-x.dots { margin-right: 30px; }
+.tw-x span { flex: 1; min-width: 0; padding: 4px 0; cursor: pointer; }
+.tw-x .on { font-weight: 750; color: var(--sommeil); }
+.tw-feed .tw-x .on { color: var(--repas); }
+.tw-low { display: flex; flex-direction: column; gap: 10px; }
+.tw-low.tw-in { animation: tw-in .28s ease-out; }
+@keyframes tw-in { from { opacity: 0; transform: translateY(6px); } }
+.tw-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tw-tiles div { background: var(--bg); border-radius: 14px; padding: 10px 10px 9px; min-width: 0; font-size: 12px; line-height: 1.25; color: var(--muted); }
+.tw-tiles b { display: block; font-size: 18px; letter-spacing: -.03em; font-weight: 700; margin-bottom: 2px; white-space: nowrap; color: var(--sommeil); }
+.tw-feed .tw-tiles b { color: var(--repas); }
+.tw-ty { display: flex; align-items: center; gap: 6px; font-size: 13.5px; }
+.tw-ty b { margin-left: auto; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.tw-ty em { font-style: normal; min-width: 40px; text-align: right; font-size: 13px; color: var(--muted); }
+.tw-ty em:empty { display: none; }
+.tw-dh b { font-size: 16px; font-weight: 700; }
+.tw-dh .small { text-align: right; }
+.tw-rows { display: flex; flex-direction: column; margin: -4px 0; }
+.tw-row { display: flex; align-items: center; gap: 10px; min-height: 44px; border: 0; padding: 0; background: transparent; font: inherit; color: inherit; text-align: left; -webkit-tap-highlight-color: transparent; }
+button.tw-row:active { opacity: .6; }
+.tw-row .t { width: 100px; flex: none; font-size: 13.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tw-rows.feed .t { width: 42px; }
+.tw-row .z { flex: 1; min-width: 0; height: 22px; display: flex; border-radius: 11px; overflow: hidden; }
+.tw-row .z i { height: 100%; }
+.tw-row .z i:last-child { border-radius: 0 11px 11px 0; } .tw-row .z i:only-child { border-radius: 11px; }
+.tw-row .v { min-width: 58px; flex: none; text-align: right; font-size: 13.5px; font-weight: 700; color: var(--sommeil); white-space: nowrap; }
+.tw-rows.feed .v { color: var(--repas); }
+/* Rythme : la vague (rhythmCard ; maquette 94) */
+.rh { background: var(--green); color: #F4EFE4; padding: 18px 16px 16px; gap: 0; overflow: hidden; }
+.rh-top { display: flex; justify-content: space-between; align-items: flex-start; height: 72px; }
+.rh-top > div { min-width: 0; flex: 1; }
+.rh-top .eyebrow { display: block; color: #A9BDB1; font-size: 12px; margin-bottom: 4px; }
+.rh-top h2 { font-size: 21px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.rh-top p { font-size: 15px; color: #C6D3CB; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rh-moon svg { width: 34px; height: 34px; display: block; }
+.rh-wave { position: relative; margin: 0 -16px; height: 270px; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.rh-wave svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; font-variant-numeric: tabular-nums; }
+.rh-wave.empty { height: 120px; margin-bottom: -16px; }
+.rh-key { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; min-height: 52px; font-size: 13.5px; line-height: 1.25; color: #E6EDE8; }
+.rh-key div { display: flex; align-items: center; gap: 10px; }
+.rh-key svg { width: 26px; height: 26px; flex: none; } .rh-key div:first-child svg { height: 16px; }
+.rh-days { display: flex; gap: 5px; margin: 0 -6px; }
+.rh-days button { flex: 1; min-width: 0; min-height: 44px; border: 0; border-radius: 12px; padding: 6px 0; background: #2B5747; color: #E6EDE8; font: inherit; font-size: 12.5px; line-height: 1.3; font-weight: 700; cursor: pointer; transition: background-color .2s ease, color .2s ease, transform .12s ease; -webkit-tap-highlight-color: transparent; }
+.rh-days button:active { transform: scale(.94); }
+.rh-days button[aria-pressed="true"] { background: #F4EFE4; color: var(--green); }
+.rh-days button:focus-visible, .rh-wave:focus-visible { outline-color: #E9B97A; }
+.rh-days i { display: block; width: 24px; height: 8px; border-radius: 4px; margin: 0 auto 5px; }
+.rh-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.rh-tiles div { background: #2B5747; border-radius: 14px; padding: 11px 10px 10px; min-width: 0; font-size: 12.5px; line-height: 1.25; color: #C6D3CB; }
+.rh-tiles b { display: block; font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 3px; white-space: nowrap; color: var(--card); }
+.rh-tiles .s b { color: #CFC8F5; } .rh-tiles .f b { color: #E9B97A; }
+@media (max-width: 350px) { .tw-bars .col > b { font-size: 10px; } .tw-tiles b { font-size: 16px; } .rh-tiles b { font-size: 17.5px; } .tw-tiles div, .rh-tiles div { padding-left: 8px; padding-right: 6px; } .tw-row .t { width: 96px; font-size: 13px; } }
 .wempty { position: absolute; left: 0; right: 0; top: 46px; text-align: center; font-size: 13px; color: var(--muted); }
 
 /* Journal : jours et frise verticale */
@@ -493,7 +534,7 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .swipe.armed .swipe-bg, .swipe.gone .swipe-bg { background: #B04A3A; }
 .swipe.gone { height: 0 !important; border-bottom-color: transparent; }
 
-/* 5 bis. Accueil : le journal du jour, par périodes d'éveil et de sommeil (js/app.js, homeJournal ; maquette 63).
+/* 5 bis. Le journal, par périodes d'éveil et de sommeil (js/app.js, journalList ; maquette 63) : accueil et onglet Journal, en liste.
    Une saisie = une ligne de 38 px ; toutes les heures dans une colonne, avec le même écart entre elles, sommeils compris. */
 .jl { --lune: #FFFDF8; margin-top: 2px; }
 .jl-h { flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; max-height: 40px; margin-top: 9px; padding: 0 4px 1px 0; overflow: hidden; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; transition: max-height .28s cubic-bezier(.2,.8,.2,1), margin .28s cubic-bezier(.2,.8,.2,1), opacity .15s ease; }
@@ -525,6 +566,10 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .jl-v small { margin-left: 1.3px; font-size: 12.5px; font-weight: 600; }
 .jl .item[data-type^="feed"] .jl-v { color: var(--repas); }
 .jl .item[data-type="cry"] .jl-v { color: var(--pleurs); }
+.jl .item[data-type="meas"] { cursor: pointer; }
+.jl .item[data-type="meas"]:active { background: rgba(30,42,36,.04); border-radius: 10px; }
+.jl .item[data-type="meas"] .jl-v { color: var(--sante); }
+.jl .item.hot .jl-v { color: var(--pleurs); }
 .jl .item .has-pic { margin: 0; padding: 0 2px; opacity: 1; }
 
 /* Sommeil fini : une zone lilas, remplie à la durée (pleine à 4 h), la lune étirée sur toute sa hauteur. En cours : une ligne, avec un point qui clignote */
@@ -550,12 +595,22 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .jl-s + .jl-s { margin-top: 6px; }
 .jl-on + .jl-s { margin-top: 3px; }
 .jl > .jl-h:first-child { margin-top: 0; }
-/* On supprime un sommeil (les deux éveils n'en font plus qu'un) ou la seule saisie d'un éveil : le titre se referme avec la ligne */
-.jl-r:not(.jl-s):not(.jl-on) + .jl-s.gone + .jl-h { max-height: 0; margin-top: 0; padding-bottom: 0; opacity: 0; }
-.jl-h:has(+ .jl-r.gone + .jl-s) { max-height: 0; margin-top: 0; padding-bottom: 0; opacity: 0; }
+/* Accueil : la veille, sous le même intitulé que « Aujourd'hui » */
+.jl-day { margin: 18px 0 2px; }
+.jl-day:first-child { margin-top: 4px; }
+.jl-day + .jl-h { margin-top: 5px; }
+.jl-day + .jl-s { margin-top: 6px; }
+/* Onglet Journal : les rendez-vous du jour, au-dessus du reste */
+.jl-a { margin: 3px -8px 0; border-radius: 12px; overflow: hidden; }
+.jl-a > .item { padding: 0 12px 0 8px; background: #E6EDF6; }
+.jl-a > .item:active { background: #D9E4F1; }
+.jl-a .when, .jl .jl-a .what b { color: #264F80; }
+/* On supprime un sommeil (les deux éveils n'en font plus qu'un) ou la seule saisie d'un éveil : le titre se referme avec la ligne, « Hier » reste */
+.jl-r:not(.jl-s):not(.jl-on) + .jl-s.gone + .jl-h, .jl-r:not(.jl-s):not(.jl-on) + .jl-s.gone + .jl-day + .jl-h { max-height: 0; margin-top: 0; padding-bottom: 0; opacity: 0; }
+.jl-h:has(+ .jl-r.gone + .jl-s), .jl-h:has(+ .jl-r.gone + .jl-day + .jl-s) { max-height: 0; margin-top: 0; padding-bottom: 0; opacity: 0; }
 
 /* Saisies faites pendant un sommeil (maquette 74) : la lune s'étire, puis s'ouvre vers la droite pour les accueillir. Une seule forme claire : la
-   capsule de la lune, son ouverture (--r : sa largeur, homeFit) et l'angle arrondi qui les relie. Une saisie tient dans les 70 px d'un sommeil
+   capsule de la lune, son ouverture (--r : sa largeur, journalFit) et l'angle arrondi qui les relie. Une saisie tient dans les 70 px d'un sommeil
    ordinaire, chaque saisie de plus en ajoute 38 : l'écart entre les deux heures du sommeil reste un multiple de 38 */
 .jl-g > .item { grid-template-rows: var(--top, 35px) auto; padding-bottom: 3px; }
 .jl-g > .item > .what { grid-area: 1 / 3; }
@@ -621,8 +676,9 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .jl-g.gone > .swipe-bg { animation: gl-fade-out .12s ease .18s forwards; }
 .jl .jl-in { animation: gl-fade .3s ease; }
 
-/* La bande se remplit en arrivant sur l'accueil, et pour un sommeil qu'on vient de noter ; une saisie qu'on vient de faire se déplie à sa place */
-.jl.enter .item::before { animation: gl-grow-x .8s cubic-bezier(.2,.8,.2,1) .15s both; }
+/* La bande se remplit en arrivant sur l'écran, et pour un sommeil qu'on vient de noter ; une saisie qu'on vient de faire se déplie à sa place.
+   --in : depuis quand la liste arrive, quand elle est redessinée en plein mouvement */
+.jl.enter .item::before { animation: gl-grow-x .8s cubic-bezier(.2,.8,.2,1) calc(.15s + var(--in, 0ms)) both; }
 .jl .item.fresh::before { animation: gl-grow-x .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.25s + var(--age, 0ms)); }
 .jl .item.fresh { border-radius: inherit; animation-name: gl-fresh-row; }
 .jl-s > .item.fresh { --rh: 70px; --flash: #D6CFF4; }
@@ -637,7 +693,7 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 }
 /* En même temps, la lune s'étire depuis son rond (gl-lune), puis s'ouvre vers la droite (gl-ouvre) en découvrant ses saisies ; leurs pictogrammes
    éclosent l'un après l'autre. --d : le départ ; .open : une saisie arrive dans un sommeil déjà affiché, sa lune remonte et s'ouvre aussitôt */
-.jl.enter { --d: .15s; }
+.jl.enter { --d: calc(.15s + var(--in, 0ms)); }
 .jl-s > .item.fresh { --d: calc(.25s + var(--age, 0ms)); }
 .jl-g.open { --d: calc(var(--open, 0ms) - .13s); }
 .jl-s > .item > .jl-pic { --haut: calc(50% - 14px); --bas: calc(50% - 14px); }
@@ -683,6 +739,10 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 
 /* 6. Tendances */
 .bars.rise .stk { transform-origin: bottom center; animation: gl-grow-y .6s cubic-bezier(.34,1.3,.64,1) both; animation-delay: calc(120ms + var(--i, 0) * 55ms); }
+.tw-bars.rise .stk { animation: gl-grow-y .6s cubic-bezier(.34,1.3,.64,1) both; animation-delay: calc(120ms + var(--i, 0) * 55ms); }
+.tw-bars.rise .dot, .tw-bars.rise .col > b { animation: tw-fade .4s ease .75s both; }
+.tw-bars.rise .tw-n svg { animation: gl-wipe .8s cubic-bezier(.4,0,.2,1) .5s both; }
+@keyframes tw-fade { from { opacity: 0; } }
 .wchart.rise .wsvg, .gchart.rise .wsvg { animation: gl-wipe 1s cubic-bezier(.4,0,.2,1) .2s both; }
 .wchart.rise .wdot, .gchart.rise .wdot { animation: gl-dot-pop .45s cubic-bezier(.34,1.56,.64,1) .9s both; }
 
