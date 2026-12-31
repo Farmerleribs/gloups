@@ -81,7 +81,7 @@
     events.push(ev("ob1", "feed.bottle", 45, 45, { ml: 150, milk: "formula", brand: "Infantile AR" }));
   }
   if (has("empty")) events = [];
-  if (window.GLOUPS_QA) events = window.GLOUPS_QA.events;   // saisies et rôle choisis par un essai (journal.py)
+  if (window.GLOUPS_QA) events = window.GLOUPS_QA.events;   // saisies, mesures, rendez-vous et rôle choisis par un essai (journal.py)
   // Mesures : poids et températures (une à 38,2 °C il y a 2 jours, une ce matin)
   var mz = function (id, kind, value, m, method, by) { return { id: id, family_id: F, child_id: CH, kind: kind, value: value, method: method, measured_at: iso(m), created_by: by || U }; };
   var MEAS = has("empty") ? [] : [
@@ -98,6 +98,7 @@
     { id: "ap1", family_id: F, child_id: CH, title: "Pédiatre", kind: "pediatre", starts_at: fut(60 * 26), ends_at: fut(60 * 26 + 30), location: "Cabinet du Dr Martin", notes: "Carnet de santé", reminders: ["veille", "1h"] },
     { id: "ap3", family_id: F, child_id: null, title: "Vaccins 2 mois", kind: "vaccin", starts_at: fut(60 * 24 * 12), ends_at: null, location: "PMI", notes: null, reminders: [] }
   ];
+  if (window.GLOUPS_QA) { MEAS = window.GLOUPS_QA.meas || []; APPTS = window.GLOUPS_QA.appts || []; }
   var CHILDREN = has("empty") ? [] : [
     { id: CH, family_id: F, first_name: "Auguste", color: "#2B7262", birth_date: new Date(NOW - (has("dixans") ? 3650 : has("pesees") ? 28 : has("div5") ? 150 : has("div14") ? 112 : 30) * 864e5).toISOString().slice(0, 10), due_date: null, sex: SEX },
     { id: CH2, family_id: F, first_name: "Jules", color: "#5A50A0", birth_date: new Date(NOW - 30 * 864e5).toISOString().slice(0, 10), due_date: null }

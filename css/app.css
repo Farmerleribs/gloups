@@ -493,7 +493,7 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .swipe.armed .swipe-bg, .swipe.gone .swipe-bg { background: #B04A3A; }
 .swipe.gone { height: 0 !important; border-bottom-color: transparent; }
 
-/* 5 bis. Accueil : le journal du jour, par périodes d'éveil et de sommeil (js/app.js, homeJournal ; maquette 63).
+/* 5 bis. Le journal, par périodes d'éveil et de sommeil (js/app.js, journalList ; maquette 63) : accueil et onglet Journal, en liste.
    Une saisie = une ligne de 38 px ; toutes les heures dans une colonne, avec le même écart entre elles, sommeils compris. */
 .jl { --lune: #FFFDF8; margin-top: 2px; }
 .jl-h { flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; max-height: 40px; margin-top: 9px; padding: 0 4px 1px 0; overflow: hidden; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; transition: max-height .28s cubic-bezier(.2,.8,.2,1), margin .28s cubic-bezier(.2,.8,.2,1), opacity .15s ease; }
@@ -525,6 +525,10 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .jl-v small { margin-left: 1.3px; font-size: 12.5px; font-weight: 600; }
 .jl .item[data-type^="feed"] .jl-v { color: var(--repas); }
 .jl .item[data-type="cry"] .jl-v { color: var(--pleurs); }
+.jl .item[data-type="meas"] { cursor: pointer; }
+.jl .item[data-type="meas"]:active { background: rgba(30,42,36,.04); border-radius: 10px; }
+.jl .item[data-type="meas"] .jl-v { color: var(--sante); }
+.jl .item.hot .jl-v { color: var(--pleurs); }
 .jl .item .has-pic { margin: 0; padding: 0 2px; opacity: 1; }
 
 /* Sommeil fini : une zone lilas, remplie à la durée (pleine à 4 h), la lune étirée sur toute sa hauteur. En cours : une ligne, avec un point qui clignote */
@@ -550,12 +554,22 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .jl-s + .jl-s { margin-top: 6px; }
 .jl-on + .jl-s { margin-top: 3px; }
 .jl > .jl-h:first-child { margin-top: 0; }
-/* On supprime un sommeil (les deux éveils n'en font plus qu'un) ou la seule saisie d'un éveil : le titre se referme avec la ligne */
-.jl-r:not(.jl-s):not(.jl-on) + .jl-s.gone + .jl-h { max-height: 0; margin-top: 0; padding-bottom: 0; opacity: 0; }
-.jl-h:has(+ .jl-r.gone + .jl-s) { max-height: 0; margin-top: 0; padding-bottom: 0; opacity: 0; }
+/* Accueil : la veille, sous le même intitulé que « Aujourd'hui » */
+.jl-day { margin: 18px 0 2px; }
+.jl-day:first-child { margin-top: 4px; }
+.jl-day + .jl-h { margin-top: 5px; }
+.jl-day + .jl-s { margin-top: 6px; }
+/* Onglet Journal : les rendez-vous du jour, au-dessus du reste */
+.jl-a { margin: 3px -8px 0; border-radius: 12px; overflow: hidden; }
+.jl-a > .item { padding: 0 12px 0 8px; background: #E6EDF6; }
+.jl-a > .item:active { background: #D9E4F1; }
+.jl-a .when, .jl .jl-a .what b { color: #264F80; }
+/* On supprime un sommeil (les deux éveils n'en font plus qu'un) ou la seule saisie d'un éveil : le titre se referme avec la ligne, « Hier » reste */
+.jl-r:not(.jl-s):not(.jl-on) + .jl-s.gone + .jl-h, .jl-r:not(.jl-s):not(.jl-on) + .jl-s.gone + .jl-day + .jl-h { max-height: 0; margin-top: 0; padding-bottom: 0; opacity: 0; }
+.jl-h:has(+ .jl-r.gone + .jl-s), .jl-h:has(+ .jl-r.gone + .jl-day + .jl-s) { max-height: 0; margin-top: 0; padding-bottom: 0; opacity: 0; }
 
 /* Saisies faites pendant un sommeil (maquette 74) : la lune s'étire, puis s'ouvre vers la droite pour les accueillir. Une seule forme claire : la
-   capsule de la lune, son ouverture (--r : sa largeur, homeFit) et l'angle arrondi qui les relie. Une saisie tient dans les 70 px d'un sommeil
+   capsule de la lune, son ouverture (--r : sa largeur, journalFit) et l'angle arrondi qui les relie. Une saisie tient dans les 70 px d'un sommeil
    ordinaire, chaque saisie de plus en ajoute 38 : l'écart entre les deux heures du sommeil reste un multiple de 38 */
 .jl-g > .item { grid-template-rows: var(--top, 35px) auto; padding-bottom: 3px; }
 .jl-g > .item > .what { grid-area: 1 / 3; }
@@ -621,8 +635,9 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 .jl-g.gone > .swipe-bg { animation: gl-fade-out .12s ease .18s forwards; }
 .jl .jl-in { animation: gl-fade .3s ease; }
 
-/* La bande se remplit en arrivant sur l'accueil, et pour un sommeil qu'on vient de noter ; une saisie qu'on vient de faire se déplie à sa place */
-.jl.enter .item::before { animation: gl-grow-x .8s cubic-bezier(.2,.8,.2,1) .15s both; }
+/* La bande se remplit en arrivant sur l'écran, et pour un sommeil qu'on vient de noter ; une saisie qu'on vient de faire se déplie à sa place.
+   --in : depuis quand la liste arrive, quand elle est redessinée en plein mouvement */
+.jl.enter .item::before { animation: gl-grow-x .8s cubic-bezier(.2,.8,.2,1) calc(.15s + var(--in, 0ms)) both; }
 .jl .item.fresh::before { animation: gl-grow-x .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.25s + var(--age, 0ms)); }
 .jl .item.fresh { border-radius: inherit; animation-name: gl-fresh-row; }
 .jl-s > .item.fresh { --rh: 70px; --flash: #D6CFF4; }
@@ -637,7 +652,7 @@ main.screen.enter-fade { animation: gl-fade .25s ease both; }
 }
 /* En même temps, la lune s'étire depuis son rond (gl-lune), puis s'ouvre vers la droite (gl-ouvre) en découvrant ses saisies ; leurs pictogrammes
    éclosent l'un après l'autre. --d : le départ ; .open : une saisie arrive dans un sommeil déjà affiché, sa lune remonte et s'ouvre aussitôt */
-.jl.enter { --d: .15s; }
+.jl.enter { --d: calc(.15s + var(--in, 0ms)); }
 .jl-s > .item.fresh { --d: calc(.25s + var(--age, 0ms)); }
 .jl-g.open { --d: calc(var(--open, 0ms) - .13s); }
 .jl-s > .item > .jl-pic { --haut: calc(50% - 14px); --bas: calc(50% - 14px); }
