@@ -38,7 +38,7 @@ PAGE = """<!doctype html>
 {corps}
 <aside class="card green essai">
 <h2 class="title-m">Notez tout ça en un geste</h2>
-<p>Gloups est le carnet de bébé partagé entre les deux parents : tétées, biberons, siestes et couches. L'app est gratuite et sans publicité.</p>
+<p>Gloups est le carnet de bébé : tétées, biberons, siestes et couches. L'app est gratuite, sans publicité, et se partage avec l'autre parent.</p>
 <p class="row wrap"><a class="as-badge" href="{app}"><img src="../icons/app-store-fr.svg" alt="Télécharger dans l'App Store" width="152" height="48"></a>
 <a class="btn light" href="../?src=guide">Android ou ordinateur</a></p>
 </aside>
@@ -74,7 +74,7 @@ def main():
             ld = {"@context": "https://schema.org", "@graph": [{k: v for k, v in ld.items() if k != "@context"},
                   {"@type": "MobileApplication", "name": "Gloups", "operatingSystem": "iOS, Android (navigateur)", "applicationCategory": "HealthApplication",
                    "inLanguage": "fr", "url": SITE, "installUrl": APP, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
-                   "description": "Carnet de bébé partagé entre parents : tétées, biberons, siestes et couches. Gratuit et sans publicité."}]}
+                   "description": "Le carnet de bébé : tétées, biberons, siestes et couches. Gratuit et sans publicité."}]}
         e = lambda k: html.escape(g[k], quote=True)
         out = PAGE.format(titre=e("titre"), description=e("description"), h1=html.escape(g["h1"]), url=url, site=SITE, app=APP,
                           ld=json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c"), corps=g["corps"],
@@ -87,7 +87,7 @@ def main():
     corps = "".join(f"  <url><loc>{u}</loc><lastmod>{m}</lastmod></url>\n" for u, m in urls)
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + corps + "</urlset>\n", encoding="utf-8")
     # Résumé en texte simple pour les assistants qui le lisent (llms.txt)
-    t = ("# Gloups\n\n> Application gratuite et sans publicité, en français, pour suivre bébé à deux : tétées, biberons, siestes, couches, poids, santé. "
+    t = ("# Gloups\n\n> Application gratuite et sans publicité, en français, le carnet de bébé : tétées, biberons, siestes, couches, poids, santé. "
          f"iPhone : {APP} ; Android et ordinateur : {SITE}\n\n## Guides\n\n")
     t += "".join(f"- [{g['h1']}]({SITE}guides/{g['slug']}.html) : {g['description']}\n" for g in guides)
     (ROOT / "llms.txt").write_text(t, encoding="utf-8")
