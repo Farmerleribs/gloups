@@ -671,15 +671,17 @@ def run_all(d, rv):
     # 7 bis. Modifier une saisie par un appui long sur sa ligne (demandé par Axel le 05/12)
     BIB = 'main .item[data-type="feed.bottle"]'
     E = {}
+    # L'heure d'une ligne : dans la colonne des heures, ou à côté du nom pour une saisie logée dans un sommeil
+    HOUR = "function hour(x) { var h = x && x.querySelector('.when, .jl-t'); return h ? h.textContent : ''; }"
     def first_ml():
         # La ligne modifiée est retrouvée par son heure (la liste peut se réordonner) ; la quantité est à droite sur l'accueil, dans le nom ailleurs
-        txt = js("(function (w) { var r = Array.prototype.find.call(document.querySelectorAll('main .item[data-type=\"feed.bottle\"]'), function (x) { return !w || x.querySelector('.when').textContent === w; }); return r ? r.textContent : ''; })(arguments_[0])", E.get("when") or "")
+        txt = js("(function (w) { " + HOUR + " var r = Array.prototype.find.call(document.querySelectorAll('main .item[data-type=\"feed.bottle\"]'), function (x) { return !w || hour(x) === w; }); return r ? r.textContent : ''; })(arguments_[0])", E.get("when") or "")
         m = re.search(r"(\d+)\s*ml", txt or "")
         return int(m.group(1)) if m else None
     def hold_open(sel, E=E):
         reset(d, rv); ready(d, sel)
         if sel == BIB:
-            E["when"] = js("__qa.text(arguments_[0])", BIB + " .when"); E["ml0"] = first_ml()
+            E["when"] = js("(function (s) { " + HOUR + " return hour(document.querySelector(s)); })(arguments_[0])", BIB); E["ml0"] = first_ml()
         d.gesture(sel, hold=800, clickAfter=True); E["st"] = sheet_ready(d)
     S("Appui long sur un biberon : la fiche de modification s'ouvre", lambda: hold_open(BIB),
       lambda c: ([] if (E.get("st") or {}).get("title") == "Modifier le biberon" else ["Pas de fiche « Modifier le biberon » (%s)" % (E.get("st") or {}).get("title")])
