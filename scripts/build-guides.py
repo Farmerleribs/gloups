@@ -43,7 +43,7 @@ PAGE = """<!doctype html>
 <a class="btn light" href="../?src=guide">Android ou ordinateur</a></p>
 </aside>
 {autres}
-<p class="small muted">Mis à jour le {date}. Ces repères sont des moyennes et ne remplacent pas l'avis d'un professionnel de santé. <a href="../confidentialite.html">Confidentialité</a> · <a href="../support.html">Contact</a></p>
+<p class="small muted">Mis à jour le {date}{sources}. Ces repères sont des moyennes et ne remplacent pas l'avis d'un professionnel de santé. <a href="../confidentialite.html">Confidentialité</a> · <a href="../support.html">Contact</a></p>
 </main>
 </body>
 </html>
@@ -108,7 +108,7 @@ def main():
         out = PAGE.format(titre=e("titre"), description=e("description"), h1=html.escape(g["h1"]), url=url, site=SITE, app=APP,
                           ld=json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c"), corps=g["corps"],
                           accueil="../" if accueil else "./", retour="Gloups" if accueil else "Tous les guides",
-                          autres=autres,
+                          autres=autres, sources=", à partir des sources citées sur cette page" if ">Source" in g["corps"] else "",
                           date=f"{d.day}{'er' if d.day == 1 else ''} {MOIS[d.month - 1]} {d.year}")
         out = re.sub(r" ([?!:;»])", "\u00a0\\1", out).replace("« ", "«\u00a0")  # espaces insécables à la française
         (ROOT / "guides" / (g["slug"] + ".html")).write_text(out, encoding="utf-8")
