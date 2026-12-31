@@ -5,6 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const FROM = "contact@gloups.info";
 const FILES = "https://raw.githubusercontent.com/Farmerleribs/gloups/f6162301e0007d554e3c452def34625ee6434924/marketing/sages-femmes/";
+const PRESSE = "https://raw.githubusercontent.com/Farmerleribs/gloups/3dad2e2fe582f2c55664826c52cb24f120b699f7/marketing/presse/ecran-verrouille.jpg";
 const STORE = "https://apps.apple.com/fr/app/id6846200652";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const json = (b: unknown, status = 200) => Response.json(b, { status });
@@ -21,6 +22,9 @@ function html(texte: string, site: string) {
       return `<ul style="margin:0 0 16px;padding-left:20px">${b.split("\n").map((l) => `<li style="margin:0 0 6px">${esc(l.slice(2))}</li>`).join("")}</ul>`;
     }
     const p = `<p style="margin:0 0 16px">${lien(esc(b)).replace(/\n/g, "<br>")}</p>`;
+    if (b.startsWith("Avec Gloups, la réponse")) {
+      return p + `<p style="margin:0 0 16px"><img src="cid:capture@gloups" width="260" alt="L'écran verrouillé de l'iPhone à 3 h 12 : dernier repas il y a 2 h 5 min" style="display:block;border:0;border-radius:12px"></p>`;
+    }
     return b.startsWith("Gloups est disponible")
       ? p + `<p style="margin:0 0 16px">${badge("ios", STORE, "Télécharger dans l'App Store")}${badge("android", site, "Aussi sur Android : gloups.info")}</p>`
       : p;
@@ -29,9 +33,10 @@ function html(texte: string, site: string) {
 }
 
 async function image(id: string) {
-  const r = await fetch(`${FILES}vignette-${id}.png`);
+  const jpg = id === "capture";
+  const r = await fetch(jpg ? PRESSE : `${FILES}vignette-${id}.png`);
   if (!r.ok) throw new Error("Image introuvable : " + id);
-  return { filename: `vignette-${id}.png`, cid: id + "@gloups", contentType: "image/png", contentDisposition: "inline" as const, content: new Uint8Array(await r.arrayBuffer()) };
+  return { filename: jpg ? "gloups-ecran-verrouille.jpg" : `vignette-${id}.png`, cid: id + "@gloups", contentType: jpg ? "image/jpeg" : "image/png", contentDisposition: "inline" as const, content: new Uint8Array(await r.arrayBuffer()) };
 }
 
 Deno.serve(async (req) => {
@@ -50,7 +55,7 @@ Deno.serve(async (req) => {
     const info = await smtp.sendMail({
       from: { name: "Gloups", address: FROM }, to: b.to, subject: b.objet, text: b.texte,
       html: html(b.texte, "https://gloups.info/?src=" + b.src),
-      attachments: [await image("ios"), await image("android")],
+      attachments: await Promise.all(["ios", "android", ...(b.texte.includes("Avec Gloups, la réponse") ? ["capture"] : [])].map(image)),
     });
     return json({ ok: true, accepted: info.accepted.length, response: info.response });
   } catch (e) {
