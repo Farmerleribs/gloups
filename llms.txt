@@ -1,6 +1,6 @@
 # Gloups
 
-> Application gratuite et sans publicité, en français, pour suivre bébé à deux : tétées, biberons, siestes, couches, poids, santé. iPhone : https://apps.apple.com/fr/app/id6846200652 ; Android et ordinateur : https://gloups.info/
+> Application gratuite et sans publicité, en français, le carnet de bébé : tétées, biberons, siestes, couches, poids, santé. iPhone : https://apps.apple.com/fr/app/id6846200652 ; Android et ordinateur : https://gloups.info/
 
 ## Guides
 
@@ -8,7 +8,7 @@
 - [Une application pour suivre des jumeaux](https://gloups.info/guides/application-jumeaux.html) : Lequel a mangé ? Une couleur par bébé et une saisie pour les deux d'un coup : l'app gratuite et sans publicité pour les parents de jumeaux.
 - [Une application pour suivre le sommeil de bébé](https://gloups.info/guides/application-sommeil-bebe.html) : Noter les siestes et les nuits, voir le rythme de bébé apparaître et estimer la prochaine sieste. Gratuit, sans publicité, sans abonnement.
 - [Une application pour suivre l'allaitement](https://gloups.info/guides/application-suivi-allaitement.html) : Noter les tétées, le côté et la durée d'une seule main, et savoir quel sein proposer. Gratuit, sans publicité, sur iPhone et Android.
-- [L'application de suivi bébé pour les deux parents](https://gloups.info/guides/application-suivi-bebe.html) : Gloups note les tétées, biberons, siestes et couches en un geste. Les deux parents voient le même carnet. Gratuit, sans publicité, iPhone et Android.
+- [L'application de suivi bébé](https://gloups.info/guides/application-suivi-bebe.html) : Gloups note les tétées, biberons, siestes et couches en un geste. Les deux parents voient le même carnet. Gratuit, sans publicité, iPhone et Android.
 - [Une application pour suivre les biberons](https://gloups.info/guides/application-suivi-biberon.html) : Qui a donné le dernier biberon, à quelle heure, combien de ml ? Une app gratuite et sans publicité pour noter les biberons à plusieurs.
 - [Un carnet de bébé partagé avec ceux qui le gardent](https://gloups.info/guides/carnet-de-bebe-nounou-grands-parents.html) : Remplacer le cahier de transmission : repas, siestes et couches notés par la nounou ou les grands-parents, visibles par les parents. Gratuit.
 - [Combien de couches par jour ?](https://gloups.info/guides/combien-de-couches-par-jour.html) : 1 couche mouillée le premier jour, au moins 6 par jour dès le cinquième. Les repères jour par jour, les selles et les signes qui doivent alerter.
