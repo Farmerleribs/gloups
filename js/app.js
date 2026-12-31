@@ -600,10 +600,11 @@
       return sv("circle", { cx: s[0], cy: s[1], r: s[2], class: "wl-star", vars: { "--d": s[3] + "s", "--t": s[4] + "s" } });
     })));
   }
-  // Le bébé du logo : endormi, ou qui se réveille (yeux qui s'ouvrent, sourire)
-  function wlBaby(size, wake) {
+  // Le bébé du logo : endormi, ou qui se réveille (yeux qui s'ouvrent, sourire).
+  // Le cadre suit le visage, la mèche en dépasse ; avec round, il contient tout, aux proportions de l'icône de l'app
+  function wlBaby(size, wake, round) {
     var mouth = wake ? "M40 67.5q6 5.5 12 0" : "M42 69q4 2.5 8 0";
-    return sv("svg", { width: size, height: size, viewBox: "16 26 60 60", role: "img", "aria-label": "Gloups" },
+    return sv("svg", { width: size, height: size, viewBox: round ? "0 4 92 92" : "16 26 60 60", role: "img", "aria-label": "Gloups" },
       sv("circle", { cx: 46, cy: 57, r: 26, fill: "#F4EFE4" }),
       sv("path", { d: "M46 31c4-5 3-10-1-13", fill: "none", stroke: "#F4EFE4", "stroke-width": 3.2, "stroke-linecap": "round" }),
       sv("path", { d: "M33 56q5 4.6 10 0M49 56q5 4.6 10 0", fill: "none", stroke: "#1F4A3A", "stroke-width": 3.4, "stroke-linecap": "round", class: wake ? "wl-shut" : null }),
@@ -615,7 +616,7 @@
       sv("path", { d: mouth, fill: "none", stroke: "#1F4A3A", "stroke-width": 2.8, "stroke-linecap": "round" }));
   }
   function wlMoon() {
-    return sv("svg", { class: "wl-moon", width: 60, height: 60, viewBox: "0 0 20 20", "aria-hidden": "true" },
+    return sv("svg", { class: "wl-moon", width: 60, height: 60, viewBox: "-2.5 0 20 20", "aria-hidden": "true" },
       sv("path", { d: "M8 0a10 10 0 1 0 8 15.5a8 8 0 1 1-8-15.5z", fill: "#E9B97A" }));
   }
   function wlSlide(i) {
@@ -820,7 +821,7 @@
     if (isIOS() && wantsAppStore() && !lsGet("gloups.invite")) {
       mount(h("main", { class: "wl inapp as", "data-k": "inapp" },
         h("div", { class: "ia-body" },
-          h("span", { class: "ia-logo", "aria-hidden": "true" }, wlBaby(64)),
+          h("span", { class: "ia-logo", "aria-hidden": "true" }, wlBaby(96, false, true)),
           h("h1", { class: "ia-title", text: "Bienvenue sur Gloups" }),
           h("p", { class: "ia-text", text: "Le carnet de bébé pour toute la famille. Installez l'app iPhone, gratuite, puis connectez-vous en un tap." }),
           appStoreBadge("inapp_" + kind, true)),
@@ -834,7 +835,7 @@
     mount(h("main", { class: "wl inapp", "data-k": "inapp" },
       isIOS() ? inAppArrow() : null,
       h("div", { class: "ia-body" },
-        h("span", { class: "ia-logo", "aria-hidden": "true" }, wlBaby(64)),
+        h("span", { class: "ia-logo", "aria-hidden": "true" }, wlBaby(96, false, true)),
         h("h1", { class: "ia-title", text: "Bienvenue sur Gloups" }),
         h("p", { class: "ia-text", text: name + " ne permet ni de se connecter facilement, ni d'installer l'app. Ouvrez Gloups dans votre navigateur pour continuer" + (isIOS() ? " :" : ".") }),
         inAppGuide(kind)),
