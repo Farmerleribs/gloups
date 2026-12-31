@@ -32,7 +32,7 @@ jobs:
   ouverture:
     name: Animations d'ouverture, moteur Safari
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Préparer le site (comme la mise en ligne)
@@ -41,6 +41,11 @@ jobs:
         with: { python-version: "3.12" }
       - name: Installer Playwright (WebKit)
         run: pip install playwright && python -m playwright install --with-deps webkit
+      # Deux fonctions du même nom : la seconde remplace la première sans prévenir (vu en réunissant deux branches)
+      - name: Aucune fonction définie deux fois
+        if: always()
+        run: |
+          d=$(grep -hoE '^  function [A-Za-z_$0-9]+' js/app.js | sort | uniq -d); echo "$d"; test -z "$d"
       - name: Les cinq animations, accueil et autres écrans
         run: |
           python3 tests/qa/serve.py 8765 & sleep 2
@@ -55,6 +60,28 @@ jobs:
         run: |
           python3 tests/qa/serve.py 8767 & sleep 2
           python3 tests/qa/croissance.py --engine webkit --base http://localhost:8767
+      - name: Rester connecté, même sans réseau à l'ouverture
+        if: always()
+        run: |
+          python3 tests/qa/serve.py 8769 & sleep 2
+          mkdir -p /tmp/node && cd /tmp/node && npm init -y >/dev/null
+          npm install "playwright@$(pip show playwright | sed -n 's/^Version: //p')" >/dev/null && npx playwright install webkit
+          cd "$GITHUB_WORKSPACE" && NODE_PATH=/tmp/node/node_modules ENGINE=webkit node tests/qa/session.js http://localhost:8769
+      - name: Tendances, la vague, le sommeil et les repas
+        if: always()
+        run: |
+          python3 tests/qa/serve.py 8768 & sleep 2
+          python3 tests/qa/tendances.py --engine webkit --base http://localhost:8768
+      - name: Journal, les frises du jour et de la semaine
+        if: always()
+        run: |
+          python3 tests/qa/serve.py 8771 & sleep 2
+          python3 tests/qa/frise.py --engine webkit --base http://localhost:8771
+      - name: Écrans d'arrivée, rien de coupé ni de recouvert
+        if: always()
+        run: |
+          python3 tests/qa/serve.py 8770 & sleep 2
+          python3 tests/qa/arrivee.py --engine webkit --base http://localhost:8770
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ouverture, path: tests/qa/out, retention-days: 7 }
