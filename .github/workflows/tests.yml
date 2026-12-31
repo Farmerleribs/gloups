@@ -36,6 +36,11 @@ jobs:
         with: { python-version: "3.12" }
       - name: Installer Playwright (WebKit)
         run: pip install playwright && python -m playwright install --with-deps webkit
+      # Deux fonctions du même nom : la seconde remplace la première sans prévenir (vu en réunissant deux branches)
+      - name: Aucune fonction définie deux fois
+        if: always()
+        run: |
+          d=$(grep -hoE '^  function [A-Za-z_$0-9]+' js/app.js | sort | uniq -d); echo "$d"; test -z "$d"
       - name: Les cinq animations, accueil et autres écrans
         run: |
           python3 tests/qa/serve.py 8765 & sleep 2
@@ -62,6 +67,11 @@ jobs:
         run: |
           python3 tests/qa/serve.py 8768 & sleep 2
           python3 tests/qa/tendances.py --engine webkit --base http://localhost:8768
+      - name: Journal, les frises du jour et de la semaine
+        if: always()
+        run: |
+          python3 tests/qa/serve.py 8771 & sleep 2
+          python3 tests/qa/frise.py --engine webkit --base http://localhost:8771
       - name: Écrans d'arrivée, rien de coupé ni de recouvert
         if: always()
         run: |

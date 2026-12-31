@@ -304,7 +304,7 @@ class Bench:
     def __init__(self, browser, base):
         self.browser, self.base = browser, base
 
-    def open(self, day, size, role=None, height=None, motion="reduce", view=None):
+    def open(self, day, size, role=None, height=None, motion="reduce", view=None, wait=True):
         now, rows = DAYS[day][:2]
         w, h, scale = SIZES[size]
         ctx = self.browser.new_context(viewport={"width": w, "height": height or h}, device_scale_factor=scale, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris", reduced_motion=motion)
@@ -315,7 +315,7 @@ class Bench:
         page.clock.set_fixed_time(at(now))
         page.add_init_script("window.GLOUPS_QA = %s; localStorage.setItem('gloups.jview', 'liste');" % json.dumps(base(rows, role)))
         page.goto(self.base + "/?qa=auth" + ("" if view is None else "#/journal"))
-        page.wait_for_selector("main .jl .item")
+        page.wait_for_selector("main .jl .item" if wait else "main .seg.mini")
         for _ in range(-(view or 0)): page.locator('.jnav [aria-label="Période précédente"]').click()
         page.wait_for_timeout(500)
         # Le bouton + et la barre du bas flottent au-dessus de la liste : retirés pour les captures et les gestes
