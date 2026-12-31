@@ -1,6 +1,6 @@
 /* Gloups · service worker : l'app s'ouvre même hors connexion. Les données passent toujours par le réseau. */
-var VERSION = "gloups-0.22.4";
-var SHELL = ["./", "index.html", "css/app.css", "js/ouverture.js", "js/config.js", "js/native.js", "js/supabase.js", "js/app.js", "js/sleep-prior.js", "manifest.webmanifest",
+var VERSION = "gloups-0.23.6";
+var SHELL = ["./", "index.html", "css/app.css", "js/ouverture.js", "js/config.js", "js/native.js", "js/supabase.js", "js/app.js", "js/sleep-prior.js", "js/oms.js", "manifest.webmanifest",
   "fonts/google-sans-flex.woff2", "icons/icon.svg", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/app-store-fr.svg"];
 
 var APP_PAGES = ["./", "index.html"].map(function (p) { return new URL(p, self.registration.scope).pathname; });

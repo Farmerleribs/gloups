@@ -63,10 +63,18 @@ def main():
         accueil = g["slug"] == "index"
         url = SITE + "guides/" + ("" if accueil else g["slug"] + ".html")
         d = datetime.date.fromisoformat(g["maj"])
-        liens = "\n".join(f'<li><a href="{o["slug"]}.html">{html.escape(o["h1"])}</a></li>' for o in guides if o is not g)
+        # Accueil des guides : tous. Ailleurs : les six suivants dans l'ordre, pour que chaque page soit liée autant que les autres
+        i = 0 if accueil else guides.index(g) + 1
+        voisins = guides if accueil else (guides + guides)[i:i + 6]
+        liens = "\n".join(f'<li><a href="{o["slug"]}.html">{html.escape(o["h1"])}</a></li>' for o in voisins)
         ld = {"@context": "https://schema.org", "@type": "WebPage" if accueil else "Article", "headline": g["h1"],
               "description": g["description"], "dateModified": g["maj"], "inLanguage": "fr", "url": url,
               "publisher": {"@type": "Organization", "name": "Gloups", "url": SITE}}
+        if g["slug"].startswith("application-"):
+            ld = {"@context": "https://schema.org", "@graph": [{k: v for k, v in ld.items() if k != "@context"},
+                  {"@type": "MobileApplication", "name": "Gloups", "operatingSystem": "iOS, Android (navigateur)", "applicationCategory": "HealthApplication",
+                   "inLanguage": "fr", "url": SITE, "installUrl": APP, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+                   "description": "Carnet de bébé partagé entre parents : tétées, biberons, siestes et couches. Gratuit et sans publicité."}]}
         e = lambda k: html.escape(g[k], quote=True)
         out = PAGE.format(titre=e("titre"), description=e("description"), h1=html.escape(g["h1"]), url=url, site=SITE, app=APP,
                           ld=json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c"), corps=g["corps"],
@@ -78,6 +86,11 @@ def main():
         urls.append((url, g["maj"]))
     corps = "".join(f"  <url><loc>{u}</loc><lastmod>{m}</lastmod></url>\n" for u, m in urls)
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + corps + "</urlset>\n", encoding="utf-8")
+    # Résumé en texte simple pour les assistants qui le lisent (llms.txt)
+    t = ("# Gloups\n\n> Application gratuite et sans publicité, en français, pour suivre bébé à deux : tétées, biberons, siestes, couches, poids, santé. "
+         f"iPhone : {APP} ; Android et ordinateur : {SITE}\n\n## Guides\n\n")
+    t += "".join(f"- [{g['h1']}]({SITE}guides/{g['slug']}.html) : {g['description']}\n" for g in guides)
+    (ROOT / "llms.txt").write_text(t, encoding="utf-8")
     print(len(pages), "pages")
 
 main()

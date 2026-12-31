@@ -11,4 +11,4 @@ html { touch-action: auto; }
 .guide th, .guide td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .guide tr:last-child td { border-bottom: 0; }
 .guide .fiche { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 16px; display: block; }
-.guide td:first-child { white-space: nowrap; }
+@media (max-width: 360px) { .guide th, .guide td { padding: 9px 7px; font-size: 14px; } }

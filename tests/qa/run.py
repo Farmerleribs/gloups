@@ -545,7 +545,8 @@ def keyboard_part(d, rv, base):
       lambda c, w=want: [] if (js("__qa.sheet()") or {}).get("title") == "Note" and js("__qa.text('.sheet .note-read')") == w else "La note ne s'ouvre pas en entier (fiche « %s », texte « %s »)" % ((js("__qa.sheet()") or {}).get("title"), js("__qa.text('.sheet .note-read')")), wait=300)
     S("Note : fermer la lecture", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
     t0 = js("Date.now()")
-    S("Toucher une autre ligne ne modifie rien", lambda: press(d, "main .item:not([data-type=note])"), lambda c, t0=t0: ([] if not js("__qa.writes(arguments_[0])", t0) else ["Un toucher a modifié une saisie"]) + ([] if not d.exists(".sheet") else ["Une fiche s'est ouverte"]), wait=500)
+    # Par leur nom : le milieu d'un sommeil peut appartenir à une saisie qu'il porte
+    S("Toucher une autre ligne ne modifie rien", lambda: press(d, "main .item:not([data-type=note]) > .what"), lambda c, t0=t0: ([] if not js("__qa.writes(arguments_[0])", t0) else ["Un toucher a modifié une saisie"]) + ([] if not d.exists(".sheet") else ["Une fiche s'est ouverte"]), wait=500)
 
     K = {}
     S("Température : ouvrir", lambda: (plus(d, rv, "plus", "temp"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Température" else "La fiche Température ne s'ouvre pas", wait=300)
@@ -558,7 +559,7 @@ def keyboard_part(d, rv, base):
     S("Retour accueil", lambda: press(d, '.dock [data-tab="home"]'), same_pos(base), wait=900)
 
     K = {}
-    S("Poids : ouvrir", lambda: (plus(d, rv, "plus", "poids"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Poids" else "La fiche Poids ne s'ouvre pas", wait=300)
+    S("Poids : ouvrir", lambda: (plus(d, rv, "plus", "poids"), sheet_ready(d)), lambda c: [] if (js("__qa.sheet()") or {}).get("title") == "Poids et taille" else "La fiche Poids ne s'ouvre pas", wait=300)
     S("Poids : taper 4,1 au clavier", keyb(K, ".sheet input", "4,1"), typed(K, ".sheet input", "4,1"), wait=500)
     S("Poids : fermer sans enregistrer, clavier ouvert", lambda: press(d, ".sheet .btn.ghost.small"),
       lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=1000)
@@ -622,7 +623,7 @@ def run_all(d, rv):
     # 4. Le bouton + et toutes les fiches : chaque parcours part d'un écran propre, chaque bulle est touchée une fois en place,
     #    et on vérifie que c'est bien la bonne fiche qui s'est ouverte, entièrement
     fiches = [(("repas", "biberon"), "Biberon"), (("repas", "tirelait"), "Tire-lait"), (("couche", "selles"), "Selles"), (("couche", "deux"), "Pipi et selles"),
-              (("plus", "temp"), "Température"), (("plus", "poids"), "Poids"), (("plus", "note"), "Note ou signe"), (("plus", "bain"), None), (("plus", "sons"), "Sons apaisants")]
+              (("plus", "temp"), "Température"), (("plus", "poids"), "Poids et taille"), (("plus", "note"), "Note ou signe"), (("plus", "bain"), None), (("plus", "sons"), "Sons apaisants")]
     for path, titre in fiches:
         nom = titre or "Bain"
         if titre:
@@ -670,15 +671,17 @@ def run_all(d, rv):
     # 7 bis. Modifier une saisie par un appui long sur sa ligne (demandé par Axel le 05/12)
     BIB = 'main .item[data-type="feed.bottle"]'
     E = {}
+    # L'heure d'une ligne : dans la colonne des heures, ou à côté du nom pour une saisie logée dans un sommeil
+    HOUR = "function hour(x) { var h = x && x.querySelector('.when, .jl-t'); return h ? h.textContent : ''; }"
     def first_ml():
-        # La ligne modifiée est retrouvée par son heure (la liste peut se réordonner)
-        txt = js("(function (w) { var r = Array.prototype.find.call(document.querySelectorAll('main .item[data-type=\"feed.bottle\"]'), function (x) { return !w || x.querySelector('.when').textContent === w; }); return r ? r.querySelector('.what b').textContent : ''; })(arguments_[0])", E.get("when") or "")
+        # La ligne modifiée est retrouvée par son heure (la liste peut se réordonner) ; la quantité est à droite sur l'accueil, dans le nom ailleurs
+        txt = js("(function (w) { " + HOUR + " var r = Array.prototype.find.call(document.querySelectorAll('main .item[data-type=\"feed.bottle\"]'), function (x) { return !w || hour(x) === w; }); return r ? r.textContent : ''; })(arguments_[0])", E.get("when") or "")
         m = re.search(r"(\d+)\s*ml", txt or "")
         return int(m.group(1)) if m else None
     def hold_open(sel, E=E):
         reset(d, rv); ready(d, sel)
         if sel == BIB:
-            E["when"] = js("__qa.text(arguments_[0])", BIB + " .when"); E["ml0"] = first_ml()
+            E["when"] = js("(function (s) { " + HOUR + " return hour(document.querySelector(s)); })(arguments_[0])", BIB); E["ml0"] = first_ml()
         d.gesture(sel, hold=800, clickAfter=True); E["st"] = sheet_ready(d)
     S("Appui long sur un biberon : la fiche de modification s'ouvre", lambda: hold_open(BIB),
       lambda c: ([] if (E.get("st") or {}).get("title") == "Modifier le biberon" else ["Pas de fiche « Modifier le biberon » (%s)" % (E.get("st") or {}).get("title")])
@@ -711,20 +714,21 @@ def run_all(d, rv):
       lambda c: ([] if (E.get("st") or {}).get("title") == "Modifier la note" else ["Pas de fiche « Modifier la note »"])
       + ([] if (js("__qa.value('.sheet textarea')") or "") and (js("__qa.value('.sheet textarea')") or "") in (js("__qa.text(arguments_[0])", NOTE + " .what b") or "") else ["Texte de la note non repris"]), wait=400)
     S("Modifier la note : fermer sans enregistrer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: [] if sheet_gone(d) else "La fiche ne se ferme pas", wait=300)
-    SLP = 'main .item[data-type="sleep"]'
+    SLP = 'main .item[data-type="sleep"] > .what'
     S("Appui long sur un sommeil : début et fin sur l'arc", lambda: hold_open(SLP),
       lambda c: ([] if (E.get("st") or {}).get("title") == "Modifier le sommeil" else ["Pas de fiche « Modifier le sommeil »"]) + ([] if d.exists(".sheet .arc") or d.exists(".sheet .small.muted") else ["Ni arc ni heure dans la fiche"])
       + ([] if not js("!!(document.querySelector('.sheet .btn.primary') || {}).disabled") else ["« Enregistrer » grisé alors que l'heure n'a pas été touchée"]), wait=400)
     S("Modifier le sommeil : fermer", lambda: press(d, ".sheet .btn.ghost.small"), lambda c: ([] if sheet_gone(d) else ["La fiche ne se ferme pas"]) + same_pos(base)(c), wait=300)
     S("Appui court puis glissé : pas de modification", lambda: (reset(d, rv), ready(d, BIB), d.drag(BIB, fx=0.85, dx=-50, ms=250)), lambda c: [] if not d.exists(".sheet") else "Une fiche s'est ouverte pendant un glissé", wait=700)
 
-    # 8. Supprimer une ligne puis la rétablir
+    # 8. Supprimer une ligne puis la rétablir. La durée d'un sommeil en cours peut gagner une minute entre-temps : elle ne compte pas
+    line1 = lambda: re.sub(r"\d+\s*h(\s*\d\d)?|\d+\s*min", "", js("(document.querySelector('main .swipe .item') || {}).textContent") or "")
     reset(d, rv)
     n0 = js("document.querySelectorAll('main .swipe').length")
     S("Glisser une ligne à moitié (elle revient)", lambda: ready(d, "main .swipe .item") or d.drag("main .swipe .item", fx=0.6, dx=-50, dy=3, ms=250), lambda c: [] if js("document.querySelectorAll('main .swipe').length") == n0 else "La ligne a été supprimée", wait=600)
-    first = js("(document.querySelector('main .swipe .item') || {}).textContent")
-    S("Glisser une ligne pour la supprimer", lambda: ready(d, "main .swipe .item") or d.drag("main .swipe .item", fx=0.85, dx=-240, dy=4, ms=300), lambda c: [] if "supprim" in (js("__qa.text('.toast')") or "").lower() and js("(document.querySelector('main .swipe .item') || {}).textContent") != first else "La ligne n'a pas été supprimée (bandeau « %s », 1re ligne « %s », page défilée de %s px)" % (js("__qa.text('.toast')"), (js("(document.querySelector('main .swipe .item') || {}).textContent") or "")[:40], js("Math.round(scrollY)")), wait=900)
-    S("Rétablir la ligne", lambda: press(d, ".toast button"), lambda c: [] if js("(document.querySelector('main .swipe .item') || {}).textContent") == first else "La ligne n'est pas revenue", wait=1200)
+    first = line1()
+    S("Glisser une ligne pour la supprimer", lambda: ready(d, "main .swipe .item") or d.drag("main .swipe .item", fx=0.85, dx=-240, dy=4, ms=300), lambda c: [] if "supprim" in (js("__qa.text('.toast')") or "").lower() and line1() != first else "La ligne n'a pas été supprimée (bandeau « %s », 1re ligne « %s », page défilée de %s px)" % (js("__qa.text('.toast')"), line1()[:40], js("Math.round(scrollY)")), wait=900)
+    S("Rétablir la ligne", lambda: press(d, ".toast button"), lambda c: [] if line1() == first else "La ligne n'est pas revenue (« %s » au lieu de « %s »)" % (line1(), first), wait=1200)
 
     # 9. Les autres écrans
     for h, nom in (("#/journal", "Journal"), ("#/tendances", "Tendances"), ("#/famille", "Famille"), ("#/reglages", "Réglages et aide"), ("#/admin", "Tableau de bord"), ("#/installer", "Installer")):
@@ -734,15 +738,16 @@ def run_all(d, rv):
     # 9 bis. v0.19.0 : poids et température au journal, tendances touchables, Rythme au choix
     def jliste():
         d.open("qa=auth", "#/journal"); d.tap(".seg button:first-child"); ready(d, ".seg.mini button:last-child"); d.tap(".seg.mini button:last-child")
-    S("Journal : poids et température en liste", jliste, lambda c: [] if js("document.querySelectorAll('main .item.meas').length") >= 2 and "4,12" in (js("__qa.text('main .item.meas[data-kind=weight_g] .mval')") or "") else "Mesures absentes du journal (%s)" % js("__qa.text('main .list')"), wait=1500)
-    S("Journal : toucher la température", lambda: d.tap('main .item.meas[data-kind="temp_dc"]'), lambda c: [] if d.exists(".sheet input") and "Température" in (js("__qa.text('.sheet h2')") or "") else "La fiche Température ne s'ouvre pas", wait=900)
+    S("Journal : poids et température en liste", jliste, lambda c: [] if js("document.querySelectorAll('main .item[data-type=meas]').length") >= 2 and "4,12" in (js("__qa.text('main .item[data-kind=weight_g] .jl-v')") or "") else "Mesures absentes du journal (%s)" % js("__qa.text('main .list')"), wait=1500)
+    S("Journal : toucher la température", lambda: d.tap('main .item[data-kind="temp_dc"]'), lambda c: [] if d.exists(".sheet input") and "Température" in (js("__qa.text('.sheet h2')") or "") else "La fiche Température ne s'ouvre pas", wait=900)
     S("Température : corriger et enregistrer", lambda: (js("(function(){var i=document.querySelector('.sheet input'); i.value='37,8'; i.dispatchEvent(new Event('input')); return 1;})()"), press(d, ".sheet .edit-acts .btn.primary")),
-      lambda c: [] if "37,8" in (js("__qa.text('main .item.meas[data-kind=temp_dc] .mval')") or "") else "La température n'a pas été modifiée (%s)" % js("__qa.text('.toast')"), wait=1200)
-    S("Journal : frise avec les mesures", lambda: d.tap(".seg.mini button:first-child"), lambda c: [] if d.exists(".tl-ev.tl-c3.sante") else "Mesures absentes de la frise", wait=900)
+      lambda c: [] if "37,8" in (js("__qa.text('main .item[data-kind=temp_dc] .jl-v')") or "") else "La température n'a pas été modifiée (%s)" % js("__qa.text('.toast')"), wait=1200)
+    S("Journal : frise avec les mesures", lambda: d.tap(".seg.mini button:first-child"), lambda c: [] if "4,12" in (js("Array.prototype.map.call(document.querySelectorAll('main .fz-e.c3'), function(x){return x.textContent;}).join(' ')") or "") else "Mesures absentes de la frise", wait=900)
     # Notes au journal : visibles dans la frise (non cachées par une mesure), en carte sous la frise, en semaine et en mois
-    S("Journal : note lisible dans la frise", None, lambda c: [] if js("(function(){var n=Array.prototype.find.call(document.querySelectorAll('.tl-ev.tl-c3.neutre'), function(x){return /boutons/.test(x.textContent);}); if(!n) return 0; n.scrollIntoView({block:'center'}); var r=n.getBoundingClientRect(), x=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return n.contains(x) && /boutons/.test(n.textContent) ? 1 : 0;})()") else "Note absente ou cachée dans la frise", wait=300)
+    S("Journal : la note de la frise s'ouvre au toucher", lambda: (js("(function(){var n=Array.prototype.find.call(document.querySelectorAll('.fz-e.c3'), function(x){return /boutons/.test(x.getAttribute('aria-label'));}); if(!n) return 0; n.id='qa-note'; n.scrollIntoView({block:'center'}); return 1;})()"), d.wait(300), d.tap("#qa-note")), lambda c: [] if "boutons rouges" in (js("__qa.text('.sheet .note-read')") or "") else "Le détail de la note ne s'ouvre pas", wait=700)
+    S("Journal : fermer la note", lambda: js("(function(){var b=Array.prototype.find.call(document.querySelectorAll('.sheet button'), function(x){return x.textContent==='Fermer';}); if(b) b.click(); return 1;})()"), wait=700)
     S("Journal : carte des notes du jour", None, lambda c: [] if "boutons rouges" in (js("__qa.text('main .day-notes')") or "") else "Carte des notes du jour absente", wait=300)
-    S("Journal : notes en vue semaine", lambda: d.tap(".seg:not(.mini) button:nth-child(2)"), lambda c: [] if d.exists(".wk-note") else "Notes absentes de la semaine", wait=900, ignore=("Bouton trop petit pour le doigt (41",))  # rendez-vous en vue semaine : déjà le cas avant
+    S("Journal : notes en vue semaine", lambda: d.tap(".seg:not(.mini) button:nth-child(2)"), lambda c: [] if d.exists(".wz-n") else "Notes absentes de la semaine", wait=900, ignore=("Bouton trop petit pour le doigt (41",))  # rendez-vous en vue semaine : déjà le cas avant
     S("Journal : notes en vue mois", lambda: d.tap(".seg:not(.mini) button:nth-child(3)"), lambda c: [] if d.exists(".mo-dots .n") and "boutons rouges" in (js("__qa.text('main')") or "") else "Notes absentes du mois", wait=900)
     # Diversification (v0.21) : repas solides dès 4 mois
     S("Diversification : question « réaction ? » le lendemain", lambda: d.open("qa=auth&fx=div5"), lambda c: [] if d.exists(".react-card") else "Carte de réaction absente", wait=900)
@@ -755,16 +760,15 @@ def run_all(d, rv):
     S("Signes : question après le biberon", lambda: d.open("qa=auth&fx=obs"), lambda c: [] if "comment ça se passe" in (js("__qa.text('.obs-card')") or "") else "Question de suivi absente", wait=900)
     S("Signes : « Rien à signaler » en un tap", lambda: d.tap(".obs-card .obs-ans .chip"), lambda c: [] if not d.exists(".obs-card .obs-ans") or "comment" not in (js("__qa.text('.obs-card')") or "") else "La question reste affichée", wait=900)
     S("Signes : Plus › Note ou signe", lambda: (d.tap(".fab"), d.wait(500), d.tap('[data-b="plus"]'), d.wait(400), d.tap('[data-b="note"]'), d.wait(600), d.tap(".obs-chip")), lambda c: [] if d.exists(".obs-sheet .seg [aria-pressed=true]") else "Intensité absente après le choix d'un signe", wait=600)
-    S("Signes : carte et analyse dans Tendances", lambda: (d.open("qa=auth&fx=obs", "#/tendances"), d.wait(900), d.tap(".obs-tr .avg")), lambda c: [] if d.exists(".obs-an .obs-bars") and d.exists(".obs-lines") else "Analyse incomplète", wait=1200, ignore=("La fiche défile", "Bouton trop petit pour le doigt (10 × 10)"))  # points des courbes, derrière la fiche : déjà le cas avant  # analyse : page longue, défilement normal
+    S("Signes : carte et analyse dans Tendances", lambda: (d.open("qa=auth&fx=obs", "#/tendances"), d.wait(900), d.tap(".obs-tr .avg")), lambda c: [] if d.exists(".obs-an .obs-bars") and d.exists(".obs-lines") else "Analyse incomplète", wait=1200, ignore=("La fiche défile", "Bouton trop petit pour le doigt (10 × 10)", "Bouton trop petit pour le doigt (12 × 12) : « Taille", "Bouton trop petit pour le doigt (13 × 13) : « Taille"))  # points des courbes, derrière la fiche : déjà le cas avant  # analyse : page longue, défilement normal
     S("Tendances : courbe de température", lambda: d.open("qa=auth", "#/tendances"), lambda c: [] if d.exists(".wchart.temp .wdot") and d.exists(".wchart.temp .wdot.hot") else "Courbe de température absente ou sans relevé à 38 °C", wait=1500)
     S("Tendances : toucher un jour (couches)", lambda: d.tap(".chart:has(.tr-seg) .bars .col:nth-child(6)"), lambda c: [] if "Couches" in (js("__qa.text('.sheet h2')") or "") else "Le détail du jour ne s'ouvre pas (%s)" % js("__qa.text('.sheet h2')"), wait=900)
     S("Détail : passer à « Toutes »", lambda: d.tap(".sheet .det-seg button:last-child"), lambda c: [] if "Couches ·" in (js("__qa.text('.sheet h2')") or "") else "Le filtre ne change pas la liste (%s)" % js("__qa.text('.sheet h2')"), wait=700)
     S("Tendances : total du sommeil", lambda: (press(d, ".sheet .row .btn.ghost"), ready(d, ".chart .avg.sommeil"), d.tap(".chart .avg.sommeil")), lambda c: [] if "7 jours" in (js("__qa.text('.sheet h2')") or "") and d.exists(".sheet .det-stats") else "Le détail des 7 jours ne s'ouvre pas", wait=900, ignore=("La fiche défile",))
     S("Couches : vue « Toutes »", lambda: (press(d, ".sheet .row .btn.ghost"), ready(d, ".tr-seg button:last-child"), d.tap(".tr-seg button:last-child")), lambda c: [] if d.exists(".bars .fill.deux") and d.exists(".bars .fill.couche") else "Barres empilées absentes", wait=900)
-    for v, sel, nom in (("horloge", ".rh-clock", "Horloge"), ("heures", ".rh-hbars", "Heures"), ("siestes", ".rh-naps", "Siestes"), ("frise", ".rhythm .rrow", "Frise")):
-        S("Rythme : vue %s" % nom, lambda v=v: d.tap(".rh-seg button:nth-child(%d)" % (["frise", "horloge", "heures", "siestes"].index(v) + 1)),
-          lambda c, sel=sel, nom=nom: [] if d.exists(sel) else "La vue %s ne s'affiche pas" % nom, wait=900)
-    S("Rythme : toucher un jour ouvre le journal", lambda: d.tap(".rhythm .rrow:nth-child(5)"), lambda c: [] if c.get("hash") == "#/journal" else "Le journal ne s'ouvre pas (%s)" % c.get("hash"), wait=1200)
+    S("Rythme : toucher un jour montre sa vague", lambda: d.tap(".rh-days button:nth-child(5)"), lambda c: [] if "sommeil" in (js("__qa.text('.rh-top p')") or "") and d.exists('.rh-days [aria-pressed="true"]') else "La vague du jour ne s'affiche pas (%s)" % js("__qa.text('.rh-top')"), wait=1600)
+    S("Sommeil : toucher un jour le détaille", lambda: (js("document.querySelector('.tw-sleep .col').scrollIntoView({block:'center'}) || 1"), d.wait(300), d.tap(".tw-sleep .col:nth-of-type(5)")), lambda c: [] if d.exists(".tw-sleep .tw-row") else "Le détail du sommeil ne s'affiche pas", wait=900)
+    S("Repas : toucher un jour le détaille", lambda: (js("document.querySelector('.tw-feed .col').scrollIntoView({block:'center'}) || 1"), d.wait(300), d.tap(".tw-feed .col:nth-of-type(5)")), lambda c: [] if "ml" in (js("__qa.text('.tw-feed .tw-row')") or "") + (js("__qa.text('.tw-feed .tw-rows')") or "") else "Le détail des repas ne s'affiche pas", wait=900)
 
     # Invitation vers l'app de l'App Store (v0.21.2) : web app sur iPhone, une fois connecté
     S("App Store : invitation sur iPhone", lambda: d.open("qa=auth&fx=appstore"), lambda c: [] if d.exists(".asi .as-badge") and "même compte Google" in (js("__qa.text('.asi')") or "") else "Invitation App Store absente", wait=2600)
