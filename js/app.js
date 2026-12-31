@@ -4847,6 +4847,159 @@
     return feeds + " repas · " + diapers + " couche" + (diapers > 1 ? "s" : "") + " · " + dur(sleepM) + " de sommeil";
   }
 
+  /* ---------- Journal : frises du jour et de la semaine (maquettes 89 et 90, retenues par Axel le 31/12) ---------- */
+  var FZ = { f: "tout" };   // ce que la semaine isole : tout, sommeil, repas ou couche
+  function hm(min) { min = Math.round(min); return min < 60 ? min + " min" : Math.floor(min / 60) + " h" + (min % 60 ? " " + pad(min % 60) : ""); }
+  function hmt(min) { min = Math.round(min); return min < 60 ? min + "'" : Math.floor(min / 60) + "h" + pad(min % 60); }
+  function fzTap(el, fn, name) {
+    if (!fn) return el;
+    el.setAttribute("role", "button"); el.setAttribute("tabindex", "0"); el.setAttribute("aria-label", name); el.classList.add("tap");
+    el.addEventListener("click", fn);
+    el.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } });
+    return el;
+  }
+  // Le détail d'une saisie, ouvert d'un toucher dans les frises : ce qu'on a noté, quand, par qui ; « Modifier » mène à la fiche habituelle
+  function sheetDetail(e) {
+    if (e.type === "diaper" && e.data && e.data.photo && !photoExpired(e)) return sheetPooRead(e);
+    var r = rowText(e), note = e.type === "note", live = !e.ended_at, sleep = e.type === "sleep", who = S.profiles[e.created_by], st = new Date(e.started_at);
+    var lasts = r.time || live, big = r.qty ? r.qty.join(NB) : r.time || null, more = r.more.concat(r.under, r.qty && r.time && !live ? [r.time] : []).filter(function (x) { return x && !(live && x === "en cours"); }).join(", ");
+    var when = live ? dayLabel(e.started_at) + ", depuis " + hhmm(st) : lasts ? dayLabel(e.started_at) + ", de " + hhmm(st) + " à " + hhmm(e.ended_at) : dayLabel(e.started_at) + " à " + hhmm(st);
+    var canWrite = S.role === "parent" || S.role === "proche";
+    track("action", "frise_detail");
+    openSheet(note ? "Note" : live ? r.name + " en cours" : r.name, h("div", { class: "stack" },
+      note ? h("p", { class: "note-read", text: r.name }) : null,
+      h("div", { class: "ev-d" }, r.pic ? rowPic(r.pic) : signIcon(e.data.sign, 48),
+        h("div", null, big && !note ? h("b", { class: sleep ? "s" : isFeed(e) ? "f" : "", text: big }) : null, more ? h("span", { class: "m", text: more.replace(/^./, function (c) { return c.toUpperCase(); }) }) : null, h("span", { text: when }), who ? h("span", { text: "par " + who }) : null)),
+      canWrite ? h("button", { class: "btn full", onclick: function () { track("edit_open", e.type); sheetEdit(e); }, text: "Modifier" }) : null));
+  }
+  // Un sommeil prend toute la largeur ; ce qui est arrivé entre deux sommeils se pose dans les éveils, à son heure
+  function dayFrise(d0, isToday, meas, appts) {
+    var PX = 26, now = Date.now(), d1 = addDays(d0, 1), H = 30, hr = function (t) { return (t - d0) / 3600000; }, last = 24;
+    if (isToday) last = Math.min(24, Math.max(Math.ceil(hr(now) + 1), Math.ceil(Math.max.apply(null, [0].concat(appts.map(function (a) { return Math.max(hr(apptEnd(a)), hr(new Date(a.starts_at)) + 1.2); }))))));
+    var name = function (e) { return label(e) + ", " + hhmm(e.started_at); }, others = [];
+    S.events.forEach(function (e) {
+      var t = new Date(e.started_at).getTime();
+      if (t < d0 || t >= d1 || e.type === "sleep") return;
+      var r = rowText(e), meal = isFeed(e) || e.type === "feed.solid", c = meal ? 1 : e.type === "diaper" ? 2 : 3, live = !e.ended_at;
+      others.push({ t: t, c: c, live: live, pic: r.pic ? rowPic(r.pic) : signIcon(e.data.sign, 26), fn: function () { sheetDetail(e); }, nm: name(e),
+        v: c === 2 ? "" : live ? r.time || "en cours" : r.qty ? r.qty[0] : e.type === "note" ? "Note" : e.type === "obs" ? r.name : r.time || r.name, u: !live && r.qty ? r.qty[1] : "" });
+    });
+    meas.forEach(function (e) { var r = rowText(e); others.push({ t: new Date(e.started_at).getTime(), c: 3, hot: measHot(e.data), pic: rowPic(r.pic), fn: function () { sheetMeas(e.data); }, nm: r.name + " " + r.qty.join(" ") + ", " + hhmm(e.started_at), v: r.qty[0], u: e.data.kind === "temp_dc" ? "°" : r.qty[1] }); });
+    // Rendez-vous : un bloc plein s'il est à venir (rien dessous) ; passé, il se range parmi les autres saisies
+    var ahead = appts.filter(function (a) { return new Date(a.starts_at).getTime() >= now; });
+    appts.forEach(function (a) { if (ahead.indexOf(a) < 0) others.push({ t: Math.max(d0, new Date(a.starts_at).getTime()), c: 3, pic: rowPic(ROW_SVG.appt), fn: function () { sheetApptDetail(a); }, nm: a.title + ", " + hhmm(a.starts_at), v: KIND_SHORT[a.kind] || "Rdv", u: "" }); });
+    // La journée est une suite d'éveils et de sommeils. Chacun a la hauteur de sa durée, ou un peu plus s'il faut de la place pour ce qu'il contient :
+    // aucun pictogramme n'est à cheval sur un sommeil, et les heures à gauche suivent
+    var segs = [], p = 0, nowH = isToday ? hr(now) : 24;
+    inDay(d0, function (e) { return e.type === "sleep"; }).sort(function (a, b) { return a.a - b.a; }).forEach(function (x) {
+      if (x.a > p + .001) segs.push({ a: p, b: x.a }); // Un sommeil noté pendant un autre (saisi deux fois) reste visible, à part
+      if (x.b > p + .001) segs.push({ a: Math.max(p, x.a), b: x.b, x: x });
+      else others.push({ t: d0 + x.a * 3600000, c: 3, pic: rowPic(ROW_SVG.sleep), fn: function () { sheetDetail(x.e); }, nm: name(x.e), v: hm(x.min), u: "" });
+      p = Math.max(p, x.b);
+    });
+    if (p < nowH) { segs.push({ a: p, b: nowH }); p = nowH; } if (p < last) segs.push({ a: p, b: last, next: true });
+    others.sort(function (a, b) { return a.t - b.t; }).forEach(function (o) { var t = hr(o.t); o.s = segs.find(function (g) { return t < g.b; }) || segs[segs.length - 1]; });
+    var top = 0;
+    segs.forEach(function (g) {
+      var mine = others.filter(function (o) { return o.s === g; }), n = Math.max.apply(null, [1, 2, 3].map(function (c) { return mine.filter(function (o) { return o.c === c; }).length; }));
+      g.low = g.x && mine.some(function (o) { return o.c < 3; }) ? 28 : 0;
+      g.y = top; g.h = Math.max((g.b - g.a) * PX, g.next && !mine.length ? 0 : g.x ? Math.max(32, g.low + n * H + 4) : g.b - g.a < .05 ? 0 : n * H + 4); top += g.h;
+      [1, 2, 3].forEach(function (c) {
+        var o = mine.filter(function (x) { return x.c === c; }), k, lo = g.y + (c < 3 ? g.low : 0) + 17, hi = g.y + g.h - 17;
+        o.forEach(function (x, i) { x.y = Math.max(g.y + (hr(x.t) - g.a) / (g.b - g.a) * g.h, i ? o[i - 1].y + H : lo); });
+        for (k = o.length - 1; k >= 0; k--) o[k].y = Math.min(o[k].y, k === o.length - 1 ? hi : o[k + 1].y - H);
+      });
+    });
+    var y = function (t) { var v = hr(t), g = segs.find(function (q) { return v <= q.b; }) || segs[segs.length - 1]; return g.y + (v - g.a) / (g.b - g.a) * g.h; };
+    var grid = h("div", { class: "fz", vars: { height: top + "px" } });
+    for (var i = 0; i <= last; i += 2) { var hy = y(d0 + i * 3600000); if (!isToday || Math.abs(hy - y(now)) > 19) grid.append(h("div", { class: "fz-h", vars: { top: hy + "px" } }, h("span", { text: pad(i % 24) + ":00" }))); }
+    segs.forEach(function (g, i) {
+      if (!g.x) {
+        // Éveil : sa durée, dans la colonne de la lune
+        if (!g.next && i > 0 && g.h >= 30 && ((segs[i + 1] || {}).x || isToday)) if ((g.b - g.a) * 3600000 <= AWAKE_MAX) grid.append(h("span", { class: "fz-w", vars: { top: g.y + g.h / 2 + "px" } }, h("small", { text: "Éveil" }), h("b", { text: hm((g.b - g.a) * 60) })));
+        return;
+      }
+      var x = g.x, t0 = new Date(x.e.started_at).getTime(), live = !x.e.ended_at, full = ((live ? now : new Date(x.e.ended_at).getTime()) - t0) / 60000;
+      grid.append(fzTap(h("div", { class: "fz-s" + (live ? " on" : "") + (t0 < d0 ? " cut" : "") + (new Date(x.e.ended_at || now) > d1 ? " cutb" : ""), vars: { top: g.y + 1 + "px", height: g.h - 2 + "px" } }, rowPic(ROW_SVG.sleep),
+        h("span", { class: "fz-t" }, h("b", { text: hm(full) }), h("span", { text: live ? "depuis " + hhmm(x.e.started_at) : hhmm(x.e.started_at) + " à " + hhmm(x.e.ended_at) }))), function () { sheetDetail(x.e); }, name(x.e)));
+    });
+    others.forEach(function (x) { grid.append(fzTap(h("div", { class: "fz-e c" + x.c + (x.s.x ? " in" : "") + (x.hot ? " hot" : "") + (x.live ? " going" : "") + (/^\d/.test(x.v) ? "" : " txt"), vars: { top: x.y + "px" } }, x.pic, x.v ? h("b", null, x.v, x.u ? h("small", { text: (x.u === "°" ? "" : NB) + x.u }) : null) : null), x.fn, x.nm)); });
+    ahead.forEach(function (ap) {
+      grid.append(h("button", { class: "tl-appt fz-rdv", vars: { top: y(new Date(ap.starts_at).getTime()) + "px", height: Math.max(30, y(apptEnd(ap)) - y(new Date(ap.starts_at).getTime()) - 2) + "px" }, onclick: function () { sheetApptDetail(ap); } }, h("b", { text: hhmm(ap.starts_at) + " · " + ap.title }), ap.location ? h("span", { text: ap.location }) : null));
+    });
+    if (isToday) grid.append(h("div", { class: "fz-now", vars: { top: y(now) + "px" } }, h("span", { text: hhmm(new Date()) })));
+    return { grid: grid, empty: !segs.some(function (g) { return g.x; }) && !others.length && !appts.length };
+  }
+  var DROP = '<svg viewBox="0 0 14 17"><path d="M7 .8c2.9 4 6.2 6.700 6.200 10A6.200 6.200 0 0 1 .8 10.800C.8 7.500 4.100 4.800 7 .8z" fill="#D9993F"/></svg>';
+  function weekFrise(w0) {
+    var PX = 18, days = [], today = startOfDay(new Date()).getTime(), now = Date.now();
+    for (var i = 0; i < 7; i++) days.push(addDays(w0, i));
+    var card = h("section", { class: "card wz", "data-f": FZ.f, "aria-label": "Semaine" });
+    var seg = h("div", { class: "wz-f" }, [["tout", "Tout"], ["sommeil", "Sommeil"], ["repas", "Repas"], ["couche", "Couches"]].map(function (o) {
+      return h("button", { "data-k": o[0], "aria-pressed": FZ.f === o[0] ? "true" : "false", onclick: function () { FZ.f = o[0]; card.setAttribute("data-f", o[0]); Array.prototype.forEach.call(seg.children, function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-k") === o[0] ? "true" : "false"); }); } }, h("i"), o[1]);
+    }));
+    var head = h("div", { class: "wz-row wz-head" }, h("span"), days.map(function (d) {
+      return h("button", { class: d === today ? "today" : d > today ? "next" : "", "aria-label": "Voir le " + fmtDayLong(d), onclick: function () { journalGo(d, "jour"); } }, h("span", { text: DAYS_SHORT[new Date(d).getDay()] }), h("b", { text: new Date(d).getDate() }));
+    }));
+    var grid = h("div", { class: "wz-g", vars: { height: 24 * PX + "px" } });
+    for (var q = 0; q <= 24; q += 6) grid.append(h("div", { class: "wz-h", vars: { top: q * PX + "px" } }, h("span", { text: q + NB + "h" })));
+    var tot = [[], [], []];
+    days.forEach(function (d, n) {
+      var col = h("div", { class: "wz-c" + (d === today ? " today" : d > today ? " next" : ""), vars: { left: "calc(26px + (100% - 26px) * " + n + " / 7)" } }), at = function (e) { return (new Date(e.started_at) - d) / 3600000 * PX; }, hits = [];
+      var put = function (k, e, el) { hits.push({ k: k, e: e, el: el }); col.append(el); };
+      var sl = inDay(d, function (e) { return e.type === "sleep"; }), feeds = startsIn(d, function (e) { return isFeed(e) || e.type === "feed.solid"; }), dia = startsIn(d, function (e) { return e.type === "diaper"; });
+      sl.forEach(function (x) {
+        var hg = Math.max(4, (x.b - x.a) * PX - 1.5);
+        put("sommeil", x.e, h("div", { class: "wz-s" + (x.a <= 0 ? " t0" : "") + (x.b >= 24 ? " b0" : "") + (x.e.ended_at ? "" : " on"), vars: { top: x.a * PX + "px", height: hg + "px" } }, hg > 13 ? h("b", { text: hmt(x.min) }) : null));
+      });
+      var notes = startsIn(d, function (e) { return e.type === "note"; });
+      // Comme dans la frise du jour, un rendez-vous passé ne recouvre plus rien : il devient un repère
+      var rdv = apptsIn(d, addDays(d, 1)), past = rdv.filter(function (a) { return new Date(a.starts_at) < now; }).map(function (a) { return { type: "appt", started_at: a.starts_at, ended_at: a.starts_at, appt: a }; });
+      // Repas et couches partagent une voie, à côté du sommeil : ils se suivent sans jamais se toucher
+      var lane = feeds.concat(dia, notes, past).map(function (e) { return { e: e, y: Math.max(12, at(e)) }; }).sort(function (a, b) { return a.y - b.y; }), end = (d === today ? Math.max(20, at({ started_at: now })) : 24 * PX - 4) - 8, k;
+      // S'il y en a trop au même moment, ils se resserrent plutôt que de s'éloigner de leur heure
+      [13.5, 11, 9, 7, 5, 3].some(function (gap) {
+        lane.forEach(function (x) { x.y = Math.max(12, at(x.e)); });
+        for (k = 1; k < lane.length; k++) lane[k].y = Math.max(lane[k].y, lane[k - 1].y + gap);
+        for (k = lane.length - 1; k >= 0; k--) lane[k].y = Math.min(lane[k].y, k === lane.length - 1 ? end : lane[k + 1].y - gap);
+        return lane.every(function (x) { return Math.abs(x.y - at(x.e)) < 22; });
+      });
+      lane.filter(function (x) { return isFeed(x.e) || x.e.type === "feed.solid"; }).forEach(function (x) {
+        var dd = x.e.data || {}, el = h("div", { class: "wz-m", vars: { top: x.y + "px" } }), g = h("span"); g.innerHTML = DROP;
+        el.append(g, h("b", { text: dd.ml != null ? dd.ml : x.e.type === "feed.solid" ? "Sol." : ({ left: "G", right: "D", both: "G+D" }[dd.side] || "Sein") })); put("repas", x.e, el);
+      });
+      lane.filter(function (x) { return x.e.type === "diaper"; }).forEach(function (x) { var dd = x.e.data || {}, el = h("div", { class: "wz-d" + (dd.poo ? " poo" : ""), vars: { top: x.y + "px" } }, h("i"), rowPic(dd.pee && dd.poo ? ROW_SVG.both : dd.poo ? ROW_SVG.poo : ROW_SVG.pee)); put("couche", x.e, el); });
+      // La note reste un bouton, pour le clavier et VoiceOver ; au doigt, la colonne choisit la saisie la plus proche
+      lane.filter(function (x) { return x.e.type === "note"; }).forEach(function (x) {
+        put("note", x.e, h("button", { type: "button", class: "wz-n", vars: { top: x.y + "px" }, "aria-label": "Note de " + hhmm(x.e.started_at) + " : " + ((x.e.data && x.e.data.text) || ""), onclick: function (ev) { if (!ev.detail) { ev.stopPropagation(); sheetDetail(x.e); } } }));
+      });
+      lane.filter(function (x) { return x.e.appt; }).forEach(function (x) {
+        put("note", x.e, h("button", { type: "button", class: "wz-n rdv", vars: { top: x.y + "px" }, "aria-label": x.e.appt.title + ", " + hhmm(x.e.started_at), onclick: function (ev) { if (!ev.detail) { ev.stopPropagation(); sheetApptDetail(x.e.appt); } } }));
+      });
+      rdv.forEach(function (ap) { if (new Date(ap.starts_at) >= now) col.append(h("button", { class: "wk-appt", vars: { top: Math.min(24 * PX - 30, Math.max(0, new Date(ap.starts_at) - d) / 3600000 * PX) + "px", height: "30px" }, "aria-label": ap.title, onclick: function () { sheetApptDetail(ap); } }, h("b", { text: hhmm(ap.starts_at) }), h("span", { text: KIND_SHORT[ap.kind] || "Rdv" }))); });
+      if (d === today) col.append(h("div", { class: "wz-now", vars: { top: (now - d) / 3600000 * PX + "px" } }));
+      // Un repère fait 11 points de large, le doigt bien plus : on ouvre la saisie la plus proche du toucher, parmi celles qu'on voit
+      col.addEventListener("click", function (ev) {
+        if (ev.target.closest(".wk-appt")) return;
+        var f = FZ.f, best = null, near = 22;
+        hits.forEach(function (x) {
+          if (f !== "tout" && x.k !== f) return;
+          var q = x.el.getBoundingClientRect(), dx = Math.max(q.left - ev.clientX, 0, ev.clientX - q.right), dy = Math.max(q.top - ev.clientY, 0, ev.clientY - q.bottom), mid = Math.abs((q.top + q.bottom) / 2 - ev.clientY) / 1000, dist = Math.sqrt(dx * dx + dy * dy) + mid;
+          if (dist < near) { near = dist; best = x; }
+        });
+        if (best) best.e.appt ? sheetApptDetail(best.e.appt) : sheetDetail(best.e);
+      });
+      grid.append(col);
+      var ml = feeds.reduce(function (s, e) { return s + ((e.data || {}).ml || 0); }, 0), mn = sl.reduce(function (s, x) { return s + x.min; }, 0);
+      tot[0].push(mn ? [hmt(mn)] : null); tot[1].push(feeds.length ? [feeds.length, ml ? ml + NB + "ml" : ""] : null); tot[2].push(dia.length ? [dia.length] : null);
+    });
+    var foot = h("div", { class: "wz-foot" }, [["sommeil", ROW_SVG.sleep], ["repas", bottlePic(110)], ["couche", ROW_SVG.pee]].map(function (o, k) {
+      return h("div", { class: "wz-row", "data-k": o[0] }, rowPic(o[1]), tot[k].map(function (v) { return h("span", null, v ? h("b", { text: v[0] }) : h("em", { text: "·" }), v && v[1] ? h("small", { text: v[1] }) : null); }));
+    }));
+    card.append(seg, head, grid, foot);
+    return card;
+  }
+
   function dayView(d0, isToday, canWrite) {
     var dayEvs = S.events.filter(function (e) { var t = new Date(e.started_at).getTime(); return t >= d0 && t < d0 + DAY_MS; });
     var appts = apptsIn(d0, d0 + DAY_MS);
@@ -4867,72 +5020,13 @@
         top.length ? h("div", { class: "list jl jl-top" }, top) : null,
         rows.length ? journalList(rows, canWrite, d0) : noHour.length ? null : h("div", { class: "list" }, h("span", { class: "empty", text: "Aucune saisie ce jour." })));
     } else {
-      var PX = 28, grid = h("div", { class: "tl-body", vars: { height: (24 * PX) + "px" } });
-      for (var i = 0; i <= 24; i++) grid.append(h("div", { class: "tl-hour" + (i % 3 === 0 ? " major" : ""), vars: { top: (i * PX) + "px" } }, h("span", { text: i % 2 === 0 && i < 24 ? pad(i) + ":00" : "" })));
-      // Chaque bloc de la frise s'ouvre au toucher : fiche « Modifier » (avec Supprimer), même pour un sommeil en cours
-      var block = function (col, a, b, cls, txt, minH, e) {
-        var top = a * PX, hgt = Math.max(minH, (b - a) * PX - 2);
-        var open = !e ? null : e.type === "diaper" && e.data && e.data.photo && !photoExpired(e) ? function () { sheetPooRead(e); } : canWrite ? function () { track("edit_open", e.type); sheetEdit(e); } : e.type === "note" ? function () { sheetNoteRead(e); } : null;
-        var el = h("div", { class: "tl-ev tl-c" + col + " " + cls + (open ? " tap" : ""), vars: { top: top + "px", height: hgt + "px" },
-          role: open ? "button" : null, tabindex: open ? "0" : null, "aria-label": open ? (canWrite ? "Modifier : " : "Lire : ") + label(e) + ", " + hhmm(e.started_at) : null }, h("span", { text: txt }));
-        if (open) {
-          el.addEventListener("click", open);
-          el.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } });
-        }
-        return el;
-      };
-      inDay(d0, function (e) { return e.type === "sleep"; }).forEach(function (x) {
-        grid.append(block(0, x.a, x.b, "sommeil" + (x.e.ended_at ? "" : " on"), hhmm(x.e.started_at) + " · " + (x.e.ended_at ? dur(x.min) : "en cours"), 22, x.e));
-      });
-      inDay(d0, isFeed).forEach(function (x) {
-        var d = x.e.data || {}, t = x.e.type === "feed.bottle" ? (d.ml != null ? d.ml + NB + "ml" : "Biberon") : ({ left: "G", right: "D", both: "G+D" }[d.side] || "Sein") + " " + (x.e.ended_at ? Math.round(x.min) + "'" : "...");
-        grid.append(block(1, x.a, x.b, "repas", t, 20, x.e));
-      });
-      startsIn(d0, function (e) { return e.type === "feed.solid"; }).forEach(function (e) {
-        var a = (new Date(e.started_at) - d0) / 3600000;
-        grid.append(block(1, a, a, "repas", "Solide", 20, e));
-      });
-      startsIn(d0, function (e) { return e.type === "diaper"; }).forEach(function (e) {
-        var a = (new Date(e.started_at) - d0) / 3600000, d = e.data || {};
-        grid.append(block(2, a, a, "couche" + (d.poo ? " poo" : ""), d.pee && d.poo ? "les deux" : d.poo ? "selles" : "pipi", 20, e));
-      });
-      inDay(d0, function (e) { return ["cry", "bath", "note", "feed.pump", "obs"].indexOf(e.type) >= 0; }).forEach(function (x) {
-        var t = x.e.type === "note" ? ((x.e.data && x.e.data.text) || "Note") : x.e.type === "obs" ? obsLabel(x.e.data || {}) : { cry: "Pleurs", bath: "Bain", "feed.pump": "Tire-lait" }[x.e.type];
-        if (x.e.type === "cry" && x.e.ended_at && x.min >= 1) t += " " + Math.round(x.min) + "'";
-        grid.append(block(3, x.a, x.b, x.e.type === "cry" ? "pleurs" : x.e.type === "note" ? "neutre" : x.e.type === "obs" ? "obs" : "sante", t, 20, x.e));
-      });
-      dayMeas.forEach(function (m) {
-        var a = (new Date(m.measured_at) - d0) / 3600000;
-        var el = h("div", { class: "tl-ev tl-c3 tap " + (measHot(m) ? "pleurs" : "sante"), vars: { top: (a * PX) + "px", height: "20px" }, role: "button", tabindex: "0",
-          "aria-label": measName(m) + " " + measVal(m) + ", " + hhmm(m.measured_at) }, h("span", { text: m.kind === "temp_dc" ? measNum(m) + "°" : measVal(m) }));
-        el.addEventListener("click", function () { sheetMeas(m); });
-        el.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); sheetMeas(m); } });
-        grid.append(el);
-      });
-      appts.forEach(function (ap) {
-        var a = (new Date(ap.starts_at) - d0) / 3600000, b = Math.min(24, (apptEnd(ap) - d0) / 3600000);
-        grid.append(h("button", { class: "tl-appt", vars: { top: (a * PX) + "px", height: Math.max(26, (b - a) * PX - 2) + "px" }, onclick: function () { sheetApptDetail(ap); } },
-          h("b", { text: hhmm(ap.starts_at) + " · " + ap.title }), ap.location ? h("span", { text: ap.location }) : null));
-      });
-      // Colonne « Autres » : pleurs, bain, note, tire-lait et mesures tombent souvent à la même heure ;
-      // on décale vers le bas ce qui chevauche, pour que rien ne soit caché (une note sous un poids, par ex.)
-      var low = -1;
-      Array.prototype.slice.call(grid.querySelectorAll(".tl-c3")).map(function (el) { return { el: el, top: parseFloat(el.style.top), hgt: parseFloat(el.style.height) }; })
-        .sort(function (a, b) { return a.top - b.top; }).forEach(function (x) {
-          var top = Math.max(x.top, low + 2);
-          if (top !== x.top) x.el.style.top = top + "px";
-          low = top + x.hgt;
-        });
-      if (isToday) {
-        var ny = (Date.now() - d0) / 3600000 * PX;
-        grid.append(h("div", { class: "tl-now", vars: { top: ny + "px" } }, h("span", { text: hhmm(new Date()) })));
-      }
-      var empty = !grid.querySelector(".tl-ev, .tl-appt");
-      body = h("section", { class: "card tl", "aria-label": "Frise de la journée" },
+      // Mesures dont on ne sait que le jour : au-dessus, comme dans la liste
+      var all = dayMeas.map(measEvent), noHr = all.filter(function (m) { return m.dayOnly; }), fr = dayFrise(d0, isToday, all.filter(function (m) { return !m.dayOnly; }), appts);
+      body = h("section", { class: "card fzc", "aria-label": "Frise de la journée" },
         h("div", { class: "row between" }, h("b", { class: "title-m", text: dayLabel(d0) }), mini),
-        h("div", { class: "tl-head" }, h("span", { class: "sommeil", text: "Sommeil" }), h("span", { class: "repas", text: "Repas" }), h("span", { class: "couche", text: "Couches" }), h("span", { class: "pleurs", text: "Autres" })),
-        empty ? h("span", { class: "empty", text: isToday ? "Rien de noté aujourd'hui. Chaque saisie apparaîtra ici à son heure." : "Aucune saisie ce jour." }) : null,
-        grid);
+        noHr.length ? h("div", { class: "list jl jl-top" }, noHr.map(function (m) { return journalRow(m, false); })) : null,
+        fr.empty ? h("span", { class: "empty", text: isToday ? "Rien de noté aujourd'hui. Chaque saisie apparaîtra ici à son heure." : "Aucune saisie ce jour." }) : null,
+        h("div", { class: "fz-head" }, ["Sommeil", "Repas", "Couches", "Autres"].map(function (t) { return h("span", { text: t }); })), fr.grid);
     }
     var feedsN = dayEvs.filter(isFeed).length;
     var breast = inDay(d0, function (e) { return e.type === "feed.breast" && e.ended_at; }).reduce(function (s2, x) { return s2 + x.min; }, 0);
@@ -4954,37 +5048,6 @@
     var notesBox = dayNotes.length ? h("section", { class: "card day-notes" }, h("h2", { class: "title-m", text: dayNotes.length > 1 ? "Notes du jour" : "Note du jour" }),
       h("div", { class: "list" }, dayNotes.map(function (e) { return noteRow(e, canWrite, true); }))) : null;
     return { body: body, extra: notesBox ? h("div", { class: "stack" }, notesBox, summary) : summary };
-  }
-
-  function weekView(w0) {
-    var PXH = 20, days = [], today = startOfDay(new Date()).getTime();
-    for (var i = 0; i < 7; i++) days.push(addDays(w0, i));
-    var head = h("div", { class: "wk-head" }, h("span"), days.map(function (d) {
-      var x = new Date(d);
-      return h("button", { class: "wk-d" + (d === today ? " today" : ""), "aria-label": "Voir le " + fmtDayLong(d), onclick: function () { journalGo(d, "jour"); } },
-        h("span", { text: DAYS_SHORT[x.getDay()] }), h("b", { text: x.getDate() }));
-    }));
-    var grid = h("div", { class: "wk-grid", vars: { height: (24 * PXH) + "px" } });
-    for (var hh = 0; hh <= 24; hh += 3) grid.append(h("div", { class: "wk-hour", vars: { top: (hh * PXH) + "px" } }, h("span", { text: hh < 24 ? hh + NB + "h" : "" })));
-    days.forEach(function (d, i) {
-      var col = h("div", { class: "wk-col" + (d === today ? " today" : ""), vars: { left: "calc(30px + (100% - 30px) * " + i + " / 7)", width: "calc((100% - 30px) / 7)" } });
-      inDay(d, function (e) { return e.type === "sleep"; }).forEach(function (x) { col.append(h("div", { class: "wk-sleep" + (x.e.ended_at ? "" : " on"), vars: { top: (x.a * PXH) + "px", height: Math.max(2, (x.b - x.a) * PXH) + "px" } })); });
-      startsIn(d, isFeed).forEach(function (e) { col.append(h("div", { class: "wk-feed", vars: { top: ((new Date(e.started_at) - d) / 3600000 * PXH) + "px" } })); });
-      startsIn(d, function (e) { return e.type === "diaper"; }).forEach(function (e) { col.append(h("div", { class: "wk-diaper", vars: { top: ((new Date(e.started_at) - d) / 3600000 * PXH) + "px" } })); });
-      startsIn(d, function (e) { return e.type === "note"; }).forEach(function (e) {
-        col.append(h("button", { type: "button", class: "wk-note", vars: { top: ((new Date(e.started_at) - d) / 3600000 * PXH) + "px" }, "aria-label": "Note de " + hhmm(e.started_at) + " : " + ((e.data && e.data.text) || ""),
-          onclick: function () { if (S.role === "parent" || S.role === "proche") { track("edit_open", "note"); sheetEdit(e); } else sheetNoteRead(e); } }));
-      });
-      apptsIn(d, addDays(d, 1)).forEach(function (ap) {
-        var a = (new Date(ap.starts_at) - d) / 3600000, b = Math.min(24, (apptEnd(ap) - d) / 3600000);
-        col.append(h("button", { class: "wk-appt", vars: { top: (a * PXH) + "px", height: Math.max(26, (b - a) * PXH) + "px" }, "aria-label": ap.title + ", " + hhmm(ap.starts_at), onclick: function () { sheetApptDetail(ap); } },
-          h("b", { text: hhmm(ap.starts_at) }), h("span", { text: KIND_SHORT[ap.kind] || "Rdv" })));
-      });
-      if (d === today) col.append(h("div", { class: "wk-now", vars: { top: ((Date.now() - d) / 3600000 * PXH) + "px" } }));
-      grid.append(col);
-    });
-    return h("section", { class: "card wk", "aria-label": "Semaine" }, head, grid,
-      legend([["l-sleep", "Sommeil"], ["l-feed", "Repas"], ["l-diaper", "Couche"], ["l-note", "Note"], ["l-appt", "Rendez-vous"]]));
   }
 
   function monthView(m0) {
@@ -5050,7 +5113,7 @@
       h("div", { class: "jnav-l" }, h("b", { text: label }), !isNow ? h("button", { class: "chip", onclick: function () { journalGo(today); }, text: "Aujourd'hui" }) : null),
       h("button", { class: "icon-btn flip", "aria-label": "Période suivante", onclick: function () { journalShift(1); } }, icon("back", 20)));
 
-    var view = J.view === "semaine" ? { body: weekView(weekStart(d0)), extra: null } : J.view === "mois" ? monthView(monthStart(d0)) : dayView(d0, isToday, canWrite);
+    var view = J.view === "semaine" ? { body: weekFrise(weekStart(d0)), extra: null } : J.view === "mois" ? monthView(monthStart(d0)) : dayView(d0, isToday, canWrite);
     var body = view.body;
     body.classList.add("jbody");
     if (dayDir) body.classList.add(dayDir > 0 ? "enter-r" : "enter-l");
@@ -5064,7 +5127,7 @@
     // Aujourd'hui : la frise défile jusqu'à l'heure actuelle
     if (J.view === "jour" && isToday && !J.list && (ENTER || dayDir)) {
       setTimeout(function () {
-        var now = appEl.querySelector(".tl-now"); if (!now) return;
+        var now = appEl.querySelector(".fz-now"); if (!now) return;
         var y = now.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.45;
         if (y > 0) window.scrollTo({ top: y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       }, dayDir ? 120 : 420);

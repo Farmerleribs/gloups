@@ -67,6 +67,11 @@ jobs:
         run: |
           python3 tests/qa/serve.py 8768 & sleep 2
           python3 tests/qa/tendances.py --engine webkit --base http://localhost:8768
+      - name: Journal, les frises du jour et de la semaine
+        if: always()
+        run: |
+          python3 tests/qa/serve.py 8771 & sleep 2
+          python3 tests/qa/frise.py --engine webkit --base http://localhost:8771
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ouverture, path: tests/qa/out, retention-days: 7 }
