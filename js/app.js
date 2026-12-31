@@ -1156,7 +1156,10 @@
     var since = function (d) { return dur((Date.now() - new Date(d).getTime()) / 60000); };
 
     // « Rien à signaler » se lit dans l'onglet Journal ; l'accueil ne montre que ce qui s'est passé (Axel, 26/12)
-    var recent = S.events.filter(function (e) { return new Date(e.started_at).getTime() >= today - 86400000 && !(e.type === "obs" && e.data.sign === "none"); }).slice(0, 12);
+    var recent = S.events.filter(function (e) { return new Date(e.started_at).getTime() >= today - 86400000 && !(e.type === "obs" && e.data.sign === "none"); }), day = 0;
+    // Toute la journée, avec la nuit commencée la veille (Axel, 26/12). Tôt le matin, les dernières saisies d'hier complètent : au moins 12 lignes
+    recent.forEach(function (e, i) { if (!e.ended_at || new Date(e.ended_at).getTime() >= today) day = i + 1; });
+    recent = recent.slice(0, Math.max(day, 12));
     var mems = S.members.slice().sort(function (a, b) { return (b.user_id === S.user.id) - (a.user_id === S.user.id); });
     var membersInit = mems.slice(0, 3).map(function (m) { return memberAvatar(m, "34px"); });
     if (mems.length > 3) membersInit.push(h("span", { class: "avatar mav more", text: "+" + (mems.length - 3) }));
