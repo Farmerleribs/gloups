@@ -347,8 +347,23 @@
 
   /* ---------- Données ---------- */
   async function loadProfile() {
-    var r = await sb.from("profiles").select("id, first_name").eq("id", S.user.id).maybeSingle();
+    var r, k = "gloups.me", known = (lsGet(k) || "").split("|");
+    var t0 = Date.now(), has = known[0] === S.user.id && !!known[1];
+    // Coupure : supabase-js réessaie déjà pendant 7 s. Refus immédiat du serveur : on réessaie ici, 2 s au plus.
+    for (;;) {
+      r = await sb.from("profiles").select("id, first_name").eq("id", S.user.id).maybeSingle();
+      if (!r.error || has || Date.now() - t0 > 2000) break;
+      await new Promise(function (ok) { setTimeout(ok, 500); });
+    }
+    // Lecture ratée (réseau) : ne jamais la prendre pour un compte sans prénom. L'app demandait alors le prénom,
+    // avec « Se déconnecter » dessous, à quelqu'un de bien connecté (31/12).
+    if (r.error) {
+      if (!has) throw r.error;
+      S.profile = { id: S.user.id, first_name: known.slice(1).join("|") };
+      return;
+    }
     S.profile = r.data || { id: S.user.id, first_name: "" };
+    lsSet(k, S.profile.first_name ? S.user.id + "|" + S.profile.first_name : null);
     var pending = lsGet("gloups.pendingName");
     if (pending) {
       lsSet("gloups.pendingName", null);
@@ -5118,7 +5133,7 @@
         h("button", { class: "btn full", onclick: function () { sheetAvis("reglages"); }, text: "Donner mon avis" }),
         h("a", { href: "confidentialite.html", class: "btn full", text: "Confidentialité" }),
         h("a", { href: "conditions.html", class: "btn full", text: "Conditions d'utilisation" })),
-      h("button", { class: "btn full", onclick: signOut, text: "Se déconnecter" }),
+      armBtn("Se déconnecter", "Touchez encore pour vous déconnecter", signOut, "btn full"),
       h("button", { class: "btn ghost full danger", onclick: sheetDeleteAccount, text: "Supprimer mon compte" }),
       BETA ? h("a", { href: "/", class: "btn full", text: "Revenir à la version stable" }) : null,
       h("span", { class: "small muted center", text: "Gloups " + CFG.version + (BETA ? " · bêta" : "") + " · données hébergées dans l'UE" })));
@@ -5799,7 +5814,7 @@
     refresh();
   }
   function route() {
-    if (S.loading) return;
+    if (S.loading || S.bootErr) return;
     nativeSync();
     // Un geste est en cours (glisser une ligne, décaler un minuteur) : on redessine juste après, pas sous le doigt
     if (document.querySelector(".swipe.moving, .pill.drag")) { clearTimeout(routeLater); routeLater = setTimeout(route, 350); return; }
@@ -5991,11 +6006,19 @@
   function opened(quick) { if (window.GLOUPS_OUVERTURE) window.GLOUPS_OUVERTURE.ready(quick); }
   function openingLeft() { return window.GLOUPS_OUVERTURE ? window.GLOUPS_OUVERTURE.left() : 0; }
 
+  // Ouverture ratée faute de réseau : on réessaie seul, au retour du réseau, au retour dans l'app, ou toutes les 10 s
+  var bootRetry = null;
+  function retryBoot() {
+    clearTimeout(bootRetry);
+    if (S.bootErr && !S.loading && document.visibilityState === "visible") boot();
+  }
   async function boot(reload) {
     S.loading = true;
     try {
       if (!reload) {
         var s = await sb.auth.getSession();
+        // Jeton à renouveler mais réseau absent : la session est toujours dans le téléphone, ce n'est pas une déconnexion
+        if (!s.data.session && s.error && cookieStorage.getItem(sb.auth.storageKey)) throw s.error;
         S.session = s.data.session; S.user = S.session ? S.session.user : null;
       }
       if (S.user) {
@@ -6022,12 +6045,13 @@
         sb.rpc("api_admin_is_admin").then(function (r) { var was = S.isAdmin; S.isAdmin = !r.error && r.data === true; if (S.isAdmin !== was && (location.hash === "#/famille" || location.hash === "#/admin")) route(); });
       }
     } catch (e) {
-      S.loading = false;
-      mount(h("main", { class: "screen plain" }, logo(), h("h1", { class: "title-l", text: "Connexion impossible" }), h("p", { class: "muted", text: errMsg(e) }), h("button", { class: "btn primary", onclick: function () { boot(); }, text: "Réessayer" })));
+      S.loading = false; S.bootErr = true;
+      clearTimeout(bootRetry); bootRetry = setTimeout(retryBoot, 10000);
+      mount(h("main", { class: "screen plain" }, logo(), h("h1", { class: "title-l", text: "Pas de réseau" }), h("p", { class: "muted", text: "Vous restez connecté à votre compte. Gloups réessaie tout seul dès que le réseau revient." }), h("p", { class: "small muted", text: errMsg(e) }), h("button", { class: "btn primary", onclick: function () { boot(); }, text: "Réessayer" })));
       opened();
       return;
     }
-    S.loading = false;
+    S.loading = false; S.bootErr = false; clearTimeout(bootRetry);
     route();
     opened(!S.user && !isStandalone());
     asInviteSoon();
@@ -6052,8 +6076,9 @@
   async function signOut() {
     if (NATIVE.isNative) { NATIVE.signOut(); if (NATIVE.widget) NATIVE.widget(null); if (NATIVE.widgetAuth) NATIVE.widgetAuth(null); }
     if (S.channel) sb.removeChannel(S.channel);
-    await sb.auth.signOut();
-    ["gloups.family", "gloups.child"].forEach(function (k) { lsSet(k, null); });
+    // Cet appareil seulement : se déconnecter ici ne doit pas déconnecter les autres téléphones de la personne
+    await sb.auth.signOut({ scope: "local" });
+    ["gloups.family", "gloups.child", "gloups.me"].forEach(function (k) { lsSet(k, null); });
     S.user = null; S.family = null; route();
   }
 
@@ -6105,10 +6130,11 @@
     var vis = document.visibilityState === "visible";
     if (!vis) flushUsage();
     if (S.channel && S.sync === "ok") { try { vis ? S.channel.track({ at: new Date().toISOString() }) : S.channel.untrack(); } catch (e) { /* rien */ } }
+    if (vis && S.bootErr) { retryBoot(); return; }
     if (vis && S.user) { if (S.sync === "off" && S.family) subscribe(); refresh(); if (Date.now() - lastPing > 30 * 60000) ping(); }
   });
   window.addEventListener("offline", function () { S.sync = "off"; S.online = {}; paintPresence(); });
-  window.addEventListener("online", function () { if (S.user && S.family) { subscribe(); refresh(); } });
+  window.addEventListener("online", function () { if (S.bootErr) { retryBoot(); return; } if (S.user && S.family) { subscribe(); refresh(); } });
 
   // iPhone : à la fermeture du clavier, Safari laisse parfois la page décalée ; les éléments fixes
   // (minuteur, barre du bas, bouton +) remontent alors au milieu de l'écran jusqu'au prochain défilement
