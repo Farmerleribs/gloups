@@ -67,6 +67,11 @@ jobs:
         run: |
           python3 tests/qa/serve.py 8768 & sleep 2
           python3 tests/qa/tendances.py --engine webkit --base http://localhost:8768
+      - name: Écrans d'arrivée, rien de coupé ni de recouvert
+        if: always()
+        run: |
+          python3 tests/qa/serve.py 8770 & sleep 2
+          python3 tests/qa/arrivee.py --engine webkit --base http://localhost:8770
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ouverture, path: tests/qa/out, retention-days: 7 }
