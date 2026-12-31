@@ -32,7 +32,7 @@ def at(s):
 
 # Une saisie : type, début, fin (None = en cours, "" = pas de durée), données, auteur, ce qu'on doit lire (séparé par |).
 # « ~ » devant un texte libre : il peut être coupé par « … », car il se lit en entier en le touchant ou en le modifiant.
-# None : saisie qui ne se montre pas sur l'accueil (« Rien à signaler » se lit dans l'onglet Journal).
+# None : saisie qui ne se montre pas sur l'accueil (« Rien à signaler », ou avant le début de la journée) ; l'onglet Journal les a toutes.
 # Attendu ensuite : les titres des éveils avec leur durée, de haut en bas.
 DAYS = {
     "jour": ("16:46", [
@@ -132,6 +132,58 @@ DAYS = {
         ("sleep", "-1 23:15", "2:20", {}, CAPU, "02:20|Sommeil|3 h 05|par Capucine"),
         ("diaper", "-1 22:50", "", {"pee": True}, CAPU, "Pipi|par Capucine"),
     ], ["Éveil en cours 10 min", "Éveil 30 min", "Éveil"]),
+    # La journée entière, même longue, et la nuit commencée la veille avec ce qu'on y a noté ; ce qui la précède n'y est plus
+    "longue": ("23:50", [
+        ("diaper", "23:41", "", {"pee": True, "poo": True, "color": "yellow"}, AXEL, "Pipi et selles|jaune|par Axel"),
+        ("feed.bottle", "23:05", "", {"ml": 130, "milk": "formula"}, CAPU, "Biberon|lait infantile|130 ml|par Capucine"),
+        ("sleep", "20:45", "22:40", {}, AXEL, "22:40|Sommeil|1 h 55|par Axel"),
+        ("note", "20:31", "", sign("reflux", 2, meal={**MEAL, "gap": 80}), AXEL, "Reflux|moyen|80 min après le biberon|par Axel"),
+        ("diaper", "20:05", "", {"pee": True}, CAPU, "Pipi|par Capucine"),
+        ("sleep", "19:20", "19:50", {}, AXEL, "19:50|Sommeil|30 min|par Axel"),
+        ("feed.breast", "18:55", "19:10", {"side": "right"}, CAPU, "Sein droit|15 min|par Capucine"),
+        ("note", "18:30", "", {"text": "Promenade au parc."}, AXEL, "Promenade au parc.|par Axel"),
+        ("diaper", "17:55", "", {"poo": True}, AXEL, "Selles|par Axel"),
+        ("sleep", "16:10", "17:25", {}, CAPU, "17:25|Sommeil|1 h 15|par Capucine"),
+        ("feed.bottle", "15:35", "", {"ml": 110, "milk": "breastmilk"}, AXEL, "Biberon|lait maternel|110 ml|par Axel"),
+        ("diaper", "15:20", "", {"pee": True}, AXEL, "Pipi|par Axel"),
+        ("note", "15:05", "", sign("none", of="reflux", meal=MEAL), AXEL, None),
+        ("bath", "14:50", "15:00", {}, CAPU, "Bain|10 min|par Capucine"),
+        ("sleep", "12:40", "14:30", {}, AXEL, "14:30|Sommeil|1 h 50|par Axel"),
+        ("feed.breast", "12:15", "12:32", {"side": "left"}, CAPU, "Sein gauche|17 min|par Capucine"),
+        ("diaper", "11:55", "", {"pee": True, "poo": True}, AXEL, "Pipi et selles|par Axel"),
+        ("sleep", "10:20", "11:30", {}, AXEL, "11:30|Sommeil|1 h 10|par Axel"),
+        ("feed.bottle", "9:45", "", {"ml": 100, "milk": "formula"}, CAPU, "Biberon|lait infantile|100 ml|par Capucine"),
+        ("note", "9:30", "", {"text": "Vitamine D donnée."}, CAPU, "Vitamine D donnée.|par Capucine"),
+        ("diaper", "9:10", "", {"pee": True}, AXEL, "Pipi|par Axel"),
+        ("sleep", "7:05", "8:50", {}, AXEL, "08:50|Sommeil|1 h 45|par Axel"),
+        ("feed.breast", "6:30", "6:48", {"side": "right"}, CAPU, "Sein droit|18 min|par Capucine"),
+        ("diaper", "6:20", "", {"poo": True}, AXEL, "Selles|par Axel"),
+        ("sleep", "3:30", "6:00", {}, CAPU, "06:00|Sommeil|2 h 30|par Capucine"),
+        ("feed.bottle", "3:00", "", {"ml": 90, "milk": "formula"}, AXEL, "Biberon|lait infantile|90 ml|par Axel"),
+        ("diaper", "2:45", "", {"pee": True}, AXEL, "Pipi|par Axel"),
+        ("diaper", "0:50", "", {"pee": True}, CAPU, "Pipi|par Capucine"),
+        ("note", "-1 23:50", "", sign("hoquet", 1), AXEL, "Hoquet|léger|par Axel"),
+        ("sleep", "-1 23:20", "2:30", {}, AXEL, "02:30|Sommeil|3 h 10|par Axel"),
+        ("feed.bottle", "-1 22:55", "", {"ml": 120, "milk": "formula"}, CAPU, None),
+        ("diaper", "-1 22:30", "", {"pee": True}, CAPU, None),
+    ], ["Éveil en cours 1 h 10", "Éveil 55 min", "Éveil 1 h 55", "Éveil 1 h 40", "Éveil 1 h 10", "Éveil 1 h 30", "Éveil 1 h 05", "Éveil 1 h"]),
+    # Au petit matin, la journée commence à peine : les dernières saisies d'hier restent, douze lignes en tout
+    "petit matin": ("5:40", [
+        ("diaper", "5:25", "", {"pee": True}, AXEL, "Pipi|par Axel"),
+        ("feed.bottle", "5:10", "", {"ml": 120, "milk": "formula"}, AXEL, "Biberon|lait infantile|120 ml|par Axel"),
+        ("sleep", "1:10", "5:00", {}, CAPU, "05:00|Sommeil|3 h 50|par Capucine"),
+        ("feed.breast", "0:45", "1:00", {"side": "left"}, CAPU, "Sein gauche|15 min|par Capucine"),
+        ("sleep", "-1 21:30", "0:35", {}, AXEL, "00:35|Sommeil|3 h 05|par Axel"),
+        ("diaper", "-1 21:05", "", {"pee": True, "poo": True}, AXEL, "Pipi et selles|par Axel"),
+        ("feed.bottle", "-1 20:40", "", {"ml": 110, "milk": "breastmilk"}, CAPU, "Biberon|lait maternel|110 ml|par Capucine"),
+        ("sleep", "-1 18:40", "-1 20:15", {}, AXEL, "20:15|Sommeil|1 h 35|par Axel"),
+        ("feed.breast", "-1 18:10", "-1 18:28", {"side": "right"}, CAPU, "Sein droit|18 min|par Capucine"),
+        ("diaper", "-1 17:50", "", {"pee": True}, AXEL, "Pipi|par Axel"),
+        ("sleep", "-1 15:30", "-1 17:20", {}, AXEL, "17:20|Sommeil|1 h 50|par Axel"),
+        ("note", "-1 15:00", "", {"text": "A souri."}, CAPU, "A souri.|par Capucine"),
+        ("feed.bottle", "-1 14:40", "", {"ml": 100, "milk": "formula"}, AXEL, None),
+        ("sleep", "-1 12:30", "-1 14:00", {}, AXEL, None),
+    ], ["Éveil en cours 40 min", "Éveil 35 min", "Éveil 1 h 15", "Éveil 1 h 20", "Éveil 1 h 30"]),
     # Une famille qui ne note pas les sommeils : la liste, sans titre d'éveil
     "sans sommeil": ("16:46", [
         ("feed.bottle", "16:05", "", {"ml": 100, "milk": "breastmilk"}, CAPU, "Biberon|lait maternel|100 ml|par Capucine"),
@@ -290,7 +342,7 @@ def errors(page):
 def part_days(bench, out, sizes, say):
     for size in sizes:
         for day in DAYS:
-            page = bench.open(day, size, height=1500)
+            page = bench.open(day, size, height=2800)
             bad = check_day(page.evaluate(READ), day, size) + errors(page)
             page.locator("main .list").screenshot(path=os.path.join(out, "%s-%s.png" % (day.replace(" ", "-"), size)))
             say(size + " " + day, bad + check_seam(page))
