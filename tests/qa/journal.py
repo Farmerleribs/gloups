@@ -245,6 +245,7 @@ READ = """() => {
   // Saisie dont le texte prend trois lignes : la moitié de ce qu'elle a en plus des 38 px, au-dessus et en dessous de son heure
   const more = (e) => e.matches('.jl-h, .jl-day, .jl-hs *') ? 0 : (e.closest('.item').offsetHeight - 38) / 2;
   return {
+    slept: (document.querySelector('main .counts > div:last-child b') || {}).textContent,
     // Au-dessus de la liste (onglet Journal) : rendez-vous et mesures sans heure, sur les mêmes colonnes
     top: [...document.querySelectorAll('main .jl-top .item')].map((e) => ({ text: seen(e).replace(/\\s+/g, ' ').trim(), when: own(e, '.when')[0].textContent, xs: [mid(own(e, '.when')[0])[0], mid(own(e, '.jl-pic')[0])[0], mid(own(e, '.what')[0])[0]] })),
     pic: mid(list.querySelector('.jl-r > .item > .jl-pic, .jl-r > .item > .si'))[0],
@@ -350,6 +351,12 @@ def check_day(got, day, size, view=None):
     if left: bad.append("en trop : %s" % [x["text"] for x in left])
     if got["titles"] != titles: bad.append("titres %s au lieu de %s" % (got["titles"], titles))
     if got["wide"]: bad.append("la page défile en largeur")
+    # Accueil : le sommeil du jour se compte à partir de minuit, nuit commencée la veille comprise
+    if view is None:
+        now = at(DAYS[day][0])
+        total = round(sum((min(e or now, now) - max(s, DAY)).total_seconds() / 60 for s, e in asleep if (e or now) > DAY))
+        want = "%d min" % total if total < 60 else "%dh%02d" % divmod(total, 60) if total % 60 else "%d h" % (total // 60)
+        if plain(got["slept"]) != want: bad.append("sommeil du jour : %s au lieu de %s" % (plain(got["slept"]), want))
     hot = [v for v, color in got["red"] if (color == "rgb(142, 56, 41)") != (v.endswith("°C") and v >= "38")]
     if hot: bad.append("rouge à 38 °C et plus seulement : %s" % got["red"])
     # Au-dessus de la liste : le plus tardif d'abord, comme elle, et sur ses colonnes
