@@ -1156,10 +1156,8 @@
     var lastDiaper = lastOf(function (e) { return e.type === "diaper"; });
     var lastSleep = lastOf(function (e) { return e.type === "sleep"; });
     var sleeping = running().find(function (e) { return e.type === "sleep"; });
-    var sleepMin = evToday.filter(function (e) { return e.type === "sleep"; }).reduce(function (s, e) {
-      var a = Math.max(new Date(e.started_at).getTime(), today), b = e.ended_at ? new Date(e.ended_at).getTime() : Date.now();
-      return s + Math.max(0, b - a) / 60000;
-    }, 0);
+    // À partir de minuit, nuit commencée la veille comprise : le même total que l'onglet Journal
+    var sleepMin = inDay(today, function (e) { return e.type === "sleep"; }).reduce(function (s, x) { return s + x.min; }, 0);
     var canWrite = S.role === "parent" || S.role === "proche";
 
     var fAge = freshAge();
@@ -1738,7 +1736,7 @@
     var txt = h("div", { class: "txt" }, tEl, tm);
     var el = h("div", { class: "pill", "data-id": ev.id }, h("span", { class: "breath", "aria-hidden": "true" }), txt, acts);
     // Tant que le geste n'a jamais servi : la pastille esquisse le mouvement et une bulle l'explique (3 fois au plus, v0.18.2)
-    if (canWrite && !lsGet("gloups.pillDragUsed") && !pillHintShown && +(lsGet("gloups.pillHint") || 0) < 3 && !fab.pills[ev.id]) {
+    if (canWrite && !TOUR.on && !lsGet("gloups.pillDragUsed") && !pillHintShown && +(lsGet("gloups.pillHint") || 0) < 3 && !fab.pills[ev.id]) {
       pillHintShown = true; lsSet("gloups.pillHint", String(+(lsGet("gloups.pillHint") || 0) + 1));
       el.classList.add("hint-drag");
       setTimeout(function () { toast("Glissez la pastille vers la gauche ou la droite pour corriger l'heure de début"); }, 900);
@@ -3829,7 +3827,7 @@
 
     mount(h("main", { class: "screen" },
       h("span", { class: "eyebrow", text: S.child.first_name + " · 7 derniers jours" }),
-      h("h1", { class: "title-l", text: "Tendances" }),
+      h("h1", { class: "title-l", text: "Tendances" }), tourHint("tendances"),
       rhythmCard(days),
       sleepCard(days),
       feedCard(days, sides) || barChart({ title: "Repas / 24 h", cls: "repas", days: days, values: feeds, max: 15, band: [8, 12], bandLabel: "repère 8 à 12", avg: mean(feeds), fmt: dec, fmtDay: function (x) { return x + " repas"; },
@@ -5121,10 +5119,10 @@
       h("div", { class: "row between", vars: { "align-items": "flex-end" } },
         h("div", { class: "stack", vars: { gap: "2px" } }, h("span", { class: "eyebrow", text: S.child ? S.child.first_name + (ageLabel(S.child) ? " · " + ageLabel(S.child) : "") : "" }), h("h1", { class: "title-l", text: "Journal" })),
         canWrite && S.family ? h("button", { class: "btn primary small add-rdv", onclick: function () { sheetAppt(null, { date: J.view === "jour" || J.view === "mois" ? d0 : Date.now() }); } }, icon("plus", 18), "Rendez-vous") : null),
-      seg, nav, body, view.extra));
+      tourHint("journal"), seg, nav, body, view.extra));
     appEl.append(dock("journal", canWrite));
     // Aujourd'hui : la frise défile jusqu'à l'heure actuelle
-    if (J.view === "jour" && isToday && !J.list && (ENTER || dayDir)) {
+    if (J.view === "jour" && isToday && !J.list && (ENTER || dayDir) && !appEl.querySelector(".tour-hint")) {
       setTimeout(function () {
         var now = appEl.querySelector(".fz-now"); if (!now) return;
         var y = now.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.45;
@@ -5314,8 +5312,8 @@
     return "Rejoins " + who + " sur Gloups, le carnet de bébé partagé. Ouvre ce lien et connecte-toi :\n" +
       SITE_URL + "?invite=" + encodeURIComponent(code) + "\n\nLien valable 7 jours, pour une personne.";
   }
-  function sheetInvite() {
-    var invite = h("div", { class: "stack" }), invRole = "proche";
+  function sheetInvite(role) {
+    var invite = h("div", { class: "stack" }), invRole = role === "parent" ? "parent" : "proche";
     function drawInvite() {
       fill(invite, 
         h("div", { class: "seg" }, ["parent", "proche", "lecture"].map(function (r) { return h("button", { "aria-pressed": invRole === r ? "true" : "false", onclick: function () { invRole = r; drawInvite(); }, text: ROLE_LBL[r] }); })),
@@ -5471,7 +5469,7 @@
       })) : null,
       h("section", { class: "card" }, h("b", { class: "title-m", text: "Cet appareil" }),
         h("a", { href: "#/installer", class: "btn full", text: isStandalone() ? "App installée ✓" : "Installer sur l'écran d'accueil" }),
-        h("button", { class: "btn full", onclick: function () { location.hash = "#/"; setTimeout(function () { startTour(true); }, 700); }, text: "Revoir la visite guidée" }),
+        h("button", { class: "btn full", onclick: function () { location.hash = "#/"; setTimeout(function () { startTour(true); }, 700); }, text: "Revoir la visite" }),
         NATIVE.isNative && NATIVE.widget ? switchBtn(lsGet("gloups.daycard") === "1", "Carte sur l'écran verrouillé", "Dernier repas et boutons Repas, Couche, Dodo, sans déverrouiller", function (v) {
           lsSet("gloups.daycard", v ? "1" : null); track("action", v ? "carte_jour_on" : "carte_jour_off"); nativeSync();
         }) : null),
@@ -5983,112 +5981,248 @@
     document.documentElement.classList.add("sheet-open");
   }
 
-  /* ---------- Visite guidée au premier lancement (v0.10.0) ---------- */
+  /* ---------- Visite de bienvenue (v2) ----------
+     On apprend en faisant : la première saisie est vraie, avec les vrais boutons. Quatre parcours :
+     « premier » (carnet vide), « connait » (proche invité, ou visite revue depuis les réglages), « naissance » (bébé à naître), « lecture ».
+     Elle ne s'ouvre seule que pour un compte créé après TOUR_SINCE, une seule fois, sur un seul appareil (voir tourAuto). */
+  var TOUR_SINCE = "2027-01-01T20:00:00Z";   // mise en ligne de la visite (web 0.23.12)
   var TOUR = { on: false, i: 0, steps: [], root: null, timer: null };
   function tourKey() { return "gloups.tour." + (S.user ? S.user.id : ""); }
-  function tourFind(sel) {
-    if (!sel) return null;
-    if (typeof sel === "function") return sel();
-    return document.querySelector(sel);
+  function tourNew() { return !!S.user && new Date(S.user.created_at || 0).getTime() >= new Date(TOUR_SINCE).getTime(); }
+  // Comptes d'avant, visite déjà vue ici ou sur un autre appareil, ou compte qui a déjà noté quelque chose : jamais
+  function tourAuto() {
+    if (lsGet(tourKey())) return false;
+    var seen = (S.user.user_metadata || {}).tour_seen, wrote = S.events.some(function (e) { return e.created_by === S.user.id; });
+    if (tourNew() && !seen && !wrote) return true;
+    lsSet(tourKey(), "1");
+    return false;
   }
-  function tourSteps() {
-    var c = S.child ? S.child.first_name : "Bébé";
-    var canWrite = S.role !== "lecture";
-    var all = [
-      { title: "Bienvenue dans Gloups", body: c + " est prêt. On vous montre l'essentiel en 30 secondes.", cta: "C'est parti", first: true },
-      canWrite ? { sel: ".fab", round: true, title: "Notez en un tap", body: "Touchez +, puis une bulle : Repas, Sommeil ou Couche. Le minuteur démarre automatiquement. « Plus » donne le bain, la température, le poids, la taille, une note et les berceuses." } : null,
-      canWrite ? { sel: ".fab", round: true, demo: true, title: "C'était plus tôt ?", body: "Ouvrez le +, puis restez appuyé sur une bulle : glissez sur l'arc pour placer le début et la fin." } : null,
-      { sel: "main.screen .nap", title: "Sa prochaine sieste", body: "Gloups apprend son rythme à chaque sommeil et repas notés, et estime la prochaine sieste." },
-      { sel: function () { var s = document.querySelector("main.screen section.card .strip"); if (!s) return null; var c = s.closest("section.card"); return [c.firstElementChild, c.querySelector(".counts") || s]; }, title: "Toute la journée d'un coup d'œil", body: "Chaque saisie apparaît sur la frise et dans la liste. Restez appuyé sur une saisie pour la modifier, glissez-la vers la gauche pour la supprimer." },
-      { sel: '.dock [data-tab="journal"]', title: "Journal", body: "Toutes les saisies jour par jour ou en vue semaine, avec vos rendez-vous." },
-      { sel: '.dock [data-tab="tendances"]', title: "Tendances", body: "Son rythme sur 7 jours, le sommeil par 24 heures, les couches, le poids et la taille." },
-      { sel: '.dock [data-tab="famille"]', title: "Famille", body: "Invitez l'autre parent avec un code : tout arrive chez lui en direct. Ajoutez un enfant, notez les rendez-vous, installez l'app. Vous pourrez aussi y revoir cette visite." },
-      { title: "À vous de jouer", body: "Bonne route avec " + c + " !", cta: "Terminer", last: true }
-    ];
-    return all.filter(function (s) { return s && (!s.sel || tourFind(s.sel)); });
+  // Notée dès l'ouverture, sur l'appareil et sur le compte : quitter l'app au milieu ne la fait pas revenir
+  function tourMark() {
+    lsSet(tourKey(), "1");
+    if ((S.user.user_metadata || {}).tour_seen) return;
+    sb.auth.updateUser({ data: { tour_seen: new Date().toISOString() } }).then(function (r) { if (r.data && r.data.user) S.user = r.data.user; }, function () {});
+  }
+  function tourEl(sel) { return sel ? (typeof sel === "function" ? sel() : document.querySelector(sel)) : null; }
+  function tourMine() { return S.events.filter(function (e) { return e.type !== "obs" && !TOUR.base[e.id]; })[0] || null; }
+  // « de Léo », « d'Auguste », « d'Yves »
+  function tourDe(n) { return /^([aeiouàâäéèêëîïôöùûü]|y[^aeiouàâäéèêëîïôöùûü])/i.test(n) ? "d'" + n : "de " + n; }
+  function tourSteps(mode) {
+    var c = S.child ? S.child.first_name : "bébé", names = S.children.length > 1 ? S.children.map(function (x) { return x.first_name; }).join(", ").replace(/, ([^,]*)$/, " et $1") : c, parent = S.role === "parent", alone = S.members.filter(function (m) { return m.role === "parent"; }).length < 2;
+    var corriger = { id: "corriger", sel: function () { var e = tourMine(); return (e && !e.ended_at && document.querySelector('.pill[data-id="' + e.id + '"]')) || document.querySelector(".jl .swipe"); },
+      say: function () {
+        var e = tourMine(), live = e && !e.ended_at, sleep = live && e.type === "sleep";
+        if (live) return { title: "C'est parti, le temps tourne", body: "Vous pouvez fermer Gloups, il continue de compter. Touchez «\u00a0" + (sleep ? "Réveil" : "Terminer") + "\u00a0» quand " + (sleep ? c + " se réveille." : "la tétée est finie."), next: "Compris" };
+        return { title: e ? "C'est noté" : "Une erreur ?", body: e ? "Une erreur ? Elle se corrige d'un geste." : "Elle se corrige d'un geste.", demo: tourGestures(), next: "Compris" };
+      } };
+    // Les menus, un par un : le vrai onglet en lumière, et un petit dessin de ce qu'on y trouve
+    var tab = function (id, title, body, art, go) { return { id: id, sel: '.dock [data-tab="' + id + '"]', go: go || null, say: function () { return { title: title, body: body, demo: art(), next: go ? "Plus tard" : "Suivant" }; } }; };
+    var reste = { id: "reste", menu: "plus", say: function () { return { title: "Tout le reste est dans Plus", body: "Touchez +, puis Plus. «\u00a0Note ou signe\u00a0» sert aussi à suivre un reflux, des gaz ou une toux.", next: "Suivant" }; } };
+    var accueil = tab("home", "Aujourd'hui", "L'essentiel d'un coup d'œil : le dernier repas, les couches, et la prochaine sieste. Plus vous notez, plus elle est juste.", tourSieste);
+    var journal = tab("journal", "Journal", "Chaque journée, heure par heure. Remontez les jours, ou passez à la semaine et au mois. Vos rendez-vous y sont aussi.", tourJournal);
+    var tendances = tab("tendances", "Tendances", "Le rythme " + tourDe(c) + ", son sommeil, ses repas, ses couches et sa croissance, en courbes et jour par jour.", tourTendances);
+    var famille = parent && alone
+      ? tab("famille", "Famille", "Invitez l'autre parent : ce que l'un note, l'autre le voit aussitôt. Ici aussi\u00a0: Google Agenda et les réglages.", tourPartage, ["Inviter l'autre parent", function () { sheetInvite("parent"); }])
+      : tab("famille", "Famille", "Qui suit " + names + ", Google Agenda et les réglages. Vous pourrez y revoir cette visite.", tourPartage);
+    var carte = { id: "carte", title: "La nuit, sans ouvrir l'app", body: "Le dernier repas s'affiche sur l'écran verrouillé, avec trois boutons pour noter.", art: tourCarte, go: ["Activer la carte", function () { lsSet("gloups.daycard", "1"); track("action", "carte_jour_on"); nativeSync(); tourNext(); }], next: "Plus tard" };
+    var phone = NATIVE.isNative && NATIVE.widget && lsGet("gloups.daycard") !== "1";
+    if (mode === "lecture") return [
+      { id: "accueil", title: "Bienvenue", body: "Vous suivez " + names + " en direct : chaque repas, sommeil et couche s'affiche ici dès qu'il est noté.", art: tourLogo, go: ["Voir le carnet", tourNext], next: null },
+      accueil, journal, tendances, famille];
+    if (mode === "naissance") return [
+      { id: "accueil", title: "En attendant " + names, body: "Préparons le carnet maintenant. Le jour J, vous n'aurez plus qu'à toucher +.", art: tourLogo, go: ["C'est parti", tourNext], next: "Plus tard", quit: true },
+      famille,
+      tab("journal", "Journal", "Notez-y les rendez-vous d'avant la naissance. Ensuite, chaque journée s'y lira heure par heure.", tourRdv, ["Noter un rendez-vous", function () { sheetAppt(null); }]),
+      tendances,
+      phone ? carte : null].filter(Boolean);
+    if (mode === "connait") return [
+      { id: "accueil", title: "Le carnet " + tourDe(names), body: "Comment noter, puis ce que contient chaque menu. Moins d'une minute.", art: tourLogo, go: ["Montrez-moi", tourNext], next: "Plus tard", quit: true },
+      { id: "plus", sel: ".fab", round: true, say: function () { return { title: "Tout se note avec +", body: "Une bulle pour un repas, un sommeil ou une couche. C'était plus tôt ? Restez appuyé sur la bulle pour choisir l'heure.", next: "Suivant" }; } },
+      document.querySelector(".jl .swipe") ? corriger : null, reste, accueil, journal, tendances, famille, phone ? carte : null].filter(Boolean);
+    return [
+      { id: "accueil", title: "Bienvenue dans le carnet " + tourDe(names), body: "Le plus simple pour commencer : noter la dernière chose que " + c + " a faite. Dix secondes, et c'est une vraie saisie.", art: tourLogo, go: ["Noter ensemble", tourNext], next: "Plus tard", quit: true },
+      { id: "saisie", live: true }, corriger, reste, accueil, journal, tendances, famille, phone ? carte : null].filter(Boolean);
   }
   function startTour(force) {
-    if (TOUR.on || !S.family) return;
-    if (!force && lsGet(tourKey())) return;
+    if (TOUR.on || !S.family || !S.child) return;
     if (document.querySelector(".backdrop") || (fab && fab.level)) return;
-    TOUR.steps = tourSteps(); TOUR.i = 0; TOUR.on = true;
-    TOUR.root = h("div", { class: "tour", role: "dialog", "aria-modal": "true", "aria-label": "Visite guidée" });
+    if (!force && !tourAuto()) return;
+    var born = S.child.birth_date && new Date(S.child.birth_date + "T00:00:00") <= new Date();
+    var mode = S.role === "lecture" ? "lecture" : !born ? "naissance" : force || S.events.length ? "connait" : "premier";
+    TOUR.base = {}; S.events.forEach(function (e) { TOUR.base[e.id] = 1; });
+    TOUR.steps = tourSteps(mode); TOUR.i = 0; TOUR.on = true; TOUR.phase = null;
+    TOUR.root = h("div", { class: "tour", role: "dialog", "aria-label": "Visite de Gloups" }, h("div", { class: "tour-spot off" }));
     document.body.appendChild(TOUR.root);
     document.documentElement.classList.add("tour-open");
-    tourShow();
-    TOUR.timer = setInterval(tourPlace, 600);
+    tourMark(); tourShow();
+    TOUR.timer = setInterval(tourTick, 120);
     window.addEventListener("resize", tourPlace);
-    track("action", force ? "visite_relancee" : "visite_debut");
+    track("action", force ? "visite_relancee" : "visite_debut"); track("action", "visite_parcours_" + mode);
   }
   function endTour(done) {
     if (!TOUR.on) return;
-    lsSet(tourKey(), "1");
     clearInterval(TOUR.timer); window.removeEventListener("resize", tourPlace);
+    if (TOUR.steps[TOUR.i].menu) fabLevel(null);
     var r = TOUR.root; TOUR.on = false; TOUR.root = null;
     document.documentElement.classList.remove("tour-open");
     if (r) { r.classList.add("out"); setTimeout(function () { r.remove(); }, 250); }
     track("action", done ? "visite_terminee" : "visite_passee");
+    if (done) toast("C'est prêt. Pour revoir la visite : Famille, puis Réglages et aide.");
   }
-  function tourDemo() {
-    var svg = document.createElementNS(SVGNS, "svg");
-    svg.setAttribute("viewBox", "0 0 160 60"); svg.setAttribute("width", "150"); svg.setAttribute("height", "56");
-    ["tour-arc-bg", "tour-arc"].forEach(function (c) {
-      var p = document.createElementNS(SVGNS, "path");
-      p.setAttribute("d", "M10 56a70 70 0 0 1 140 0"); p.setAttribute("class", c); svg.appendChild(p);
-    });
-    return h("div", { class: "tour-demo", "aria-hidden": "true" }, h("span", { class: "tour-press" }, h("span", { class: "tour-hold" })), svg);
+  function tourNext() {
+    if (!TOUR.on) return;
+    if (TOUR.i >= TOUR.steps.length - 1) { endTour(true); return; }
+    if (TOUR.steps[TOUR.i].menu) fabLevel(null);
+    if (TOUR.steps[TOUR.i].live) { clearTimeout(toastTimer); toastRoot.replaceChildren(); }   // le bandeau cacherait la saisie qu'on montre
+    if (TOUR.steps[TOUR.i].id === "corriger") window.scrollTo({ top: 0, behavior: "smooth" });
+    TOUR.i++; TOUR.phase = null;
+    track("action", "visite_etape_" + TOUR.steps[TOUR.i].id);
+    tourShow();
+  }
+  // Où l'on en est : une barre par étape, sans compter l'accueil
+  function tourBars() {
+    return h("div", { class: "tour-bars", role: "img", "aria-label": "Étape " + TOUR.i + " sur " + (TOUR.steps.length - 1) }, TOUR.steps.slice(1).map(function (x, j) { return h("i", { class: j < TOUR.i ? "on" : null }); }));
+  }
+  function tourSet(el) {
+    Array.prototype.forEach.call(TOUR.root.querySelectorAll(".tour-tip, .tour-card"), function (e) { e.remove(); });
+    if (el) { el.tabIndex = -1; TOUR.root.appendChild(el); el.focus({ preventScroll: true }); }
   }
   function tourShow() {
-    var s = TOUR.steps[TOUR.i]; if (!s) { endTour(true); return; }
-    var n = TOUR.steps.filter(function (x) { return x.sel; }).length;
-    var k = TOUR.steps.slice(0, TOUR.i + 1).filter(function (x) { return x.sel; }).length;
-    var next = function () { if (TOUR.i >= TOUR.steps.length - 1) endTour(true); else { TOUR.i++; tourShow(); } };
-    var tip;
-    if (!s.sel) {
-      tip = h("div", { class: "tour-card" },
-        h("div", { class: "tour-baby" + (s.last ? " party" : "") }, logo()),
-        h("h2", { text: s.title }), h("p", { text: s.body }),
-        h("button", { class: "btn primary full", type: "button", onclick: next, text: s.cta }),
-        s.first ? h("button", { class: "btn ghost", type: "button", onclick: function () { endTour(false); }, text: "Plus tard" }) : null);
-      fill(TOUR.root, h("div", { class: "tour-dim" }), tip);
-    } else {
-      if (!TOUR.root.querySelector(".tour-spot")) fill(TOUR.root, h("div", { class: "tour-spot" }), h("div", { class: "tour-ring" }));
-      else Array.prototype.forEach.call(TOUR.root.querySelectorAll(".tour-tip, .tour-dim, .tour-card"), function (e) { e.remove(); });
-      tip = h("div", { class: "tour-tip" },
-        h("span", { class: "tour-k", text: "Étape " + k + " sur " + n }),
-        h("b", { text: s.title }), h("p", { text: s.body }),
-        s.demo ? tourDemo() : null,
-        h("div", { class: "tour-foot" },
-          h("button", { class: "tour-skip", type: "button", onclick: function () { endTour(false); }, text: "Passer" }),
-          h("span", { class: "tour-dots", "aria-hidden": "true" }, TOUR.steps.filter(function (x) { return x.sel; }).map(function (x, j) { return h("i", { class: j === k - 1 ? "on" : null }); })),
-          h("button", { class: "btn primary", type: "button", onclick: next, text: "Suivant" })));
-      TOUR.root.appendChild(tip);
-      var t = tourFind(s.sel); if (Array.isArray(t)) t = t[0];
-      if (t) {
-        var r0 = t.getBoundingClientRect();
-        if (r0.top < 60 || r0.bottom > innerHeight - 90) t.scrollIntoView({ block: "center" });
-      }
+    var s = TOUR.steps[TOUR.i], spot = TOUR.root.querySelector(".tour-spot");
+    TOUR.root.classList.toggle("free", !!s.live);
+    if (s.live) { tourLive(); return; }
+    if (s.sel && !tourEl(s.sel)) { tourNext(); return; }
+    // Le vrai menu « Plus », ouvert pour être montré : rien n'y répond pendant l'explication
+    if (s.menu) {
+      TOUR.root.classList.remove("dim"); spot.classList.add("off"); fabLevel(s.menu);
+      var m = s.say(), mt = tourTip(m, h("button", { class: "btn primary", type: "button", onclick: tourNext, text: m.next }));
+      mt.classList.add("tt-high"); mt.classList.toggle("tt-who", twinMode()); tourSet(mt); return;
     }
+    if (!s.sel) {
+      spot.classList.add("off"); TOUR.root.classList.add("dim");
+      tourSet(h("div", { class: "tour-card" }, TOUR.i ? tourBars() : null, s.art(),
+        h("h2", { text: s.title }), h("p", { text: s.body }),
+        s.go ? h("button", { class: "btn primary full", type: "button", onclick: s.go[1], text: s.go[0] }) : null,
+        s.next ? h("button", { class: s.go ? "btn ghost full" : "btn primary full", type: "button", onclick: s.quit ? function () { endTour(false); } : tourNext, text: s.next }) : null));
+      return;
+    }
+    TOUR.root.classList.remove("dim"); spot.classList.remove("off");
+    var t = s.say(), el = tourEl(s.sel), r = el.getBoundingClientRect();
+    if (!el.closest(".dock, .fab-root") && (r.top < 60 || r.bottom > innerHeight - 110)) el.scrollIntoView({ block: "center" });
+    if (TOUR.i === TOUR.steps.length - 1) t.next = "Terminer";
+    tourSet(tourTip(t, h("button", { class: s.go ? "btn ghost" : "btn primary", type: "button", onclick: tourNext, text: t.next }), s.go));
     tourPlace();
-    var b = tip.querySelector(".btn.primary"); if (b) b.focus({ preventScroll: true });
+  }
+  function tourTip(t, next, go) {
+    return h("div", { class: "tour-tip", "aria-live": "polite" }, tourBars(), h("b", { text: t.title }), t.body ? h("p", { text: t.body }) : null, t.demo || null,
+      go ? h("button", { class: "btn primary full", type: "button", onclick: go[1], text: go[0] }) : null,
+      h("div", { class: "tour-foot" }, h("button", { class: "tour-skip", type: "button", onclick: function () { endTour(false); }, text: "Quitter la visite" }), next || null));
+  }
+  // La première saisie : l'app reste vivante, la consigne suit ce qui est ouvert
+  function tourLive() {
+    var c = S.child.first_name, l = sheetRoot.firstChild ? "fiche" : fab.level || "repos", spot = TOUR.root.querySelector(".tour-spot");
+    var mine = tourMine();
+    if (mine) {
+      if (l !== "repos") return;                       // la feuille ou le menu finit de se fermer
+      if (!TOUR.doneAt) { TOUR.doneAt = Date.now(); tourSet(null); spot.classList.add("off"); TOUR.root.classList.remove("dim"); track("action", "visite_1re_saisie"); }
+      if (Date.now() - TOUR.doneAt > 700) { TOUR.doneAt = 0; tourNext(); }
+      return;
+    }
+    if (TOUR.phase === l) return;
+    TOUR.phase = l;
+    TOUR.root.classList.remove("dim"); spot.classList.toggle("off", l !== "repos");
+    if (l === "fiche") { tourSet(null); return; }
+    var t = {
+      repos: { title: "Touchez le +", body: "Il est toujours là, sous le pouce. C'est par lui que tout se note." },
+      root: { title: "Qu'a fait " + (twinMode() ? "bébé" : c) + " en dernier ?", body: "Touchez une bulle. C'était plus tôt ? Restez appuyé dessus pour choisir l'heure." },
+      repas: { title: "Quel repas ?", body: "Une tétée lance le minuteur. Pour un biberon, choisissez la quantité." },
+      couche: { title: "Quelle couche ?", body: "Un toucher, et c'est noté à l'heure qu'il est. Restez appuyé pour une autre heure." },
+      plus: { title: "Tout le reste est ici", body: "Bain, température, poids, note, sons. Le + du bas revient en arrière." }
+    }[l];
+    var tip = tourTip(t); if (l !== "repos") { tip.classList.add("tt-high"); tip.classList.toggle("tt-who", twinMode()); }
+    tourSet(tip); tourPlace();
+  }
+  function tourTick() {
+    if (!TOUR.on) return;
+    var s = TOUR.steps[TOUR.i];
+    if (s.live) { tourLive(); tourPlace(); return; }
+    // Fiche ouverte depuis une carte (invitation, rendez-vous) : la visite attend dessous, puis reprend à l'étape suivante
+    if (s.go) { var open = !!sheetRoot.firstChild; TOUR.root.classList.toggle("wait", open); if (open) TOUR.wasOpen = true; else if (TOUR.wasOpen) { TOUR.wasOpen = false; tourNext(); return; } }
+    if (s.sel) tourPlace();
   }
   function tourPlace() {
     if (!TOUR.on) return;
-    var s = TOUR.steps[TOUR.i]; if (!s || !s.sel) return;
-    var t = tourFind(s.sel), spot = TOUR.root.querySelector(".tour-spot"), ring = TOUR.root.querySelector(".tour-ring"), tip = TOUR.root.querySelector(".tour-tip");
-    if (!t || !spot || !tip) return;
-    var r = Array.isArray(t) ? t.reduce(function (a, e) { var b = e.getBoundingClientRect(); return a ? { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) } : { left: b.left, top: b.top, right: b.right, bottom: b.bottom }; }, null) : t.getBoundingClientRect(), pad = s.round ? 6 : 10;
-    r.width = r.right - r.left; r.height = r.bottom - r.top;
-    var box = { left: r.left - pad, top: r.top - pad, width: r.width + 2 * pad, height: r.height + 2 * pad };
-    var rad = s.round ? box.width / 2 : 22;
-    [spot, ring].forEach(function (e) {
-      e.style.left = box.left + "px"; e.style.top = box.top + "px"; e.style.width = box.width + "px"; e.style.height = box.height + "px"; e.style.borderRadius = rad + "px";
-    });
-    var th = tip.offsetHeight, below = box.top + box.height + 14, above = box.top - 14 - th;
-    var top = box.top + box.height / 2 > innerHeight / 2 ? Math.max(12, above) : Math.min(innerHeight - th - 12, below);
-    tip.style.top = top + "px";
+    var s = TOUR.steps[TOUR.i], spot = TOUR.root.querySelector(".tour-spot"), tip = TOUR.root.querySelector(".tour-tip");
+    if (!tip || tip.classList.contains("tt-high")) return;
+    var t = tourEl(s.live ? ".fab" : s.sel); if (!t) return;
+    var r = t.getBoundingClientRect(), round = s.live || s.round, pad = 6;
+    spot.style.left = r.left - pad + "px"; spot.style.top = r.top - pad + "px"; spot.style.width = r.width + 2 * pad + "px"; spot.style.height = r.height + 2 * pad + "px";
+    spot.style.borderRadius = round ? "50%" : "26px"; spot.classList.toggle("round", !!round);
+    var th = tip.offsetHeight, below = r.bottom + pad + 14, above = r.top - pad - 14 - th;
+    tip.style.top = (above >= 12 ? above : Math.min(innerHeight - th - 12, below)) + "px";
   }
-  window.addEventListener("keydown", function (e) { if (TOUR.on && e.key === "Escape") endTour(false); });
+  // Pendant la première saisie, seuls le +, ses bulles, les fiches et la visite répondent
+  ["click", "pointerdown"].forEach(function (n) {
+    window.addEventListener(n, function (e) {
+      if (!TOUR.on || !TOUR.root.classList.contains("free") || !e.target.closest) return;
+      if (e.target.closest(".tour, .fab, .bub, .fab-bd, .fab-who, #sheet-root, .crop, .pv")) return;
+      e.preventDefault(); e.stopPropagation();
+    }, true);
+  });
+  window.addEventListener("keydown", function (e) { if (TOUR.on && e.key === "Escape" && !sheetRoot.firstChild && !fab.level) endTour(false); });
+
+  // ----- Petits dessins de la visite : composants et couleurs de l'app, données d'exemple -----
+  function tourLogo() { return h("div", { class: "tour-baby", "aria-hidden": "true" }, logo()); }
+  function tourArt(cls) { return h("div", { class: "tour-art ta-" + cls, "aria-hidden": "true" }, Array.prototype.slice.call(arguments, 1)); }
+  function tourLine(pic, a, b, t) { return h("div", { class: "ta-row" }, rowPic(pic), h("span", { class: "grow" }, h("b", { text: a }), h("span", { text: b })), t ? h("span", { class: "ta-t", text: t }) : null); }
+  function tourGestures() {
+    return h("div", { class: "tour-gest", "aria-hidden": "true" },
+      h("div", null, h("div", { class: "tg tg-hold" }, h("i", { class: "tg-row" }), h("i", { class: "tg-dot" })), h("span", null, h("b", { text: "Restez appuyé" }), " pour modifier")),
+      h("div", null, h("div", { class: "tg tg-slide" }, h("i", { class: "tg-row" }), h("i", { class: "tg-dot" })), h("span", null, h("b", { text: "Glissez à gauche" }), " pour supprimer")));
+  }
+  function tourSieste() {
+    return tourArt("sieste", h("div", { class: "ta-nap" }, h("span", null, h("span", { text: "Prochaine sieste estimée" }), h("b", { text: "vers 14:20" })), h("i", null, icon("moon", 22))),
+      h("div", { class: "ta-tiles" }, [["repas", "Repas", "1 h 35"], ["couche", "Couches", "3"], ["sommeil", "Éveil", "50 min"]].map(function (x) { return h("div", null, h("span", { class: "t-" + x[0], text: x[1] }), h("b", { text: x[2] })); })));
+  }
+  function tourJournal() {
+    var li = function (t, top, el) { return [h("span", { class: "tj-h", vars: { top: top + "px" }, text: t }), el]; };
+    return tourArt("journal", h("div", { class: "tj-seg" }, h("b", { text: "Jour" }), h("span", { text: "Semaine" }), h("span", { text: "Mois" })),
+      h("div", { class: "tj" },
+        li("08:00", 0, h("div", { class: "tj-e", vars: { top: "0px", "--i": 0 } }, rowPic(ROW_SVG.drop), h("b", { text: "120 ml" }))),
+        li("10:00", 34, h("div", { class: "tj-s", vars: { top: "32px", "--i": 1 } }, rowPic(ROW_SVG.sleep), h("b", { text: "1 h 30" }))),
+        li("12:00", 84, h("div", { class: "tj-e", vars: { top: "84px", "--i": 2 } }, rowPic(ROW_SVG.pee), rowPic(breastPic("left")), h("b", { text: "15 min" })))));
+  }
+  function tourTendances() {
+    var svg = document.createElementNS(SVGNS, "svg"), col = ["#5A50A0", "#7C72C4", "#B9B1E6"];
+    svg.setAttribute("viewBox", "0 0 300 84"); svg.setAttribute("preserveAspectRatio", "none");
+    [1, .68, .36].forEach(function (k, i) {
+      var y = function (v) { return (84 - v * k).toFixed(1); }, p = document.createElementNS(SVGNS, "path");
+      p.setAttribute("d", "M0 84C0 " + y(70) + " 20 " + y(74) + " 44 " + y(72) + "S76 " + y(4) + " 96 " + y(4) + "S120 " + y(46) + " 136 " + y(46) + "S160 " + y(4) + " 178 " + y(4) + "S200 " + y(38) + " 214 " + y(38) + "S236 " + y(4) + " 250 " + y(6) + "S276 " + y(72) + " 300 " + y(72) + "V84z");
+      p.setAttribute("fill", col[2 - i]); svg.appendChild(p);
+    });
+    return tourArt("tendances", h("div", { class: "tt-w" }, svg), h("div", { class: "tt-c" }, [["sommeil", "Sommeil"], ["repas", "Repas"], ["couche", "Couches"], ["sante", "Poids, taille"]].map(function (x) { return h("span", { class: "k-" + x[0], text: x[1] }); })));
+  }
+  function tourPartage() {
+    var o = S.members.find(function (m) { return m.user_id !== S.user.id && m.role === "parent"; });
+    return tourArt("partage",
+      h("div", { class: "ta-who" }, h("span", { class: "avatar", vars: { background: "#1F4A3A" }, text: memberInitials(S.profile.first_name) }), h("i"), h("span", { class: "avatar", vars: { background: "#5A50A0" }, text: o ? memberInitials(S.profiles[o.user_id]) : "?" })),
+      tourLine(ROW_SVG.drop, "Biberon 120 ml", "par l'autre parent", "à l'instant"));
+  }
+  function tourRdv() { return tourArt("rdv", tourLine(ROW_SVG.appt, "Sage-femme", "mardi, 10:30")); }
+  function tourCarte() {
+    return tourArt("carte",
+      h("div", { class: "tc-h", text: "3:12" }),
+      h("div", { class: "tc" }, h("div", { class: "tc-a" }, h("i", null, icon("bottle", 20)), h("span", null, h("span", { text: "Dernier repas il y a" }), h("b", { text: "2 h 05" }))),
+        h("div", { class: "tc-b" }, h("span", { class: "on", text: "Repas" }), h("span", { text: "Couche" }), h("span", { text: "Dodo" }))));
+  }
+  // Une astuce à la première ouverture du Journal et des Tendances, pour les nouveaux comptes seulement
+  var TIPS = { journal: "Touchez une saisie pour la relire ou la corriger. En haut, passez du jour à la semaine et au mois.", tendances: "Les courbes se remplissent au fil des jours. Touchez un jour pour en voir le détail." };
+  function tourHint(id) {
+    var k = "gloups.tip." + id + "." + (S.user ? S.user.id : "");
+    if (!tourNew() || !S.events.length || lsGet(k) || TOUR.on) return null;
+    var el = h("div", { class: "tour-hint" }, h("span", { class: "grow", text: TIPS[id] }), h("button", { type: "button", onclick: function () { lsSet(k, "1"); el.remove(); }, text: "Compris" }));
+    return el;
+  }
   var routeLater = 0;
   // App iPhone : résumé pour le widget d'écran d'accueil et minuteur sur l'écran verrouillé
   var nativeSyncT = null;

@@ -67,6 +67,11 @@ jobs:
           mkdir -p /tmp/node && cd /tmp/node && npm init -y >/dev/null
           npm install "playwright@$(pip show playwright | sed -n 's/^Version: //p')" >/dev/null && npx playwright install webkit
           cd "$GITHUB_WORKSPACE" && NODE_PATH=/tmp/node/node_modules ENGINE=webkit node tests/qa/session.js http://localhost:8769
+      - name: Visite de bienvenue, chaque parcours et qui la voit
+        if: always()
+        run: |
+          python3 tests/qa/serve.py 8772 & sleep 2
+          NODE_PATH=/tmp/node/node_modules ENGINE=webkit node tests/qa/visite.js http://localhost:8772
       - name: Tendances, la vague, le sommeil et les repas
         if: always()
         run: |
