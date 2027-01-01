@@ -3492,7 +3492,7 @@
     var share = []; for (var i = 0; i < 288; i++) { var p = past(i * 5); share.push(p.length ? p.filter(function (d) { return on[d][i]; }).length / p.length : null); }
     var A = smooth(share, 22, true), tops = [];
     A.map(function (v, i) { return [v, i * 5]; }).filter(function (x, i) { return x[0] >= 0.6 && x[0] >= A[(i + 287) % 288] && x[0] > A[(i + 1) % 288]; }).sort(function (a, b) { return b[0] - a[0]; }).forEach(function (x) {
-      if (tops.length < 2 && !tops.some(function (y) { var g = Math.abs(y.t - x[1]); return Math.min(g, 1440 - g) < 150; })) { var q = past(x[1]), k = q.filter(function (d) { return asleep(d, x[1]); }).length; if (q.length > 1) tops.push({ t: x[1], l: plural(k, "jour") + " sur " + q.length }); }
+      if (tops.length < 2 && !tops.some(function (y) { var g = Math.abs(y - x[1]); return Math.min(g, 1440 - g) < 150; })) { if (past(x[1]).length > 1) tops.push(x[1]); }
     });
     // Heures habituelles : là où au moins un jour sur deux a un repas à une heure près
     var nd = rep.filter(function (l) { return l.length; }).length, T = [], hab = [];
@@ -3569,18 +3569,9 @@
         for (var j = i - 1; j >= 0; j--) if (q.x - G[j].x < 36 && Math.abs(q.ly - G[j].ly) < 14) { q.ly = G[j].ly - 14; j = i; }
         if (q.k > 0.98) over += tx(q.l, q.x, q.ly, 12.5, 700, "#F3D6A8", q.o * (1 - s.ld));
       });
-      return G;
     };
     if (s.k > 0.6 && s.day >= 0) D.som[s.day].forEach(function (z) { var a = Math.max(0, z.s), b = Math.min(1440, z.e); if ((b - a) / 1440 * WD > 30) over += tx(z.l, (a + b) / 2880 * WD, B - 14, 12.5, 750, "#1F4A3A", easeIO(s.k * 2.5 - 1.5)); });
-    if (s.k < 1) {
-      var hs = float(D.hab.filter(function (q) { return s.t > q.at; }), 1 - easeIO(s.k * 2));
-      if (s.t > 4.2) D.tops.forEach(function (q) {
-        var x = Math.max(56, Math.min(WD - 56, q.t / 1440 * WD)), yy = 999;
-        for (var j = -44; j <= 44; j += 4) yy = Math.min(yy, Y((x + j) / WD * 1440));
-        yy -= 13; hs.forEach(function (h) { if (Math.abs(h.x - x) < 62) yy = Math.min(yy, h.ly - 17); });
-        over += tx(q.l, x, Math.max(13, yy), 14, 750, "#FFFDF8", easeIO((s.t - 4.2) / 0.5) * (1 - easeIO(s.k * 2)) * (1 - s.ld));
-      });
-    }
+    if (s.k < 1) float(D.hab.filter(function (q) { return s.t > q.at; }), 1 - easeIO(s.k * 2));
     if (s.k > 0.5 && s.day >= 0) float(D.rep[s.day], easeIO(s.k * 2 - 1));
     if (s.ld > 0) { var fx = X(s.at / 5); over += '<g opacity="' + s.ld.toFixed(2) + '"><rect x="' + f(fx - 1.25) + '" y="6" width="2.5" height="' + (B - 6) + '" rx="1.2" fill="#FFFDF8"/><circle cx="' + f(fx) + '" cy="' + f(Y(s.at)) + '" r="7" fill="#FFFDF8" stroke="#1F4A3A" stroke-width="3"/></g>'; }
     return under + out + over;
@@ -3590,7 +3581,7 @@
     var title = h("h2"), sub = h("p"), wave = h("div", { class: "rh-wave", "data-nodrag": "", role: "img" }, svg), W = Math.max(240, Math.min(window.innerWidth, 520) - 36);
     var nn = D.noted.filter(Boolean).length, who = "Quand " + S.child.first_name + " dort";
     svg.setAttribute("aria-hidden", "true");
-    wave.setAttribute("aria-label", D.any ? who + ". " + D.tops.map(function (q) { return "Vers " + clockMin(q.t) + ", " + q.l; }).join(". ") + (D.hab.length ? ". Repas vers " + D.hab.map(function (q) { return q.l; }).join(", ") : "") : "Aucun sommeil noté");
+    wave.setAttribute("aria-label", D.any ? who + (D.tops.length ? ", le plus souvent vers " + D.tops.map(clockMin).join(" et vers ") : "") + (D.hab.length ? ". Repas vers " + D.hab.map(function (q) { return q.l; }).join(", ") : "") : "Aucun sommeil noté");
     var key1 = document.createElementNS(SVGNS, "svg"), key2 = document.createElementNS(SVGNS, "svg"), hi = h("span"), me = h("span"), l2 = h("div", null, key2, me);
     key1.setAttribute("viewBox", "0 0 26 16"); key1.innerHTML = '<path d="M0 16C6 16 7 1 13 1S20 16 26 16z" fill="#ABA2E3"/>'; key2.setAttribute("viewBox", "-13 -13 26 26");
     var tiles = h("div", { class: "rh-tiles" }), chips = days.map(function (d, i) { return h("button", { type: "button", "aria-label": (i === 6 ? "Aujourd'hui" : fmtDayLong(d)) + ", voir sa vague", onclick: function () { touch(i); } }, h("i", { vars: { background: RH_COL[i] } }), dayTab(d, i)); });
