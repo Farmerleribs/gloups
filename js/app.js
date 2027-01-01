@@ -2836,7 +2836,7 @@
      resserre d'après les éveils qui en sont sortis. Rien n'est stocké, rien n'est demandé en plus.
      En continu, seuls les éveils plus longs que l'éveil en cours comptent ; un repas noté pendant
      l'éveil ajoute les délais repas -> endormissement du bébé. */
-  var NAP_K = { days: 21, half: [3, 7, 14], tod: [30, 60], lit: [0.5, 1.5, 5], ld: 0.7, sd: 0.6, eta: 0.3, keep: 0.99, step: 0.04, feed: 1.5 };
+  var NAP_K = { show: 30, days: 21, half: [3, 7, 14], tod: [30, 60], lit: [0.5, 1.5, 5], ld: 0.7, sd: 0.6, eta: 0.3, keep: 0.99, step: 0.04, feed: 1.5 };
   // Quantiles de la loi normale (41 points) : dispersion de l'éveil autour de la moyenne publiée
   var NAP_Z = (function () {
     function cdf(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), q = 0.39894228 * Math.exp(-z * z / 2) * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return z > 0 ? 1 - q : q; }
@@ -2974,7 +2974,8 @@
     }
     if (!over) q = napBand(q, m.up, m.dn, el);
     var at = function (min) { return new Date(t + min * 60000); };
-    return { from: new Date(t), at: at(q[1]), lo: at(q[0]), hi: at(q[2]), width: over ? 999 : q[2] - q[0], ownShare: m.own, days: m.days, n: m.n, fed: lastF != null };
+    // Plage affichée : 1 h autour de l'estimation (choix d'Axel, 01/01/2027) ; « width » garde la vraie incertitude pour « Fiable / Indicatif »
+    return { from: new Date(t), at: at(q[1]), lo: at(Math.max(el, q[1] - NAP_K.show)), hi: at(q[1] + NAP_K.show), width: over ? 999 : q[2] - q[0], ownShare: m.own, days: m.days, n: m.n, fed: lastF != null };
   }
   function sheetNapHelp() {
     track("action", "aide_prediction");
@@ -2985,7 +2986,7 @@
         li("Ses habitudes :", "ses éveils des 3 dernières semaines à la même heure, la durée du dernier sommeil, le dernier repas."),
         li("Son âge :", "la durée d'éveil moyenne mesurée par les études. Elle compte beaucoup au début, puis de moins en moins."),
         li("S'adapte :", "Gloups compare ses estimations à ses vrais endormissements et garde les réglages qui lui vont le mieux."),
-        li("Vérifié :", "sur 5 bébés, 35 min d'écart en moyenne, moins de 21 min une fois sur deux ; 9 fois sur 10 dans la fourchette. Moins précis si des sommeils ne sont pas notés.")),
+        li("Vérifié :", "sur 5 bébés, 35 min d'écart en moyenne, moins de 21 min une fois sur deux ; environ 2 fois sur 3 dans la plage d'une heure. Moins précis si des sommeils ne sont pas notés.")),
       h("p", { class: "small", text: "Indicatif, ne remplace pas un avis médical. Sources : Sadeh 2009, Joseph 2015, Figueiredo 2016." })));
   }
   function napCard(canWrite) {
