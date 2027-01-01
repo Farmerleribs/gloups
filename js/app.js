@@ -1224,8 +1224,7 @@
           tile("Sommeil", CAT_COLOR.sommeil, sleeping ? "il dort depuis" : lastSleep ? "éveillé depuis" : "", sleeping ? since(sleeping.started_at) : lastSleep ? since(lastSleep.ended_at || lastSleep.started_at) : "-", sleeping ? "endormi à " + hhmm(sleeping.started_at) : lastSleep ? "réveil à " + hhmm(lastSleep.ended_at || lastSleep.started_at) : "aucun", function () { sheetSleep(); }, "sommeil"))),
       h("section", { class: "card" },
         h("div", { class: "row between" }, h("span", { class: "eyebrow", text: "Aujourd'hui" }), h("a", { href: "#/journal", class: "small", text: "Voir le journal" })),
-        dayStrip(today, { label: "Frise des 24 heures : sommeils, repas et couches" }), hourAxis(),
-        legend([["l-sleep", "Sommeil"], ["l-feed", "Repas"], ["l-diaper", "Couches"]]),
+        dayWave(),
         h("div", { class: "counts" + (ENTER ? " enter" : "") },
           h("div", null, h("b", { text: evToday.filter(function (e) { return CAT[e.type] === "repas" && e.type !== "feed.pump"; }).length }), h("span", { vars: { color: CAT_COLOR.repas }, text: "repas" })),
           h("div", null, h("b", { text: evToday.filter(function (e) { return e.type === "diaper" && e.data.pee; }).length }), h("span", { vars: { color: CAT_COLOR.couche }, text: "mouillées" })),
@@ -1235,6 +1234,7 @@
       !isStandalone() && !lsGet("gloups.installHidden") ? h("a", { href: "#/installer", class: "card ok", vars: { "text-decoration": "none" } }, h("b", { text: "Installer Gloups sur l'écran d'accueil" }), h("span", { class: "small", text: "Plein écran, plus rapide, un tap pour noter." })) : null
     ));
     appEl.append(dock("home", canWrite));
+    startWave(today);
   }
 
   // Prochain rendez-vous dans les 14 jours
@@ -2925,6 +2925,33 @@
   function pct(x) { return (Math.max(0, Math.min(24, x)) / 24 * 100).toFixed(2) + "%"; }
   function hourAxis() { return h("div", { class: "axis" }, ["0 h", "6 h", "12 h", "18 h", "24 h"].map(function (t) { return h("span", { text: t }); })); }
   function legend(items) { return h("div", { class: "legend" }, items.map(function (it) { return h("span", null, h("i", { class: it[0] }), it[1]); })); }
+
+  // Essai TestFlight : la frise de l'accueil en vague (js/frise-vague.js), à la place de la frise, des heures et de la légende
+  function dayWave() { return h("div", { class: "strip vague", role: "img", "aria-label": "Frise des 24 heures : sommeils, repas et couches" }, h("div", { class: "bar" })); }
+  var WAVE_HAB = null;
+  function waveHabits(days) {
+    var key = days[6] + "|" + S.events.length + "|" + (S.child && S.child.id);
+    if (WAVE_HAB && WAVE_HAB.key === key) return WAVE_HAB;
+    var R = rhythmData(days), L = R.som.filter(function (_, d) { return d < 6 && R.noted[d]; }), c = [];
+    if (L.length > 1) for (var m = 0; m <= 1440; m += 5) {
+      var a = 0, b = 0;
+      for (var u = -45; u <= 45; u += 5) { var g = Math.exp(-u * u / 900), x = (m + u + 1440) % 1440; L.forEach(function (l) { b += g; if (l.some(function (z) { return z.s <= x && x < z.e; })) a += g; }); }
+      c.push(a / b);
+    }
+    return (WAVE_HAB = { key: key, hab: c.length ? function (m) { var i = Math.max(0, Math.min(287.99, m / 5)), k = Math.floor(i); return c[k] + (c[k + 1] - c[k]) * (i - k); } : null,
+      rh: R.hab.map(function (q) { return [q.t, q.br]; }) });
+  }
+  function startWave(today) {
+    var el = appEl.querySelector(".strip.vague"); if (!el || !window.GLOUPS_VAGUE) return;
+    var now = (Date.now() - today) / 60000, H = waveHabits(last7()), t = ENTER ? 0 : 6, min = function (d) { return (new Date(d).getTime() - today) / 60000; };
+    var neuf = function (e, q) { var a = freshAge(e.id); if (a != null) q.neuf = t - a / 1000; return q; }, by = function (a, b) { return a[0] - b[0]; };
+    var past = function (e) { return min(e.started_at) <= now; };
+    var D = { now: now, hab: H.hab, rh: H.rh,
+      s: inDay(today, function (e) { return e.type === "sleep" && past(e); }).map(function (x) { var s = min(x.e.started_at); return [Math.max(0, s), x.e.ended_at ? Math.min(now - 0.01, min(x.e.ended_at)) : now, s < 0 ? s : null, null]; }).sort(by),
+      r: startsIn(today, function (e) { return isFeed(e) && past(e); }).map(function (e) { return neuf(e, [min(e.started_at), e.type === "feed.breast"]); }).sort(by),
+      c: startsIn(today, function (e) { return e.type === "diaper" && past(e); }).map(function (e) { return neuf(e, [min(e.started_at), e.data.pee && e.data.poo ? "both" : e.data.poo ? "poo" : "pee"]); }).sort(by) };
+    window.GLOUPS_VAGUE(el, D, { bib: bottlePic(null)[1], drop: ROW_SVG.drop[1], pee: ROW_SVG.pee[1], poo: ROW_SVG.poo[1], both: ROW_SVG.both[1] }, { t: t, calme: PEEK });
+  }
 
   // Frise horizontale d'une journée : sommeils en blocs, repas en points, couches en carrés
   function dayStrip(dayStart, opts) {
