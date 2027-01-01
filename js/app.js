@@ -6007,8 +6007,10 @@
   }
   function tourEl(sel) { return sel ? (typeof sel === "function" ? sel() : document.querySelector(sel)) : null; }
   function tourMine() { return S.events.filter(function (e) { return e.type !== "obs" && !TOUR.base[e.id]; })[0] || null; }
+  // « de Léo », « d'Auguste », « d'Yves »
+  function tourDe(n) { return /^([aeiouàâäéèêëîïôöùûü]|y[^aeiouàâäéèêëîïôöùûü])/i.test(n) ? "d'" + n : "de " + n; }
   function tourSteps(mode) {
-    var c = S.child ? S.child.first_name : "bébé", names = S.children.length > 1 ? S.children.map(function (x) { return x.first_name; }).join(", ").replace(/, ([^,]*)$/, " et $1") : c, parent = S.role === "parent", alone = S.members.length < 2;
+    var c = S.child ? S.child.first_name : "bébé", names = S.children.length > 1 ? S.children.map(function (x) { return x.first_name; }).join(", ").replace(/, ([^,]*)$/, " et $1") : c, parent = S.role === "parent", alone = S.members.filter(function (m) { return m.role === "parent"; }).length < 2;
     var corriger = { id: "corriger", sel: function () { var e = tourMine(); return (e && !e.ended_at && document.querySelector('.pill[data-id="' + e.id + '"]')) || document.querySelector(".jl .swipe"); },
       say: function () {
         var e = tourMine(), live = e && !e.ended_at, sleep = live && e.type === "sleep";
@@ -6020,7 +6022,7 @@
     var reste = { id: "reste", menu: "plus", say: function () { return { title: "Tout le reste est dans Plus", body: "Touchez +, puis Plus. «\u00a0Note ou signe\u00a0» sert aussi à suivre un reflux, des gaz ou une toux.", next: "Suivant" }; } };
     var accueil = tab("home", "Aujourd'hui", "L'essentiel d'un coup d'œil : le dernier repas, les couches, et la prochaine sieste. Plus vous notez, plus elle est juste.", tourSieste);
     var journal = tab("journal", "Journal", "Chaque journée, heure par heure. Remontez les jours, ou passez à la semaine et au mois. Vos rendez-vous y sont aussi.", tourJournal);
-    var tendances = tab("tendances", "Tendances", "Le rythme de " + c + ", son sommeil, ses repas, ses couches et sa croissance, en courbes et jour par jour.", tourTendances);
+    var tendances = tab("tendances", "Tendances", "Le rythme " + tourDe(c) + ", son sommeil, ses repas, ses couches et sa croissance, en courbes et jour par jour.", tourTendances);
     var famille = parent && alone
       ? tab("famille", "Famille", "Invitez l'autre parent : ce que l'un note, l'autre le voit aussitôt. Ici aussi\u00a0: Google Agenda et les réglages.", tourPartage, ["Inviter l'autre parent", function () { sheetInvite("parent"); }])
       : tab("famille", "Famille", "Qui suit " + names + ", Google Agenda et les réglages. Vous pourrez y revoir cette visite.", tourPartage);
@@ -6036,11 +6038,11 @@
       tendances,
       phone ? carte : null].filter(Boolean);
     if (mode === "connait") return [
-      { id: "accueil", title: "Le carnet de " + names, body: "Comment noter, puis ce que contient chaque menu. Moins d'une minute.", art: tourLogo, go: ["Montrez-moi", tourNext], next: "Plus tard", quit: true },
+      { id: "accueil", title: "Le carnet " + tourDe(names), body: "Comment noter, puis ce que contient chaque menu. Moins d'une minute.", art: tourLogo, go: ["Montrez-moi", tourNext], next: "Plus tard", quit: true },
       { id: "plus", sel: ".fab", round: true, say: function () { return { title: "Tout se note avec +", body: "Une bulle pour un repas, un sommeil ou une couche. C'était plus tôt ? Restez appuyé sur la bulle pour choisir l'heure.", next: "Suivant" }; } },
       document.querySelector(".jl .swipe") ? corriger : null, reste, accueil, journal, tendances, famille, phone ? carte : null].filter(Boolean);
     return [
-      { id: "accueil", title: "Bienvenue dans le carnet de " + names, body: "Le plus simple pour commencer : noter la dernière chose que " + c + " a faite. Dix secondes, et c'est une vraie saisie.", art: tourLogo, go: ["Noter ensemble", tourNext], next: "Plus tard", quit: true },
+      { id: "accueil", title: "Bienvenue dans le carnet " + tourDe(names), body: "Le plus simple pour commencer : noter la dernière chose que " + c + " a faite. Dix secondes, et c'est une vraie saisie.", art: tourLogo, go: ["Noter ensemble", tourNext], next: "Plus tard", quit: true },
       { id: "saisie", live: true }, corriger, reste, accueil, journal, tendances, famille, phone ? carte : null].filter(Boolean);
   }
   function startTour(force) {
@@ -6203,8 +6205,9 @@
     return tourArt("tendances", h("div", { class: "tt-w" }, svg), h("div", { class: "tt-c" }, [["sommeil", "Sommeil"], ["repas", "Repas"], ["couche", "Couches"], ["sante", "Poids, taille"]].map(function (x) { return h("span", { class: "k-" + x[0], text: x[1] }); })));
   }
   function tourPartage() {
+    var o = S.members.find(function (m) { return m.user_id !== S.user.id && m.role === "parent"; });
     return tourArt("partage",
-      h("div", { class: "ta-who" }, h("span", { class: "avatar", vars: { background: "#1F4A3A" }, text: memberInitials(S.profile.first_name) }), h("i"), h("span", { class: "avatar", vars: { background: "#5A50A0" }, text: "?" })),
+      h("div", { class: "ta-who" }, h("span", { class: "avatar", vars: { background: "#1F4A3A" }, text: memberInitials(S.profile.first_name) }), h("i"), h("span", { class: "avatar", vars: { background: "#5A50A0" }, text: o ? memberInitials(S.profiles[o.user_id]) : "?" })),
       tourLine(ROW_SVG.drop, "Biberon 120 ml", "par l'autre parent", "à l'instant"));
   }
   function tourRdv() { return tourArt("rdv", tourLine(ROW_SVG.appt, "Sage-femme", "mardi, 10:30")); }
