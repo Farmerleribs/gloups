@@ -1174,10 +1174,8 @@
     var lastDiaper = lastOf(function (e) { return e.type === "diaper"; });
     var lastSleep = lastOf(function (e) { return e.type === "sleep"; });
     var sleeping = running().find(function (e) { return e.type === "sleep"; });
-    var sleepMin = evToday.filter(function (e) { return e.type === "sleep"; }).reduce(function (s, e) {
-      var a = Math.max(new Date(e.started_at).getTime(), today), b = e.ended_at ? new Date(e.ended_at).getTime() : Date.now();
-      return s + Math.max(0, b - a) / 60000;
-    }, 0);
+    // À partir de minuit, nuit commencée la veille comprise : le même total que l'onglet Journal
+    var sleepMin = inDay(today, function (e) { return e.type === "sleep"; }).reduce(function (s, x) { return s + x.min; }, 0);
     var canWrite = S.role === "parent" || S.role === "proche";
 
     var fAge = freshAge();
