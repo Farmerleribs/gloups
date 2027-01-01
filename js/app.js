@@ -6066,7 +6066,7 @@
      On apprend en faisant : la première saisie est vraie, avec les vrais boutons. Quatre parcours :
      « premier » (carnet vide), « connait » (proche invité, ou visite revue depuis les réglages), « naissance » (bébé à naître), « lecture ».
      Elle ne s'ouvre seule que pour un compte créé après TOUR_SINCE, une seule fois, sur un seul appareil (voir tourAuto). */
-  var TOUR_SINCE = "2027-01-02T00:00:00Z";   // à régler sur la date de mise en ligne
+  var TOUR_SINCE = "2027-01-01T20:00:00Z";   // mise en ligne de la visite (web 0.23.12)
   var TOUR = { on: false, i: 0, steps: [], root: null, timer: null };
   function tourKey() { return "gloups.tour." + (S.user ? S.user.id : ""); }
   function tourNew() { return !!S.user && new Date(S.user.created_at || 0).getTime() >= new Date(TOUR_SINCE).getTime(); }
