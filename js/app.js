@@ -1156,10 +1156,8 @@
     var lastDiaper = lastOf(function (e) { return e.type === "diaper"; });
     var lastSleep = lastOf(function (e) { return e.type === "sleep"; });
     var sleeping = running().find(function (e) { return e.type === "sleep"; });
-    var sleepMin = evToday.filter(function (e) { return e.type === "sleep"; }).reduce(function (s, e) {
-      var a = Math.max(new Date(e.started_at).getTime(), today), b = e.ended_at ? new Date(e.ended_at).getTime() : Date.now();
-      return s + Math.max(0, b - a) / 60000;
-    }, 0);
+    // À partir de minuit, nuit commencée la veille comprise : le même total que l'onglet Journal
+    var sleepMin = inDay(today, function (e) { return e.type === "sleep"; }).reduce(function (s, x) { return s + x.min; }, 0);
     var canWrite = S.role === "parent" || S.role === "proche";
 
     var fAge = freshAge();
@@ -5987,7 +5985,7 @@
      On apprend en faisant : la première saisie est vraie, avec les vrais boutons. Quatre parcours :
      « premier » (carnet vide), « connait » (proche invité, ou visite revue depuis les réglages), « naissance » (bébé à naître), « lecture ».
      Elle ne s'ouvre seule que pour un compte créé après TOUR_SINCE, une seule fois, sur un seul appareil (voir tourAuto). */
-  var TOUR_SINCE = "2027-01-02T00:00:00Z";   // à régler sur la date de mise en ligne
+  var TOUR_SINCE = "2027-01-01T20:00:00Z";   // mise en ligne de la visite (web 0.23.12)
   var TOUR = { on: false, i: 0, steps: [], root: null, timer: null };
   function tourKey() { return "gloups.tour." + (S.user ? S.user.id : ""); }
   function tourNew() { return !!S.user && new Date(S.user.created_at || 0).getTime() >= new Date(TOUR_SINCE).getTime(); }
