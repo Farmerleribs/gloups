@@ -1081,12 +1081,23 @@ html.fab-open #toast-root { visibility: hidden; }
 .tour-tip:focus, .tour-card:focus { outline: none; }
 .tour-baby { margin: 4px 0 2px; } .tour-baby .logo { width: 72px; height: 72px; border-radius: 20px; }
 .tour-art { position: relative; border-radius: 24px; background: var(--bg); padding: 34px 16px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
-.ta-ex { position: absolute; left: 16px; top: 11px; font-size: 12px; font-weight: 650; color: var(--muted); }
-.tour-art .strip .bar { background: #E7DFCF; }
-.ta-next { position: absolute; left: 72%; width: 11%; top: 12px; height: 20px; border-radius: 5px; background: var(--sommeil-bg); box-shadow: inset 0 0 0 2px #9B92D6; animation: taNext 2.4s ease-in-out 1s infinite; }
-.ta-nap { display: flex; align-items: center; justify-content: space-between; background: var(--sommeil-bg); border-radius: 20px; padding: 12px 12px 12px 16px; color: #2A2456; }
-.ta-nap span span { display: block; font-size: 13px; font-weight: 650; color: #433B83; } .ta-nap b { font-size: 26px; letter-spacing: -0.02em; line-height: 1.1; }
-.ta-nap i { width: 46px; height: 46px; border-radius: 50%; background: #5A50A0; color: #fff; display: flex; align-items: center; justify-content: center; }
+.tour-tip .tour-art { padding: 12px; border-radius: 20px; }
+.ta-nap { display: flex; align-items: center; justify-content: space-between; background: var(--sommeil-bg); border-radius: 16px; padding: 10px 10px 10px 14px; color: #2A2456; }
+.ta-nap span span { display: block; font-size: 13px; font-weight: 650; color: #433B83; } .tour-tip .ta-nap b { font-size: 24px; line-height: 1.1; }
+.ta-nap i { width: 44px; height: 44px; border-radius: 50%; background: #5A50A0; color: #fff; display: flex; align-items: center; justify-content: center; }
+.ta-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .ta-tiles div { background: var(--card); border-radius: 14px; padding: 8px 10px; } .ta-tiles span { display: block; font-size: 12.5px; font-weight: 650; } .tour-tip .ta-tiles b { font-size: 18px; white-space: nowrap; }
+.t-repas { color: var(--repas); } .t-couche { color: var(--couche); } .t-sommeil { color: var(--sommeil); }
+.ta-sieste { gap: 8px; }
+.tj-seg { display: grid; grid-template-columns: repeat(3, 1fr); background: #E7DFCF; border-radius: 12px; padding: 3px; font-size: 13px; text-align: center; color: var(--muted); } .tj-seg > * { padding: 5px 0; font-weight: 650; } .tour-tip .tj-seg b { font-size: 13px; line-height: inherit; letter-spacing: 0; background: var(--card); border-radius: 9px; color: var(--ink); }
+.tj { position: relative; height: 112px; }
+.tj-h { position: absolute; left: 2px; font-size: 12.5px; font-weight: 600; line-height: 28px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tj-e, .tj-s { position: absolute; left: 52px; display: flex; align-items: center; gap: 8px; height: 28px; animation: taIn .5s cubic-bezier(.2,.8,.2,1) calc(.15s + var(--i) * .12s) both; }
+.tj-s { right: 0; height: 44px; border-radius: 14px; background: #DDD6F4; padding-left: 8px; margin-left: -8px; }
+.tour-tip .tj b { font-size: 15px; letter-spacing: 0; color: var(--repas); } .tour-tip .tj-s b { color: #2A2456; }
+.ta-tendances { background: var(--green) !important; gap: 10px; padding: 0 0 12px !important; }
+.tt-w { height: 92px; padding-top: 12px; } .tt-w svg { display: block; width: 100%; height: 100%; transform-origin: bottom; animation: ttW .8s cubic-bezier(.2,.8,.2,1) both; }
+.tt-c { display: flex; gap: 6px; padding: 0 12px; } .tt-c span { flex: 1 1 auto; text-align: center; white-space: nowrap; padding: 6px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 650; }
+.k-sommeil { background: var(--sommeil-bg); color: var(--sommeil); } .k-repas { background: var(--repas-bg); color: var(--repas); } .k-couche { background: var(--couche-bg); color: var(--couche); } .k-sante { background: var(--sante-bg); color: var(--sante); }
 .ta-row { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 18px; padding: 10px 14px 10px 10px; }
 .ta-row .jl-pic { position: static; margin: 0; width: 42px; height: 42px; flex: none; }
 .ta-row .grow { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; } .ta-row b { font-size: 16px; } .ta-row span span { font-size: 13.5px; color: var(--muted); } .ta-row .ta-t { font-size: 13px; color: var(--muted); white-space: nowrap; }
@@ -1113,13 +1124,14 @@ html.tour-open .fab-hint, html.tour-open .fab-q { visibility: hidden; }
 @keyframes tourTip { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
 @keyframes tourUp { from { opacity: 0; transform: translateY(40px) } to { opacity: 1; transform: none } }
 @keyframes taIn { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } }
-@keyframes taNext { 0%, 100% { opacity: 1 } 50% { opacity: .45 } }
+@keyframes ttW { from { transform: scaleY(0) } to { transform: none } }
 @keyframes taFlow { to { background-position: 14px 0 } }
 @keyframes tgHold { 0%, 12% { opacity: 0; transform: scale(1.5) } 28%, 72% { opacity: 1; transform: scale(1) } 88%, 100% { opacity: 0; transform: scale(1.5) } }
 @keyframes tgHoldRow { 0%, 25% { transform: none; background: var(--card) } 55%, 75% { transform: scale(.95); background: #D6ECE4 } 100% { transform: none; background: var(--card) } }
 @keyframes tgSlide { 0%, 20% { transform: none } 60%, 78% { transform: translateX(-46%) } 100% { transform: none } }
 @media (prefers-reduced-motion: reduce) { .tour *, .tour { animation-duration: 0s !important; animation-iteration-count: 1 !important; transition: none !important; } }
-@media (max-height: 640px) { .tt-who p, .tt-who .tour-bars { display: none; } .tour-tip.tt-who { top: calc(8px + var(--safe-top)); padding-top: 12px; gap: 0; padding-bottom: 0; } .tour-card h2 { font-size: 22px; } .tour-card p { font-size: 15px; } .tc-h { font-size: 36px; } }
+@media (max-height: 640px) { .tt-who p, .tt-who .tour-bars { display: none; } .tour-tip.tt-who { top: calc(8px + var(--safe-top)); padding-top: 12px; gap: 0; padding-bottom: 0; } .tour-card h2 { font-size: 22px; } .tour-card p { font-size: 15px; } .tc-h { font-size: 36px; } .tour-tip .ta-who { display: none; } .tour-tip { padding-top: 12px; } }
+@media (max-width: 359px) { .tt-c { gap: 4px; padding: 0 8px; } .tt-c span { font-size: 11px; padding: 6px 5px; } }
 
 /* ---------- Tableau de bord détaillé (v0.11.0) ---------- */
 .adm-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
