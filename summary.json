@@ -1,0 +1,341 @@
+{
+ "total": 83,
+ "runs": [
+  {
+   "label": "ios-iphone-air",
+   "problems": 16,
+   "steps": 105,
+   "failed": [
+    {
+     "n": 27,
+     "name": "Fiche Selles",
+     "problems": [
+      "La fiche défile (9 px de trop)"
+     ]
+    },
+    {
+     "n": 29,
+     "name": "Fiche Pipi et selles",
+     "problems": [
+      "La fiche défile (9 px de trop)"
+     ]
+    },
+    {
+     "n": 41,
+     "name": "Selles : ouvrir",
+     "problems": [
+      "La fiche défile (9 px de trop)"
+     ]
+    },
+    {
+     "n": 42,
+     "name": "Selles : glisser les puces en diagonale (la fiche reste)",
+     "problems": [
+      "La fiche défile (9 px de trop)"
+     ]
+    },
+    {
+     "n": 88,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    },
+    {
+     "n": 89,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    },
+    {
+     "n": 91,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    }
+   ],
+   "notes": []
+  },
+  {
+   "label": "webkit-15",
+   "problems": 12,
+   "steps": 123,
+   "failed": [
+    {
+     "n": 106,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    },
+    {
+     "n": 107,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    },
+    {
+     "n": 109,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-max",
+   "problems": 12,
+   "steps": 123,
+   "failed": [
+    {
+     "n": 106,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    },
+    {
+     "n": 107,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    },
+    {
+     "n": 109,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-mini",
+   "problems": 30,
+   "steps": 123,
+   "failed": [
+    {
+     "n": 106,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « samedi 26 décembre : 3 mouillé »",
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 27 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 28 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 29 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 30 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 31 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 3 mouillées, voi »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    },
+    {
+     "n": 107,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « samedi 26 décembre : 3 mouillé »",
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 27 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 28 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 29 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 30 décembre : 3 mouil »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 31 décembre : 3 mouillée »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 3 mouillées, voi »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    },
+    {
+     "n": 109,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (29 × 119) : « samedi 26 décembre : 3 couches »",
+      "Bouton trop petit pour le doigt (29 × 119) : « dimanche 27 décembre : 3 couch »",
+      "Bouton trop petit pour le doigt (29 × 119) : « lundi 28 décembre : 3 couches, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mardi 29 décembre : 3 couches, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « mercredi 30 décembre : 3 couch »",
+      "Bouton trop petit pour le doigt (29 × 119) : « jeudi 31 décembre : 3 couches, »",
+      "Bouton trop petit pour le doigt (29 × 119) : « aujourd'hui : 3 couches, voir  »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "webkit-se",
+   "problems": 13,
+   "steps": 123,
+   "failed": [
+    {
+     "n": 103,
+     "name": "Signes : Plus › Note ou signe",
+     "problems": [
+      "La fiche défile (84 px de trop)"
+     ]
+    },
+    {
+     "n": 106,
+     "name": "Tendances : toucher un jour (couches)",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    },
+    {
+     "n": 107,
+     "name": "Détail : passer à « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    },
+    {
+     "n": 109,
+     "name": "Couches : vue « Toutes »",
+     "problems": [
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »",
+      "Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "n": 41,
+     "name": "Note : taper au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Température : taper 37,2 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Poids : taper 4,1 au clavier",
+     "notes": [
+      "Saisie : clic puis clavier"
+     ]
+    }
+   ]
+  }
+ ],
+ "logs": {
+  "safari/run-safari.log": "s)\n  OK 009 Onglet Tendances (minuteur en cours)\n  OK 010 Onglet Famille (minuteur en cours)\n  OK 011 Onglet Aujourd'hui (minuteur en cours)\n  OK 012 Défiler la page d'accueil jusqu'en bas\n  OK 013 Changer d'onglet après avoir défilé\n  OK 014 Glisser vers la gauche : onglet suivant\n  OK 015 Glisser vers la droite : onglet précédent\n  OK 016 Retour à l'accueil\n  OK 017 Toucher le minuteur sans glisser\n  OK 018 Glisser le minuteur pour décaler le début\n  OK 019 Glisser le minuteur ne change pas d'onglet\n  OK 020 Rafraîchissement de l'écran : le minuteur ne bouge pas\n  OK 021 Menu + ouvert pendant un rafraîchissement : il reste ouvert\n  OK 022 Menu + : refermer\n  OK 023 Fiche Biberon\n  OK 024 Fiche Biberon : fermer\n  OK 025 Fiche Tire-lait\n  OK 026 Fiche Tire-lait : fermer\n  OK 027 Fiche Selles\n  OK 028 Fiche Selles : fermer\n  OK 029 Fiche Pipi et selles\n  OK 030 Fiche Pipi et selles : fermer\n  OK 031 Fiche Température\n  OK 032 Fiche Température : fermer\n  OK 033 Fiche Poids et taille\n  OK 034 Fiche Poids et taille : fermer\n  OK 035 Fiche Note ou signe\n  OK 036 Fiche Note ou signe : fermer\n  OK 037 Bain : noté en un toucher\n  OK 038 Fiche Sons apaisants\n  OK 039 Fiche Sons apaisants : fermer\n  OK 040 Note : ouvrir la fiche\n  OK 041 Note : taper au clavier\n       . Saisie : clic puis clavier\n  OK 042 Note : enregistrer\n  OK 043 Après le clavier : position du minuteur et de la barre\n  OK 044 Après le clavier : onglet Journal\n  OK 045 Après le clavier : onglet Aujourd'hui\n  OK 046 Note : la toucher pour la lire en entier\n  OK 047 Note : fermer la lecture\n  OK 048 Toucher une autre ligne ne modifie rien\n  OK 049 Température : ouvrir\n  OK 050 Température : taper 37,2 au clavier\n       . Saisie : clic puis clavier\n  OK 051 Température : enregistrer\n  OK 052 Après le clavier : onglet Famille\n  OK 053 Retour accueil\n  OK 054 Poids : ouvrir\n  OK 055 Poids : taper 4,1 au clavier\n       . Saisie : clic puis clavier\n  OK 056 Poids : fermer sans enregistrer, clavier ouvert\n  OK 057 Après le clavier : onglet Journal\n  OK 058 Retour accueil\n  OK 059 Selles : ouvrir\n  OK 060 Selles : glisser les puces en diagonale (la fiche reste)\n  OK 061 Selles : tirer la poignée vers le bas (la fiche se ferme)\n  OK 062 Biberon : ouvrir\n  OK 063 Biberon : glisser vers le haut\n  OK 064 Biberon : la fiche n'a pas bougé\n  OK 065 Biberon : régler l'heure à la règle\n  OK 066 Biberon : fermer\n  OK 067 Appui long sur un biberon : la fiche de modification s'ouvre\n  OK 068 Modifier : glisser le biberon\n  OK 069 Modifier : enregistrer\n  OK 070 Modifier : Annuler rétablit l'ancienne valeur\n  OK 071 Appui long sur une note : modifier le texte\n  OK 072 Modifier la note : fermer sans enregistrer\n  OK 073 Appui long sur un sommeil : début et fin sur l'arc\n  OK 074 Modifier le sommeil : fermer\n  OK 075 Appui court puis glissé : pas de modification\n  OK 076 Glisser une ligne à moitié (elle revient)\n  OK 077 Glisser une ligne pour la supprimer\n  OK 078 Rétablir la ligne\n  OK 079 Écran Journal\n  OK 080 Écran Tendances\n  OK 081 Écran Famille\n  OK 082 Écran Réglages et aide\n  OK 083 Écran Tableau de bord\n  OK 084 Écran Installer\n  OK 085 Journal : vue semaine\n  OK 086 Journal : poids et température en liste\n  OK 087 Journal : toucher la température\n  OK 088 Température : corriger et enregistrer\n  OK 089 Journal : frise avec les mesures\n  OK 090 Journal : la note de la frise s'ouvre au toucher\n  OK 091 Journal : fermer la note\n  OK 092 Journal : carte des notes du jour\n  OK 093 Journal : notes en vue semaine\n  OK 094 Journal : notes en vue mois\n  OK 095 Diversification : question « réaction ? » le lendemain\n  OK 096 Diversification : bulle Solide dans Repas\n  OK 097 Diversification : saisie d'un repas solide\n  OK 098 Diversification : carnet d'aliments\n  OK 099 Diversification : bulle en pointillés avant 4 mois\n  OK 100 Diversification : rien avant 3 mois et demi\n  OK 101 Signes : question après le biberon\n  OK 102 Signes : « Rien à signaler » en un tap\n  OK 103 Signes : Plus › Note ou signe\n  OK 104 Signes : carte et analyse dans Tendances\n  OK 105 Tendances : courbe de température\n  PB 106 Tendances : toucher un jour (couches)\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »\n  PB 107 Détail : passer à « Toutes »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »\n  OK 108 Tendances : total du sommeil\n  PB 109 Couches : vue « Toutes »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »\n  OK 110 Rythme : toucher un jour montre sa vague\n  OK 111 Sommeil : toucher un jour le détaille\n  OK 112 Repas : toucher un jour le détaille\n  OK 113 App Store : invitation sur iPhone\n  OK 114 App Store : « Plus tard » referme et mémorise\n  OK 115 Tableau de bord : effet de la pop-up\n  OK 116 Avis : saisie puis attente de l'invitation\n  OK 117 Pleurs : plus de bulle dans le +\n  OK 118 Pleurs : un minuteur déjà lancé reste arrêtable\n  OK 119 Appui long sur « Sommeil » : noter après coup\n  OK 120 Arc : toucher le centre (rien ne bouge)\n  OK 121 Arc : glisser une poignée\n  OK 122 Arc : début amené au bout gauche d'un seul geste\n  OK 123 Arc : fermer\n== 67 problème(s) au total\n",
+  "iphone/safaridriver.log": "",
+  "iphone/run-ios.log": "== Safari iOS, simulateur iPhone Air 26.2\n  OK 001 Accueil sans compte (Safari)\n  OK 002 Arrivée depuis Instagram (iPhone)\n  OK 003 Instagram : « Continuer dans Instagram quand même »\n  OK 004 Arrivée depuis Instagram (Android)\n  OK 005 Compte sans famille\n  OK 006 Accueil connecté, sommeil en cours\n  OK 007 Dernier repas : heures et minutes\n  OK 008 Onglet Journal (minuteur en cours)\n  OK 009 Onglet Tendances (minuteur en cours)\n  OK 010 Onglet Famille (minuteur en cours)\n  OK 011 Onglet Aujourd'hui (minuteur en cours)\n  OK 012 Défiler la page d'accueil jusqu'en bas\n  OK 013 Changer d'onglet après avoir défilé\n  OK 014 Glisser vers la gauche : onglet suivant\n  OK 015 Glisser vers la droite : onglet précédent\n  OK 016 Retour à l'accueil\n  OK 017 Toucher le minuteur sans glisser\n  OK 018 Glisser le minuteur pour décaler le début\n  OK 019 Glisser le minuteur ne change pas d'onglet\n  OK 020 Rafraîchissement de l'écran : le minuteur ne bouge pas\n  OK 021 Menu + ouvert pendant un rafraîchissement : il reste ouvert\n  OK 022 Menu + : refermer\n  OK 023 Fiche Biberon\n  OK 024 Fiche Biberon : fermer\n  OK 025 Fiche Tire-lait\n  OK 026 Fiche Tire-lait : fermer\n  PB 027 Fiche Selles\n       - La fiche défile (9 px de trop)\n  OK 028 Fiche Selles : fermer\n  PB 029 Fiche Pipi et selles\n       - La fiche défile (9 px de trop)\n  OK 030 Fiche Pipi et selles : fermer\n  OK 031 Fiche Température\n  OK 032 Fiche Température : fermer\n  OK 033 Fiche Poids et taille\n  OK 034 Fiche Poids et taille : fermer\n  OK 035 Fiche Note ou signe\n  OK 036 Fiche Note ou signe : fermer\n  OK 037 Bain : noté en un toucher\n  OK 038 Fiche Sons apaisants\n  OK 039 Fiche Sons apaisants : fermer\n  OK 040 Saisies au clavier : vérifiées par l'étage « clavier iPhone » (Appium)\n  PB 041 Selles : ouvrir\n       - La fiche défile (9 px de trop)\n  PB 042 Selles : glisser les puces en diagonale (la fiche reste)\n       - La fiche défile (9 px de trop)\n  OK 043 Selles : tirer la poignée vers le bas (la fiche se ferme)\n  OK 044 Biberon : ouvrir\n  OK 045 Biberon : glisser vers le haut\n  OK 046 Biberon : la fiche n'a pas bougé\n  OK 047 Biberon : régler l'heure à la règle\n  OK 048 Biberon : fermer\n  OK 049 Appui long sur un biberon : la fiche de modification s'ouvre\n  OK 050 Modifier : glisser le biberon\n  OK 051 Modifier : enregistrer\n  OK 052 Modifier : Annuler rétablit l'ancienne valeur\n  OK 053 Appui long sur une note : modifier le texte\n  OK 054 Modifier la note : fermer sans enregistrer\n  OK 055 Appui long sur un sommeil : début et fin sur l'arc\n  OK 056 Modifier le sommeil : fermer\n  OK 057 Appui court puis glissé : pas de modification\n  OK 058 Glisser une ligne à moitié (elle revient)\n  OK 059 Glisser une ligne pour la supprimer\n  OK 060 Rétablir la ligne\n  OK 061 Écran Journal\n  OK 062 Écran Tendances\n  OK 063 Écran Famille\n  OK 064 Écran Réglages et aide\n  OK 065 Écran Tableau de bord\n  OK 066 Écran Installer\n  OK 067 Journal : vue semaine\n  OK 068 Journal : poids et température en liste\n  OK 069 Journal : toucher la température\n  OK 070 Température : corriger et enregistrer\n  OK 071 Journal : frise avec les mesures\n  OK 072 Journal : la note de la frise s'ouvre au toucher\n  OK 073 Journal : fermer la note\n  OK 074 Journal : carte des notes du jour\n  OK 075 Journal : notes en vue semaine\n  OK 076 Journal : notes en vue mois\n  OK 077 Diversification : question « réaction ? » le lendemain\n  OK 078 Diversification : bulle Solide dans Repas\n  OK 079 Diversification : saisie d'un repas solide\n  OK 080 Diversification : carnet d'aliments\n  OK 081 Diversification : bulle en pointillés avant 4 mois\n  OK 082 Diversification : rien avant 3 mois et demi\n  OK 083 Signes : question après le biberon\n  OK 084 Signes : « Rien à signaler » en un tap\n  OK 085 Signes : Plus › Note ou signe\n  OK 086 Signes : carte et analyse dans Tendances\n  OK 087 Tendances : courbe de température\n  PB 088 Tendances : toucher un jour (couches)\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »\n  PB 089 Détail : passer à « Toutes »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »\n  OK 090 Tendances : total du sommeil\n  PB 091 Couches : vue « Toutes »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,1 °C le lundi 2 »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 38,2 °C le mercred »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,9 °C le mercred »\n       - Bouton trop petit pour le doigt (10 × 10) : « Température 37,4 °C le vendred »\n  OK 092 Rythme : toucher un jour montre sa vague\n  OK 093 Sommeil : toucher un jour le détaille\n  OK 094 Repas : toucher un jour le détaille\n  OK 095 App Store : invitation sur iPhone\n  OK 096 App Store : « Plus tard » referme et mémorise\n  OK 097 Tableau de bord : effet de la pop-up\n  OK 098 Avis : saisie puis attente de l'invitation\n  OK 099 Pleurs : plus de bulle dans le +\n  OK 100 Pleurs : un minuteur déjà lancé reste arrêtable\n  OK 101 Appui long sur « Sommeil » : noter après coup\n  OK 102 Arc : toucher le centre (rien ne bouge)\n  OK 103 Arc : glisser une poignée\n  OK 104 Arc : début amené au bout gauche d'un seul geste\n  OK 105 Arc : fermer\n== 16 problème(s) au total\n"
+ }
+}
