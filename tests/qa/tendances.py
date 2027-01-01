@@ -106,7 +106,7 @@ def main():
             frame = lambda: page.locator(".rh-wave svg").inner_html()
             say("la vague monte jour après jour", [] if "7 derniers jours" in text(".rh h2") and frame().count("<path d=\"M0") < 7 else [text(".rh-top")])
             page.wait_for_timeout(5500); f1 = frame(); page.wait_for_timeout(200); f2 = frame()
-            say("puis elle ondule, avec les repas et le nombre de jours", [] if f1 != f2 and text(".rh h2").startswith("Quand ") and "jours sur" in f2 and "translate(" in f2 else [text(".rh-top")])
+            say("puis elle ondule, avec les repas, sans nombre de jours", [] if f1 != f2 and text(".rh h2").startswith("Quand ") and "jours sur" not in f2 and "translate(" in f2 else [text(".rh-top")])
             page.evaluate("scrollTo(0, document.body.scrollHeight)"); page.wait_for_timeout(500); f1 = frame(); page.wait_for_timeout(300)
             say("hors de l'écran, elle s'arrête", [] if f1 == frame() else ["elle continue de se dessiner"])
             page.evaluate("scrollTo(0, 0)"); page.wait_for_timeout(400); f1 = frame(); page.wait_for_timeout(300)
