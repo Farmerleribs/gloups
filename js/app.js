@@ -1222,7 +1222,7 @@
           (function () { var nd = evToday.filter(function (e) { return e.type === "diaper"; }).length;
             return tile("Couches", CAT_COLOR.couche, "aujourd'hui", String(nd), lastDiaper ? "dernière à " + hhmm(lastDiaper.started_at) : "aucune", function () { sheetDiaper(); }, "couche"); })(),
           tile("Sommeil", CAT_COLOR.sommeil, sleeping ? "il dort depuis" : lastSleep ? "éveillé depuis" : "", sleeping ? since(sleeping.started_at) : lastSleep ? since(lastSleep.ended_at || lastSleep.started_at) : "-", sleeping ? "endormi à " + hhmm(sleeping.started_at) : lastSleep ? "réveil à " + hhmm(lastSleep.ended_at || lastSleep.started_at) : "aucun", function () { sheetSleep(); }, "sommeil"))),
-      h("section", { class: "card" },
+      h("section", { class: "card nuit" },
         h("div", { class: "row between" }, h("span", { class: "eyebrow", text: "Aujourd'hui" }), h("a", { href: "#/journal", class: "small", text: "Voir le journal" })),
         dayWave(),
         h("div", { class: "counts" + (ENTER ? " enter" : "") },
@@ -2927,7 +2927,7 @@
   function legend(items) { return h("div", { class: "legend" }, items.map(function (it) { return h("span", null, h("i", { class: it[0] }), it[1]); })); }
 
   // Essai TestFlight : la frise de l'accueil en vague (js/frise-vague.js), à la place de la frise, des heures et de la légende
-  function dayWave() { return h("div", { class: "strip vague", role: "img", "aria-label": "Frise des 24 heures : sommeils, repas et couches" }, h("div", { class: "bar" })); }
+  function dayWave() { return h("div", { class: "strip vague", role: "img", "aria-label": "Frise des 24 heures : sommeils, repas et couches. Le détail de chaque saisie est dans la liste qui suit." }, h("div", { class: "bar" })); }
   var WAVE_HAB = null;
   function waveHabits(days) {
     var key = days[6] + "|" + S.events.length + "|" + (S.child && S.child.id);
@@ -2944,13 +2944,13 @@
   function startWave(today) {
     var el = appEl.querySelector(".strip.vague"); if (!el || !window.GLOUPS_VAGUE) return;
     var now = (Date.now() - today) / 60000, H = waveHabits(last7()), t = ENTER ? 0 : 6, min = function (d) { return (new Date(d).getTime() - today) / 60000; };
-    var neuf = function (e, q) { var a = freshAge(e.id); if (a != null) q.neuf = t - a / 1000; return q; }, by = function (a, b) { return a[0] - b[0]; };
+    var neuf = function (e, q) { var a = freshAge(e.id); if (a != null) q.neuf = t - a / 1000; q.e = e; return q; }, by = function (a, b) { return a[0] - b[0]; };
     var past = function (e) { return min(e.started_at) <= now; };
     var D = { now: now, hab: H.hab, rh: H.rh,
-      s: inDay(today, function (e) { return e.type === "sleep" && past(e); }).map(function (x) { var s = min(x.e.started_at); return [Math.max(0, s), x.e.ended_at ? Math.min(now - 0.01, min(x.e.ended_at)) : now, s < 0 ? s : null, null]; }).sort(by),
+      s: inDay(today, function (e) { return e.type === "sleep" && past(e); }).map(function (x) { var s = min(x.e.started_at), z = [Math.max(0, s), x.e.ended_at ? Math.min(now - 0.01, min(x.e.ended_at)) : now, s < 0 ? s : null, null]; z.e = x.e; return z; }).sort(by),
       r: startsIn(today, function (e) { return isFeed(e) && past(e); }).map(function (e) { return neuf(e, [min(e.started_at), e.type === "feed.breast"]); }).sort(by),
       c: startsIn(today, function (e) { return e.type === "diaper" && past(e); }).map(function (e) { return neuf(e, [min(e.started_at), e.data.pee && e.data.poo ? "both" : e.data.poo ? "poo" : "pee"]); }).sort(by) };
-    window.GLOUPS_VAGUE(el, D, { bib: bottlePic(null)[1], drop: ROW_SVG.drop[1], pee: ROW_SVG.pee[1], poo: ROW_SVG.poo[1], both: ROW_SVG.both[1] }, { t: t, calme: PEEK });
+    window.GLOUPS_VAGUE(el, D, { bib: bottlePic(null)[1], drop: ROW_SVG.drop[1], pee: ROW_SVG.pee[1], poo: ROW_SVG.poo[1], both: ROW_SVG.both[1] }, { t: t, calme: PEEK, toucher: PEEK ? null : function (e) { sheetEvent(e); } });
   }
 
   // Frise horizontale d'une journée : sommeils en blocs, repas en points, couches en carrés
