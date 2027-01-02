@@ -3508,6 +3508,21 @@
       var m = (Math.round((t + median(near.map(function (q) { return gap(q.t, t); }))) / 15) * 15 + 1440) % 1440;
       hab.push({ t: m, l: clockMin(m), br: near.filter(function (q) { return q.br; }).length > near.length / 2 });
     }
+    // Un repas pris presque chaque jour mais à une heure qui bouge (plus tôt un jour, plus tard le lendemain) ne fait pas de pic net :
+    // parmi les repas pas encore représentés, on cherche l'heure autour de laquelle le plus de jours en ont un
+    if (nd >= 3) for (;;) {
+      var best = null, left = rep.map(function (l) { return l.filter(function (q) { return !hab.some(function (z) { return Math.abs(gap(q.t, z.t)) < 65; }); }); });
+      for (var u = 0; u < 1440; u += 15) {
+        if (hab.some(function (z) { return Math.abs(gap(u, z.t)) < 105; })) continue;
+        var got = left.map(function (l) { return l.filter(function (q) { return Math.abs(gap(q.t, u)) <= 65; }).sort(function (x, y) { return Math.abs(gap(x.t, u)) - Math.abs(gap(y.t, u)); })[0]; }).filter(Boolean);
+        var far = sum(got.map(function (q) { return Math.abs(gap(q.t, u)); }));
+        if (got.length >= Math.ceil(nd * 0.55) && (!best || got.length > best.g.length || got.length === best.g.length && far < best.far)) best = { t: u, g: got, far: far };
+      }
+      if (!best) break;
+      var c = (Math.round((best.t + sum(best.g.map(function (q) { return gap(q.t, best.t); })) / best.g.length) / 15) * 15 + 1440) % 1440;
+      if (hab.some(function (z) { return Math.abs(gap(c, z.t)) < 75; })) break;
+      hab.push({ t: c, l: clockMin(c), br: best.g.filter(function (q) { return q.br; }).length > best.g.length / 2 });
+    }
     hab.sort(function (a, b) { return a.t - b.t; }).forEach(function (q, i) { q.at = 2.9 + i * 0.16; });
     var min = som.map(function (l, d) { return sum(l.map(function (z) { return Math.max(0, Math.min(1440, z.e) - Math.max(0, z.s)); })); }), full = fullDays(min, function (x) { return x > 0; });
     var len = function (l) { return l.length ? dur(Math.max.apply(null, l)) : "-"; }, gaps = function (l) { var g = []; l.forEach(function (x, i) { if (i && x - l[i - 1] < 720) g.push(x - l[i - 1]); }); return g.length ? dur(median(g)) : "-"; };
