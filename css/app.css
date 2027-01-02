@@ -273,8 +273,8 @@ html.fab-open, html.fab-open body { overflow: hidden; }
 .strip .dot-feed { position: absolute; top: 1px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #A8661A; }
 .strip .dot-diaper { position: absolute; bottom: 1px; width: 8px; height: 8px; margin-left: -4px; border-radius: 2px; background: #2B7262; }
 /* Essai TestFlight : frise en vague (js/frise-vague.js) */
-.strip.vague { height: 99.5px; margin: 0 -16px; font-variant-numeric: tabular-nums; }
-.strip.vague .bar { top: 54px; height: 6px; border-radius: 0; background: #ECE8F9; }
+.strip.vague { height: 121px; margin: 0 -16px; font-variant-numeric: tabular-nums; }
+.strip.vague .bar { top: 74px; height: 6px; border-radius: 0; background: #2F5B4A; }
 .strip.vague .vague-in { position: absolute; inset: 0; }
 .strip .now { position: absolute; top: 4px; bottom: 4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
 .axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
